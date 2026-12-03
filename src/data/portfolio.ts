@@ -2,7 +2,7 @@ export type Project = { id:string; title:string; category:string; label:string; 
 export type Experience = {role:string;org:string;period:string;summary:string;bullets:string[]};
 export type Portfolio = {projects:Project[];experience:Experience[];volunteering:string[][];skills:string[][];certifications:string[][];awards:string[][];resume:{pdfPath:string|null;backupUrl:string}};
 
-export const portfolio: Portfolio = {
+export const portfolio: Portfolio ={
   "projects": [
     {
       "id": "south",
@@ -213,7 +213,7 @@ export const portfolio: Portfolio = {
         "risks": "[FILL IN: risks encountered and how you addressed them]"
       },
       "role": "Data analyst · Power BI dashboard development",
-      "mediaTodo": "TODO: public-safe dashboard image"
+      "safeImage": "/projects/archive/backlog.webp"
     },
     {
       "id": "capycademy",
@@ -331,7 +331,9 @@ export const portfolio: Portfolio = {
         "risks": "[FILL IN: risks encountered and how you addressed them]"
       },
       "role": "Data analyst · Power BI dashboard development",
-      "mediaTodo": "TODO: public-safe dashboard image"
+      "safeImage": "/projects/archive/financial.webp",
+      "imageWidth": 1200,
+      "imageHeight": 555
     },
     {
       "id": "credivest",

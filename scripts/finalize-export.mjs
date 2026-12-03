@@ -17,9 +17,15 @@ async function visit(directory) {
   }
 }
 await visit('out');
-// This isolated study does not publish unreviewed dashboard/company media.
-// Original files stay in public/ and Git for the later content migration.
-const studyMedia = new Set(['character/cath-cutout.png','projects/scd-south-highlights.webp','projects/scd-mega-highlights.webp']);
+// Retain source files, but publish only reviewed assets used by the new pages.
+const studyMedia = new Set([
+  'character/cath-cutout.png','projects/scd-south-highlights.webp','projects/scd-mega-highlights.webp',
+  'about/catherine-portrait-480.webp','about/catherine-portrait-1302.webp','about/catherine-speaking-425.webp','about/catherine-robotics-1080.webp',
+  'projects/sync.png','projects/archive/email.webp','projects/archive/capy.webp','projects/archive/robotics.webp',
+  'projects/archive/credivest.webp','projects/archive/poro.webp','projects/archive/gabay.webp','projects/archive/skillgap.webp',
+  'projects/archive/backlog.webp','projects/archive/financial.webp',
+  'videos/aws-scd-highlights.mp4','og/wonder-in-the-margins.svg','og/wonder-in-the-margins.png','resume/catherine-notado.pdf',
+]);
 async function excludeUnusedMedia(directory, relative = '') {
   for (const entry of await readdir(directory,{withFileTypes:true})) {
     const name = relative ? relative+'/'+entry.name : entry.name;
