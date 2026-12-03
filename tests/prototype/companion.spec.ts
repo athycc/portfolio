@@ -25,7 +25,7 @@ test('companion follows scroll in both directions without obscuring content',asy
 
 test('reduced motion uses still illustrations and keyboard navigation',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto('/');
+  await page.goto('/prototype/scroll-companion');
   await expect(page.getByTestId('scroll-companion')).toBeHidden();
   await expect(page.locator('#hello .still-companion')).toBeVisible();
   await page.keyboard.press('Tab');
@@ -37,7 +37,7 @@ test('reduced motion uses still illustrations and keyboard navigation',async({pa
 });
 
 test('all seven stops render, images load, and the contact action remains a draft',async({page},testInfo)=>{
-  await page.goto('/');
+  await page.goto('/prototype/scroll-companion');
   await expect(page.locator('main > section')).toHaveCount(7);
   await expect(page.getByRole('heading',{level:1})).toContainText('Curiosity');
   await expect(page.getByTestId('scroll-companion')).toHaveCSS('opacity','1');

@@ -1,3 +1,3 @@
-import { MotionStudy } from '@/components/motion-study';
+import { HomePage } from '@/components/home-page';
 
-export default function Page() { return <MotionStudy />; }
+export default function Page() { return <HomePage />; }

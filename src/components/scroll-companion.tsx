@@ -32,7 +32,8 @@ export function ScrollCompanion() {
         stops = sections.map((element, index) => {
           const slot = element.querySelector<HTMLElement>('.companion-slot')!;
           const bounds = slot.getBoundingClientRect();
-          const size = mobile ? (index === 0 ? 154 : 104) : Math.min(studySections[index].size, innerHeight * .39);
+          const heroSize = document.querySelector('.full-home') ? Math.min(260,innerWidth*.19) : studySections[index].size;
+          const size = mobile ? (index === 0 ? 154 : 104) : Math.min(index===0?heroSize:studySections[index].size, innerHeight * .39);
           return {
             x: bounds.left + (bounds.width - size) / 2,
             y: mobile ? innerHeight - size - 70 : Math.min(innerHeight - size - 46, Math.max(150, innerHeight * .51 - size / 2)),
@@ -47,25 +48,36 @@ export function ScrollCompanion() {
         // Conservative square includes the rotated silhouette and its small bob.
         // Projected into an empty margin whenever a moving element approaches text.
         const padding = 12;
-        const side = frame.size * 1.18;
-        const inset = (side - frame.size) / 2;
         const obstacles = [...document.querySelectorAll<HTMLElement>('[data-companion-avoid]')]
           .map(element => element.getBoundingClientRect())
           .filter(rect => rect.bottom > 0 && rect.top < innerHeight);
-        const clampX = (x: number) => Math.max(padding + inset, Math.min(innerWidth - frame.size - padding - inset, x));
-        const clampY = (y: number) => Math.max(82 + inset, Math.min(innerHeight - frame.size - padding - inset, y));
-        const preferred = { x: clampX(frame.x), y: clampY(frame.y) };
-        const free = (point: {x:number;y:number}) => obstacles.every(rect =>
-          point.x + frame.size + inset + padding <= rect.left || point.x - inset - padding >= rect.right ||
-          point.y + frame.size + inset + padding <= rect.top || point.y - inset - padding >= rect.bottom);
-        const candidates = [preferred, ...[padding + inset, innerWidth - frame.size - padding - inset].flatMap(x =>
-          [innerHeight - frame.size - padding - inset, 88 + inset].map(y => ({x,y})))];
-        const safe = candidates.filter(free).sort((a,b) =>
-          (a.x-preferred.x)**2 + (a.y-preferred.y)**2 - (b.x-preferred.x)**2 - (b.y-preferred.y)**2)[0];
+        let safe: {x:number;y:number}|undefined;
+        let drawnSize=frame.size;
+        for(const factor of [1,.8,.6,.4]) {
+          drawnSize=Math.max(48,frame.size*factor);
+          const inset=drawnSize*.09;
+          const clampX=(x:number)=>Math.max(padding+inset,Math.min(innerWidth-drawnSize-padding-inset,x));
+          const clampY=(y:number)=>Math.max(92+inset,Math.min(innerHeight-drawnSize-padding-inset,y));
+          const preferred={x:clampX(frame.x),y:clampY(frame.y)};
+          const free=(point:{x:number;y:number})=>obstacles.every(rect=>
+            point.x+drawnSize+inset+padding<=rect.left || point.x-inset-padding>=rect.right ||
+            point.y+drawnSize+inset+padding<=rect.top || point.y-inset-padding>=rect.bottom);
+          if(free(preferred)) {safe=preferred;break;}
+          const xs=[padding+inset,innerWidth-drawnSize-padding-inset];
+          const ys=[innerHeight-drawnSize-padding-inset,92+inset];
+          // Empty gaps between paragraphs and beside photographs are valid margins too.
+          for(const rect of obstacles) {
+            ys.push(clampY(rect.top-drawnSize-inset-padding),clampY(rect.bottom+inset+padding));
+            xs.push(clampX(rect.left-drawnSize-inset-padding),clampX(rect.right+inset+padding));
+          }
+          const candidates=xs.flatMap(x=>ys.map(y=>({x,y}))).filter(free);
+          safe=candidates.sort((a,b)=>(a.x-preferred.x)**2+(a.y-preferred.y)**2-(b.x-preferred.x)**2-(b.y-preferred.y)**2)[0];
+          if(safe)break;
+        }
         // Extremely short viewports can have no free margin. Do not obscure content.
         holder.style.opacity = safe ? '1' : '0';
         if (!safe) return;
-        holder.style.transform = `translate3d(${safe.x}px,${safe.y}px,0) scale(${frame.size / 360})`;
+        holder.style.transform = `translate3d(${safe.x}px,${safe.y}px,0) scale(${drawnSize / 360})`;
         drawing.style.transform = `rotate(${frame.rotation}deg) scale(${1 / frame.squash},${frame.squash})`;
       };
 
