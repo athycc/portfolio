@@ -1,0 +1,17 @@
+'use client';
+import { useState } from 'react';
+import { email } from '@/data/portfolio';
+
+export function ContactForm(){
+  const [status,setStatus]=useState('');
+  const [copied,setCopied]=useState('');
+  return <div><form className="contact-form" onSubmit={event=>{
+    event.preventDefault();const data=new FormData(event.currentTarget);
+    const name=String(data.get('name')||'').trim(),sender=String(data.get('email')||'').trim(),message=String(data.get('message')||'').trim();
+    if(!name||!message){setStatus('Please add your name and message.');return;}
+    const href='mailto:'+email+'?subject='+encodeURIComponent('Portfolio enquiry from '+name)+'&body='+encodeURIComponent('Name: '+name+'\nEmail: '+sender+'\n\n'+message);
+    window.location.href=href;setStatus('Your email draft is ready. Please send it in your email app; this form does not send it automatically.');
+  }}>
+    <label>Your name<input name="name" required autoComplete="name" maxLength={120}/></label><label>Your email<input name="email" type="email" required autoComplete="email" maxLength={200}/></label><label>A little about your idea<textarea name="message" required rows={4} maxLength={4000}/></label><button type="submit">Open email draft</button><p className="form-note">A short note is a good place to start. This opens your email app.</p><div className="form-status" role="status">{status&&<><img className="confirmation-character" src="/character/cath-cutout.png" alt="" width="90" height="90"/><p>{status}</p></>}</div>
+  </form><button className="copy-button" onClick={async()=>{try{await navigator.clipboard.writeText(email);setCopied('Email address copied.');}catch{setCopied('Copy unavailable. Select the email address above to copy it.');}}}>Copy email address</button><p className="form-note" role="status">{copied}</p></div>;
+}
