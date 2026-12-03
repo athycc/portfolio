@@ -1,4 +1,6 @@
-# Wonder, in the margins — scroll study
+# Wonder, in the margins — initial scroll study
+
+Historical prototype notes: the default route now contains the complete photo-led review preview. The study is retained separately; its earlier integration gate has been superseded by the user’s request to apply original content and follow the reference more closely.
 
 Approved direction: 3 December 2026. Branch: `codex/wonder-in-the-margins`.
 
