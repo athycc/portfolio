@@ -81,3 +81,9 @@ The subsequent nav correction uses a height-based observation band rooted in the
 - The mailto workflow still requires a configured email application; no server sends messages. Valid-draft handoff was reviewed in the existing code; no outgoing email was sent.
 - Reduced-motion branches and CSS were reviewed in source. An OS-level preference toggle and physical mobile devices were not tested in this run.
 - Lighthouse and these targeted checks are not a full accessibility certification or a claim of real-device coverage.
+# Wonder prototype — 3 December 2026
+
+The current redesign branch exports an isolated motion study, not the finished portfolio. Production export and TypeScript checks pass. Playwright passed 8/8 in Chromium at 1280×900 and 360×800, covering forward/reverse movement, all seven stop clearances, click-through behavior, image loading, email action, keyboard skip link and reduced motion. The mobile seven-stop test uses 6× CPU slowdown; it is not physical Android verification. Desktop/mobile screenshots are kept outside committed source. cua_repl inspected the paper-background character and scroll displacement. No full-portfolio Lighthouse, filters or contact-form result is claimed for this prototype. See PROTOTYPE.md.
+
+The checks below refer to the previous static PM layout and remain historical.
+

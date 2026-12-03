@@ -1,5 +1,13 @@
 # Catherine Notado — Portfolio
 
+## Wonder redesign — isolated motion review
+
+Current branch: `codex/wonder-in-the-margins`. The approved Next.js redesign begins with a separate seven-stop character prototype. Production is unchanged. Run `npm ci`, `npm run build`, `npm run preview` (port 4180). `npm test` runs eight prototype Playwright checks; `npm run typecheck` checks TypeScript. See [PROTOTYPE.md](PROTOTYPE.md) for motion behavior, asset provenance, verification scope, and remaining content inputs. Full portfolio integration waits for the character-motion review.
+
+The static-portfolio documentation below describes the preserved source and previous review branch, not the current Next.js entry point.
+
+---
+
 A portfolio for project coordination, project management, operations, and community/program coordination internships, with all 12 technical and event projects retained.
 
 Production: https://cathportfolio.vercel.app/
