@@ -3055,3 +3055,266 @@ html {
 .cluster-photo:disabled:hover span {
   opacity: 0;
 }
+
+/* Photo cloud: the reference's overlapping collage, with reversible depth-based drift. */
+.cluster-photo {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 14px;
+  left: calc(50% - 95px);
+  top: calc(50% - 72px);
+  cursor: zoom-in;
+}
+.cluster-photo img {
+  display: block;
+  border-radius: 14px;
+  height: 145px;
+}
+.cluster-photo-2 img,
+.cluster-photo-5 img {
+  height: 170px;
+}
+.life-title {
+  z-index: 3;
+}
+.life-title .life-album-open {
+  position: relative;
+  z-index: 4;
+}
+.life-focus-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--bg) 48%, transparent);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 300ms var(--ease);
+}
+.life-focus-backdrop.is-visible {
+  opacity: 1;
+}
+.life-focus-preview {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(470px, 72vw);
+  margin: 0;
+  z-index: 13;
+  pointer-events: none;
+}
+.life-focus-preview img {
+  width: 100%;
+  max-height: 53svh;
+  object-fit: contain;
+  border-radius: 14px;
+}
+.life-focus-preview figcaption {
+  margin-bottom: 12px;
+  text-align: center;
+  font-size: 13px;
+}
+.lightbox-controls button {
+  width: auto;
+  min-width: 72px;
+  font-size: 13px;
+  padding-inline: 12px;
+}
+@media (max-width: 799px) {
+  .cluster-photo {
+    left: calc(50% - 62px);
+    top: calc(50% - 47px);
+    border: 0;
+  }
+  .life-focus-preview {
+    width: min(420px, 88vw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .life-focus-backdrop {
+    transition: none;
+  }
+}
+
+/* The keyboard's depth is rendered from meshes, not CSS transforms. */
+.keyboard-3d {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.keyboard-view-controls {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.keyboard-view-controls button {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0;
+  font-size: 11px;
+  min-height: 40px;
+}
+.keyboard-scene {
+  position: relative;
+  width: 100%;
+  height: clamp(330px, 36vw, 490px);
+}
+.keyboard-canvas {
+  position: absolute;
+  inset: 0;
+}
+.keyboard-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.key-hit-layer {
+  position: absolute;
+  inset: 0;
+}
+.keyboard-3d .skill-key {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.keyboard-3d.is-webgl .key-hit {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 7px;
+}
+.keyboard-3d.is-webgl .key-face-content {
+  visibility: hidden;
+  pointer-events: none;
+}
+.keyboard-3d.is-webgl .key-hit:focus-visible {
+  outline: 2px solid #243d4d;
+  outline-offset: 3px;
+  background: #ffffff30;
+}
+.keyboard-3d .keyboard-bottom {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border: 0;
+  color: var(--muted);
+  font: 10px/1.5 var(--sans);
+}
+.keyboard-3d .keyboard-bottom button {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 10px 12px;
+  min-height: 40px;
+}
+.keyboard-3d.is-fallback .keyboard-scene {
+  height: auto;
+  min-height: 330px;
+}
+.keyboard-3d.is-fallback .keyboard-canvas {
+  display: none;
+}
+.keyboard-3d.is-fallback .key-hit-layer {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  padding: 14px 0;
+}
+.keyboard-3d.is-fallback .key-hit {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 62px;
+  background: var(--cap-color);
+  color: #243d4d;
+  border: 1px solid #243d4d25;
+  border-radius: 8px;
+  padding: 7px 3px;
+  text-align: center;
+}
+.keyboard-3d.is-fallback .key-face-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.keyboard-3d.is-fallback .key-face-content img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.keyboard-3d.is-fallback .key-short {
+  position: static;
+  display: block;
+  font: 10px/1.25 var(--sans);
+  white-space: normal;
+}
+.keyboard-3d.is-fallback .key-hit.is-lit,
+.keyboard-3d.is-fallback .key-hit[aria-pressed="true"] {
+  outline: 2px solid #243d4d;
+  outline-offset: -3px;
+}
+.keyboard-3d.is-fallback .key-hit:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.keyboard-fallback-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 12px 0;
+}
+.keyboard-3d.is-expanded {
+  position: fixed;
+  inset: 12px;
+  z-index: 200;
+  width: auto;
+  padding: 20px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0 0 30px #0008;
+  overflow: auto;
+}
+.keyboard-3d.is-expanded .keyboard-scene {
+  flex: 1;
+  min-height: 300px;
+  height: auto;
+}
+.keyboard-3d.is-expanded .keyboard-view-controls {
+  flex-shrink: 0;
+}
+@media (max-width: 799px) {
+  .keyboard-scene {
+    height: 350px;
+  }
+  .keyboard-3d.is-fallback .key-hit-layer {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .keyboard-3d.is-expanded {
+    inset: 6px;
+    padding: 12px;
+  }
+}
+
+.keyboard-panel {
+  perspective: none;
+}
+.keyboard-panel:has(.keyboard-3d.is-expanded) {
+  z-index: 200;
+}
+
+.keyboard-3d .skill-key::before,
+.keyboard-3d .skill-key::after {
+  content: none !important;
+  display: none !important;
+}

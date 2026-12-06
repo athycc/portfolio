@@ -12,7 +12,7 @@ export default function PreviousStudy() {
         </h1>
         <p>This earlier motion study has been superseded by the approved desk portfolio.</p>
         <p style={{ marginTop: 30 }}>
-          <Link href="/">Explore Cath’s current portfolio ↗</Link>
+          <Link href="/">Explore Cath’s current portfolio</Link>
         </p>
       </section>
     </PageShell>

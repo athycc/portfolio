@@ -38,10 +38,6 @@ export function DeskWork() {
   const matches = skill ? deskProjects.filter((p) => skillMatches(skill, p.tech)) : [];
   return (
     <section id="work" className="desk-work section-wrap" aria-labelledby="work-title">
-      <div className="section-kicker">
-        <span>01 / WORK</span>
-        <span>A LITTLE CONTEXT, BEFORE THE CODE</span>
-      </div>
       <div className="section-heading">
         <h2 id="work-title">
           Ideas are good.
@@ -57,7 +53,6 @@ export function DeskWork() {
       </div>
       <ExperienceTimeline />
       <div className="projects-intro">
-        <p className="eyebrow">THE THINGS I’VE MADE, TESTED & EXPLORED</p>
         <h2>
           Different projects.
           <br />
@@ -122,7 +117,7 @@ export function DeskWork() {
                   <span className="project-outcome">{p.summary}</span>
                 </span>
                 <span className="project-plus" aria-hidden="true">
-                  {selected === p.id ? "−" : "↗"}
+                  {selected === p.id ? "−" : "+"}
                 </span>
               </button>
               <div
@@ -139,16 +134,16 @@ export function DeskWork() {
                 <p>{p.caseStudy.goal}</p>
                 <div className="project-detail-links">
                   <Link prefetch={false} href={"/projects/" + p.id}>
-                    Read project notes ↗
+                    Read project notes
                   </Link>
                   {p.url && (
                     <a href={p.url} target="_blank" rel="noreferrer">
-                      {p.url.includes("github") ? "Repository" : "Visit project"} ↗
+                      {p.url.includes("github") ? "Repository" : "Visit project"}
                     </a>
                   )}
                   {p.archive && (
                     <a href={p.archive} target="_blank" rel="noreferrer">
-                      Original materials ↗
+                      Original materials
                     </a>
                   )}
                 </div>
@@ -161,14 +156,10 @@ export function DeskWork() {
             target="_blank"
             rel="noreferrer"
           >
-            The original project archive ↗
+            The original project archive
           </a>
         </div>
         <aside className="keyboard-panel" aria-label="Interactive skills keyboard">
-          <div className="keyboard-caption">
-            <span className="eyebrow">MY TOOLBOX, AT YOUR FINGERTIPS</span>
-            <span aria-hidden="true">⌨</span>
-          </div>
           <SkillsKeyboard
             tools={active?.tech || []}
             skill={skill}
@@ -209,9 +200,7 @@ export function DeskWork() {
       </div>
       <div className="background-notes">
         <details>
-          <summary>
-            Community, leadership & volunteering <span>↗</span>
-          </summary>
+          <summary>Community, leadership & volunteering</summary>
           <div className="background-columns">
             <div>
               <h3>Building community</h3>
@@ -246,9 +235,7 @@ export function DeskWork() {
           </div>
         </details>
         <details>
-          <summary>
-            Education, scholarships & credentials <span>↗</span>
-          </summary>
+          <summary>Education, scholarships & credentials</summary>
           <div className="background-columns">
             <div>
               <h3>Rizal Technological University</h3>

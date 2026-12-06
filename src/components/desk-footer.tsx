@@ -51,8 +51,8 @@ export function DeskFooter() {
   return (
     <footer className="desk-footer" id="contact">
       <div className="footer-prelude">
-        <span>03 / SAY HELLO</span>
-        <a href="#about">BACK TO TOP ↑</a>
+        <span>Contact</span>
+        <a href="#about">BACK TO TOP</a>
       </div>
       <div className="footer-main">
         <div
@@ -79,7 +79,6 @@ export function DeskFooter() {
           />
         </div>
         <div className="footer-contact">
-          <p className="eyebrow">GOT A WHAT-IF?</p>
           <h2>
             Let’s make
             <br />
@@ -87,10 +86,7 @@ export function DeskFooter() {
           </h2>
           <div className="footer-contact-list">
             <div>
-              <a href={"mailto:" + email}>
-                {email}
-                <span>↗</span>
-              </a>
+              <a href={"mailto:" + email}>{email}</a>
               <button className="copy-email" onClick={copy} aria-label="Copy email address">
                 COPY
               </button>
@@ -100,13 +96,13 @@ export function DeskFooter() {
               target="_blank"
               rel="noreferrer"
             >
-              LinkedIn<span>↗</span>
+              LinkedIn
             </a>
             <a href="https://github.com/athycc" target="_blank" rel="noreferrer">
-              GitHub<span>↗</span>
+              GitHub
             </a>
             <a href="/resume/catherine-notado.pdf" target="_blank" rel="noreferrer">
-              Résumé<span>↗</span>
+              Résumé
             </a>
           </div>
           <p className="copy-status" role="status">

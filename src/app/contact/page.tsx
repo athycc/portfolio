@@ -19,7 +19,7 @@ export default function ContactPage() {
             <a href="https://www.linkedin.com/in/catherine-notado-679a29246/">LinkedIn</a>
             <a href="https://github.com/athycc">GitHub</a>
           </div>
-          <a href="/#work">Explore the work ↗</a>
+          <a href="/#work">Explore the work</a>
         </div>
         <ContactForm />
       </div>

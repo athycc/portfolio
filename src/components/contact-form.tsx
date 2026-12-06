@@ -67,7 +67,7 @@ export function ContactForm() {
       </form>
       {draft && (
         <p className="form-note">
-          <a href={draft}>Open prepared email draft again ↗</a>
+          <a href={draft}>Open prepared email draft again</a>
         </p>
       )}
       <button

@@ -1,7 +1,14 @@
 "use client";
 import { useMotionPreference } from "./use-reduced-motion";
 import { useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
-import { motion, useMotionValue, useSpring, type PanInfo } from "framer-motion";
+import {
+  motion,
+  useMotionValue,
+  useSpring,
+  useScroll,
+  useTransform,
+  type PanInfo,
+} from "framer-motion";
 import { deskCopy } from "@/data/desk-content";
 
 type Item = {
@@ -96,6 +103,9 @@ export function DeskHero() {
   const bounds = useRef<HTMLDivElement>(null),
     layer = useRef(3),
     dialog = useRef<HTMLDialogElement>(null);
+  const reduced = useMotionPreference();
+  const { scrollYProgress } = useScroll({ target: bounds, offset: ["start start", "end start"] });
+  const statementY = useTransform(scrollYProgress, [0, 1], [0, -18]);
   const [inspected, setInspected] = useState<Item | null>(null);
   const items: Item[] = [
     {
@@ -199,7 +209,7 @@ export function DeskHero() {
             height="150"
             draggable={false}
           />
-          <span>one hold at a time ↗</span>
+          <span>one hold at a time</span>
         </>
       ),
     },
@@ -231,7 +241,6 @@ export function DeskHero() {
       description: deskCopy.quote,
       content: (
         <>
-          <span className="note-pin">✳</span>
           <p>{deskCopy.quote}</p>
           <span className="note-signature">a note to self.</span>
         </>
@@ -268,7 +277,6 @@ export function DeskHero() {
             </span>
             <i>Cath</i>
           </div>
-          <span className="id-star">✳</span>
         </>
       ),
     },
@@ -280,8 +288,7 @@ export function DeskHero() {
   return (
     <section id="about" className="desk-hero" aria-labelledby="intro-heading">
       <div className="desk-canvas" ref={bounds}>
-        <div className="hero-statement">
-          <p className="eyebrow">CURIOUS BY NATURE. HANDS-ON BY CHOICE.</p>
+        <motion.div className="hero-statement" style={{ y: reduced ? 0 : statementY }}>
           <h1 id="intro-heading">
             Hi, I’m{" "}
             <span className="marked-name">
@@ -296,7 +303,7 @@ export function DeskHero() {
           </h1>
           <p className="hero-disciplines">{deskCopy.disciplines}</p>
           <p className="hero-bio">{deskCopy.bio}</p>
-        </div>
+        </motion.div>
         {items.map((item) => (
           <Draggable
             key={item.id}
@@ -307,13 +314,10 @@ export function DeskHero() {
           />
         ))}
         <p id="drag-instructions" className="desk-hint">
-          <span aria-hidden="true">↖</span> A little desk. A lot of possibilities.
+          A little desk. A lot of possibilities.
           <br />
           <span>Drag things around, or use the arrow keys.</span>
         </p>
-        <a href="#work" className="hero-scroll" title="Go to Work">
-          SCROLL TO EXPLORE <span>↓</span>
-        </a>
       </div>
       <dialog
         ref={dialog}
@@ -339,7 +343,7 @@ export function DeskHero() {
         <h2 id="object-detail-title">{inspected?.label}</h2>
         <p>{inspected?.description}</p>
         <button className="text-button" onClick={() => dialog.current?.close()}>
-          Back to the desk ↗
+          Back to the desk
         </button>
       </dialog>
     </section>

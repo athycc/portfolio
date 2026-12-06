@@ -1,13 +1,7 @@
 "use client";
 import { useMotionPreference } from "./use-reduced-motion";
 import { useRef, useState, useEffect } from "react";
-import {
-  motion,
-  useScroll,
-  useTransform,
-  useMotionValueEvent,
-  type MotionValue,
-} from "framer-motion";
+import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { lifePhotos, type LifePhoto } from "@/data/desk-photos";
 import { deskCopy } from "@/data/desk-content";
 
@@ -25,19 +19,30 @@ const featured = [
   "designing",
   "samsung-event",
 ];
+// A loose photo cloud: depth changes the scroll speed, and scrolling back reverses it.
 const positions = [
-  [-2.2, -1.1, -9],
-  [-0.9, -1.8, 5],
-  [1, -1.8, -6],
-  [2.1, -0.9, 8],
-  [2.35, 0.55, -5],
-  [1.2, 1.65, 9],
-  [-0.5, 1.85, -7],
-  [-2, 1.1, 6],
-  [-2.6, 0.1, -10],
-  [2.65, -1.8, 4],
-  [-2.6, -2, 8],
-  [2.7, 1.9, -7],
+  [-2.55, -0.65, -4],
+  [-1.7, -1.95, 3],
+  [-0.35, -2.6, -3],
+  [1.15, -2.1, 4],
+  [2.5, -1.05, -3],
+  [2.7, 0.85, 4],
+  [1.55, 2.05, -3],
+  [0.1, 2.65, 3],
+  [-1.45, 2.05, -4],
+  [-2.6, 1, 3],
+  [-2.85, -2.15, 2],
+  [2.8, 2.2, -2],
+];
+const mobilePositions = [
+  [-1.2, -2.35, -4],
+  [0.1, -2.7, 3],
+  [1.25, -2.15, -3],
+  [1.2, 2.35, 4],
+  [-0.1, 2.7, -3],
+  [-1.25, 2.15, 3],
+  [-1.1, -3.55, -2],
+  [1.1, 3.55, 2],
 ];
 function ClusterPhoto({
   photo,
@@ -45,40 +50,43 @@ function ClusterPhoto({
   progress,
   onOpen,
   compact,
-  enabled,
+  onPreview,
 }: {
   photo: LifePhoto;
   index: number;
   progress: MotionValue<number>;
   compact: boolean;
-  enabled: boolean;
   onOpen: (id: string) => void;
+  onPreview: (photo: LifePhoto | null) => void;
 }) {
   const reduced = useMotionPreference();
-  const [x, y, r] = positions[index];
+  const [x, y, r] = compact ? mobilePositions[index % mobilePositions.length] : positions[index];
+  const depth = 0.55 + (index % 3) * 0.25;
+  const spreadX = compact ? 82 : 174;
+  const spreadY = compact ? 91 : 103;
+  const drift = compact ? 16 : 56;
   const tx = useTransform(
     progress,
-    [0, 0.7, 1],
-    [x * 10, x * (compact ? 47 : 150), x * (compact ? 50 : 165)],
+    [0, 1],
+    [x * spreadX - drift * depth, x * spreadX + drift * depth],
   );
-  const ty = useTransform(
-    progress,
-    [0, 0.7, 1],
-    [y * 8, y * (compact ? 115 : 125), y * (compact ? 125 : 135)],
-  );
-  const rotate = useTransform(progress, [0, 1], [r * 1.5, r]);
-  const scale = useTransform(progress, [0, 0.7], [0.76, 1]);
+  const ty = useTransform(progress, [0, 1], [y * spreadY + 20 * depth, y * spreadY - 20 * depth]);
+  const rotate = useTransform(progress, [0, 1], [r - 2, r + 2]);
   return (
     <motion.button
       className={"cluster-photo cluster-photo-" + index}
       style={{
-        x: reduced ? x * (compact ? 50 : 155) : tx,
-        y: reduced ? y * (compact ? 125 : 130) : ty,
+        x: reduced ? x * spreadX : tx,
+        y: reduced ? y * spreadY : ty,
         rotate: reduced ? r : rotate,
-        scale: reduced ? 1 : scale,
       }}
       onClick={() => onOpen(photo.id)}
-      disabled={!enabled && !reduced}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") onPreview(photo);
+      }}
+      onPointerLeave={() => onPreview(null)}
+      onFocus={() => onPreview(photo)}
+      onBlur={() => onPreview(null)}
       aria-label={"Open photo: " + photo.caption}
     >
       <img
@@ -88,7 +96,6 @@ function ClusterPhoto({
         alt={photo.alt}
         loading="lazy"
       />
-      <span>{photo.caption}</span>
     </motion.button>
   );
 }
@@ -99,6 +106,7 @@ export function DeskLife() {
   const [index, setIndex] = useState(0),
     [filter, setFilter] = useState("All");
   const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState<LifePhoto | null>(null);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
     const media = matchMedia("(max-width:799px)");
@@ -108,13 +116,12 @@ export function DeskLife() {
     return () => media.removeEventListener("change", update);
   }, []);
   const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end end"] });
-  const [expanded, setExpanded] = useState(false);
-  useMotionValueEvent(scrollYProgress, "change", (value) => setExpanded(value >= 0.7));
   const reduced = useMotionPreference();
   const photo = lifePhotos[index];
   const gallery = lifePhotos.filter((p) => filter === "All" || p.theme === filter);
   function show(id: string) {
     setIndex(lifePhotos.findIndex((p) => p.id === id));
+    setPreview(null);
     setOpen(true);
     dialog.current?.showModal();
   }
@@ -124,23 +131,18 @@ export function DeskLife() {
   return (
     <section className="desk-life" id="life" aria-labelledby="life-title">
       <div className="life-intro section-wrap">
-        <div className="section-kicker">
-          <span>02 / LIFE</span>
-          <span>THE REST OF THE PICTURE</span>
-        </div>
         <p className="life-paragraph">{deskCopy.life}</p>
       </div>
       <div className={"life-scroll" + (reduced ? " is-still" : "")} ref={section}>
         <div className="life-stage">
           <div className="life-title">
-            <p className="eyebrow">GOOD THINGS HAPPEN OFFLINE, TOO.</p>
             <h2 id="life-title">
               A life beyond
               <br />
               <em>the tabs.</em>
             </h2>
             <button className="life-album-open" onClick={() => show(featured[0])}>
-              Open photo album ↗
+              Open photo album
             </button>
             <p>People. Places. Small discoveries.</p>
           </div>
@@ -152,16 +154,31 @@ export function DeskLife() {
               progress={scrollYProgress}
               onOpen={show}
               compact={compact}
-              enabled={expanded || reduced}
+              onPreview={setPreview}
             />
           ))}
-          <p className="cluster-hint">SCROLL TO UNFOLD · TAP TO LOOK CLOSER</p>
+          <div
+            className={"life-focus-backdrop" + (preview && !open ? " is-visible" : "")}
+            aria-hidden="true"
+          />
+          {preview && !open && (
+            <motion.figure
+              className="life-focus-preview"
+              aria-hidden="true"
+              initial={reduced ? false : { opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: reduced ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <figcaption>{preview.caption}</figcaption>
+              <img src={preview.src} alt="" width={preview.width} height={preview.height} />
+            </motion.figure>
+          )}
         </div>
       </div>
       <div className="life-archive section-wrap">
         <details>
           <summary>
-            More moments, fewer words. <span>Explore all {lifePhotos.length} photographs ↗</span>
+            More moments, fewer words. <span>Explore all {lifePhotos.length} photographs</span>
           </summary>
           <div className="desk-filters" role="group" aria-label="Filter photographs">
             {["All", "Life", "Org & events", "Volunteering"].map((theme) => (
@@ -227,11 +244,11 @@ export function DeskLife() {
         )}
         <div className="lightbox-controls">
           <button onClick={() => shift(-1)} aria-label="Previous photo">
-            ←
+            Previous
           </button>
           <p>My camera roll, a little closer.</p>
           <button onClick={() => shift(1)} aria-label="Next photo">
-            →
+            Next
           </button>
         </div>
       </dialog>

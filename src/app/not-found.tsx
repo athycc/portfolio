@@ -17,7 +17,7 @@ export default function NotFound() {
           alt="Black-bob character wearing sunglasses"
         />
         <p style={{ margin: "25px 0" }}>This page doesn’t exist.</p>
-        <Link href="/">Back to Cath’s desk ↗</Link>
+        <Link href="/">Back to Cath’s desk</Link>
       </section>
     </PageShell>
   );

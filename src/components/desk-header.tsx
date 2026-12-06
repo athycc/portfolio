@@ -61,7 +61,7 @@ export function DeskHeader() {
   return (
     <header className="desk-topbar">
       <a href="/#about" className="desk-monogram" aria-label="CN · Cath Notado, back to About">
-        cn<span aria-hidden="true">✳</span>
+        cn
       </a>
       <nav className="desk-pill top-navigation" aria-label="Main navigation">
         {["about", "work", "life"].map((id) => (
@@ -78,7 +78,24 @@ export function DeskHeader() {
           aria-label="Toggle light and dark mode"
           title="Change appearance"
         >
-          <span aria-hidden="true">{theme === "dark" ? "☼" : "◐"}</span>
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          >
+            {theme === "dark" ? (
+              <>
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+              </>
+            ) : (
+              <path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z" />
+            )}
+          </svg>
         </button>
       </div>
     </header>

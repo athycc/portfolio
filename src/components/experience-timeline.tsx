@@ -31,18 +31,6 @@ function ExperienceStep({ entry }: { entry: Experience }) {
         <p className="experience-period">{entry.period}</p>
         <h3>{entry.role}</h3>
         <p className="experience-org">{entry.org}</p>
-        {entry.org === "Eskwelabs" && (
-          <figure className="experience-project">
-            <img
-              src="/projects/archive/backlog.webp"
-              alt="Power BI Product Backlog Dashboard built during the Eskwelabs internship"
-              width="1000"
-              height="579"
-              loading="lazy"
-            />
-            <figcaption>POWER BI / INTERNSHIP PROJECT</figcaption>
-          </figure>
-        )}
         <p className="experience-summary">{entry.summary}</p>
         {entry.bullets.length > 0 && (
           <details>
@@ -68,7 +56,6 @@ export function ExperienceTimeline() {
   return (
     <div className="experience-scroll-layout">
       <div className="experience-context">
-        <p className="eyebrow">EXPERIENCE / A CONTINUING THREAD</p>
         <h2>
           Learning.
           <br />
@@ -81,9 +68,8 @@ export function ExperienceTimeline() {
           better.
         </p>
         <a href="/resume/catherine-notado.pdf" target="_blank" rel="noreferrer">
-          The full résumé ↗
+          The full résumé
         </a>
-        <span className="experience-scroll-note">KEEP SCROLLING ↓</span>
       </div>
       <div className="work-timeline" ref={timeline}>
         <div className="timeline-track" aria-hidden="true">
