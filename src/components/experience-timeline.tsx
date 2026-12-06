@@ -9,7 +9,7 @@ function ExperienceStep({ entry }: { entry: Experience }) {
   const ref = useRef<HTMLElement>(null),
     reduced = useMotionPreference();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 92%", "end 15%"] });
-  const opacity = useTransform(scrollYProgress, [0, 0.22, 0.8, 1], [0.2, 1, 1, 0.5]);
+  const opacity = useTransform(scrollYProgress, [0, 0.22, 0.8, 1], [0.92, 1, 1, 0.92]);
   const y = useTransform(scrollYProgress, [0, 0.25, 0.8, 1], [65, 0, 0, -35]);
   const rotateX = useTransform(scrollYProgress, [0, 0.3, 1], [8, 0, -4]);
   const rotateZ = useTransform(scrollYProgress, [0, 0.3, 1], [2, 0, -1]);

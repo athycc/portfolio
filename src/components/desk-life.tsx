@@ -1,7 +1,13 @@
 "use client";
 import { useMotionPreference } from "./use-reduced-motion";
 import { useRef, useState, useEffect } from "react";
-import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import {
+  motion,
+  useScroll,
+  useTransform,
+  useMotionValueEvent,
+  type MotionValue,
+} from "framer-motion";
 import { lifePhotos, type LifePhoto } from "@/data/desk-photos";
 import { deskCopy } from "@/data/desk-content";
 
@@ -39,11 +45,13 @@ function ClusterPhoto({
   progress,
   onOpen,
   compact,
+  enabled,
 }: {
   photo: LifePhoto;
   index: number;
   progress: MotionValue<number>;
   compact: boolean;
+  enabled: boolean;
   onOpen: (id: string) => void;
 }) {
   const reduced = useMotionPreference();
@@ -70,6 +78,7 @@ function ClusterPhoto({
         scale: reduced ? 1 : scale,
       }}
       onClick={() => onOpen(photo.id)}
+      disabled={!enabled && !reduced}
       aria-label={"Open photo: " + photo.caption}
     >
       <img
@@ -99,6 +108,8 @@ export function DeskLife() {
     return () => media.removeEventListener("change", update);
   }, []);
   const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end end"] });
+  const [expanded, setExpanded] = useState(false);
+  useMotionValueEvent(scrollYProgress, "change", (value) => setExpanded(value >= 0.7));
   const reduced = useMotionPreference();
   const photo = lifePhotos[index];
   const gallery = lifePhotos.filter((p) => filter === "All" || p.theme === filter);
@@ -128,6 +139,9 @@ export function DeskLife() {
               <br />
               <em>the tabs.</em>
             </h2>
+            <button className="life-album-open" onClick={() => show(featured[0])}>
+              Open photo album ↗
+            </button>
             <p>People. Places. Small discoveries.</p>
           </div>
           {featured.map((id, i) => (
@@ -138,6 +152,7 @@ export function DeskLife() {
               progress={scrollYProgress}
               onOpen={show}
               compact={compact}
+              enabled={expanded || reduced}
             />
           ))}
           <p className="cluster-hint">SCROLL TO UNFOLD · TAP TO LOOK CLOSER</p>

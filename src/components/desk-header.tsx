@@ -60,8 +60,8 @@ export function DeskHeader() {
   }
   return (
     <header className="desk-topbar">
-      <a href="/#about" className="desk-monogram" aria-label="Cath Notado, back to About">
-        cn<span>✳</span>
+      <a href="/#about" className="desk-monogram" aria-label="CN · Cath Notado, back to About">
+        cn<span aria-hidden="true">✳</span>
       </a>
       <nav className="desk-pill top-navigation" aria-label="Main navigation">
         {["about", "work", "life"].map((id) => (

@@ -59,7 +59,11 @@ function Draggable({
       data-dragging={held}
       role="button"
       tabIndex={0}
-      aria-label={item.label + ". Drag or use arrow keys to move. Press Enter for details."}
+      aria-label={
+        ["note", "id-card", "bouldering", "community"].includes(item.id)
+          ? undefined
+          : item.label + ". Drag or use arrow keys to move. Press Enter for details."
+      }
       aria-describedby="drag-instructions"
       style={{ x, y, rotate: tilt, zIndex: layer }}
       drag
@@ -307,7 +311,7 @@ export function DeskHero() {
           <br />
           <span>Drag things around, or use the arrow keys.</span>
         </p>
-        <a href="#work" className="hero-scroll" aria-label="Scroll to Work">
+        <a href="#work" className="hero-scroll" title="Go to Work">
           SCROLL TO EXPLORE <span>↓</span>
         </a>
       </div>

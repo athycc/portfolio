@@ -3035,3 +3035,23 @@ html {
     font-size: 52px;
   }
 }
+
+.life-album-open {
+  pointer-events: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 25px;
+  min-height: 36px;
+  padding: 8px 15px;
+  font: 9px var(--mono);
+  margin-top: 18px;
+}
+.cluster-photo:disabled {
+  cursor: default;
+}
+.cluster-photo:disabled:hover {
+  z-index: 2;
+}
+.cluster-photo:disabled:hover span {
+  opacity: 0;
+}
