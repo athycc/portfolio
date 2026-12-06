@@ -507,13 +507,16 @@ export const portfolio: Portfolio ={
       "details": [
         "Contribute to responsive development, platform deployment, and quality assurance."
       ],
-      "note": "Ongoing project. TODO: add a public-safe screenshot and a verified outcome.",
+      "note": "Ongoing project. Public homepage screenshot captured from the live community platform.",
       "filters": [
         "web"
       ],
       "priority": 0,
       "featured": true,
-      "mediaTodo": "TODO: community platform screenshot",
+      "safeImage": "/desk/projects/aws-alpha.webp",
+      "imageAlt": "AWS Student Builder Group Alpha community website with its Day One opening",
+      "imageWidth": 1274,
+      "imageHeight": 717,
       "caseStudy": {
         "goal": "Bring recruitment, cloud learning, events and student engagement into a unified community platform.",
         "role": "Developer & QA contributor",
@@ -540,17 +543,22 @@ export const portfolio: Portfolio ={
         "Render",
         "GitHub Actions"
       ],
-      "url": "https://github.com/athycc/internhub-frontend",
+      "url": "https://internhub-portal.vercel.app/",
+      "resource": "https://github.com/athycc/internhub-frontend",
+      "resourceLabel": "View repository",
       "details": [
         "Developed authentication, role-based access, administrative workflows, and account management."
       ],
-      "note": "Ongoing project. TODO: add a public-safe screenshot and a verified outcome.",
+      "note": "Ongoing project. Dashboard image supplied by Catherine.",
       "filters": [
         "web"
       ],
       "priority": 1,
       "featured": true,
-      "mediaTodo": "TODO: InternHub screenshot",
+      "safeImage": "/desk/projects/internhub.webp",
+      "imageAlt": "InternHub supervisor dashboard with assignment and report review panels",
+      "imageWidth": 1365,
+      "imageHeight": 584,
       "caseStudy": {
         "goal": "Support technical internship learning and administration with a full-stack learning management platform.",
         "role": "Full-stack developer",
