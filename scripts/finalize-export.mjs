@@ -19,7 +19,7 @@ async function visit(directory) {
 await visit('out');
 // Retain source files, but publish only reviewed assets used by the new pages.
 const studyMedia = new Set([
-  'character/cath-cutout.png','projects/scd-south-highlights.webp','projects/scd-mega-highlights.webp',
+  'character/cath-cutout.webp','projects/scd-south-highlights.webp','projects/scd-mega-highlights.webp',
   'about/catherine-portrait-480.webp','about/catherine-portrait-1302.webp','about/catherine-speaking-425.webp','about/catherine-robotics-1080.webp',
   'projects/sync.png','projects/archive/email.webp','projects/archive/capy.webp','projects/archive/robotics.webp',
   'projects/archive/credivest.webp','projects/archive/poro.webp','projects/archive/gabay.webp','projects/archive/skillgap.webp',
@@ -30,7 +30,7 @@ async function excludeUnusedMedia(directory, relative = '') {
   for (const entry of await readdir(directory,{withFileTypes:true})) {
     const name = relative ? relative+'/'+entry.name : entry.name;
     if(entry.isDirectory()) await excludeUnusedMedia(join(directory,entry.name),name);
-    else if(!studyMedia.has(name)) await rm(join('out',name),{force:true});
+    else if(!studyMedia.has(name)&&!name.startsWith('desk/')&&!name.startsWith('fonts/')&&name!=='og/cath-desk.png') await rm(join('out',name),{force:true});
   }
 }
 await excludeUnusedMedia('public');

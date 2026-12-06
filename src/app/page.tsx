@@ -1,3 +1,3 @@
-import { HomePage } from '@/components/home-page';
+import { DeskHome } from '@/components/desk-home';
 
-export default function Page() { return <HomePage />; }
+export default function Page() { return <DeskHome />; }
