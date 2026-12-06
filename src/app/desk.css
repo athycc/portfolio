@@ -3019,3 +3019,19 @@ html {
     transform: none;
   }
 }
+
+/* Two clear title lines leave room between the photo cluster and its caption. */
+.life-title {
+  width: 520px;
+}
+.life-title h2 {
+  font-size: clamp(60px, 6.4vw, 96px);
+}
+@media (max-width: 799px) {
+  .life-title {
+    width: 300px;
+  }
+  .life-title h2 {
+    font-size: 52px;
+  }
+}

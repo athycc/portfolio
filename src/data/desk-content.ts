@@ -1,25 +1,95 @@
-import { portfolio } from './portfolio';
+import { portfolio } from "./portfolio";
 
 export const deskCopy = {
-  intro: 'Hi, I’m Cath. I connect the dots between business, data, and code—turning “what if?” into what works.',
-  disciplines: 'Business Technology · Data Analytics · AI & Automation · Software Development',
-  bio: 'A student community builder, often found bouldering, visiting museums, or exploring through photography.',
-  quote: "What's meant to be yours would always be yours. Manifest and let the stars align and see what happens.",
-  life: 'Away from the screen, I’m finding the next hold, spending an afternoon at a museum, or taking a photograph of something that catches my eye. There are community events, a little volunteering, and usually a cat somewhere in the picture.',
+  intro:
+    "Hi, I’m Cath. I connect the dots between business, data, and code—turning “what if?” into what works.",
+  disciplines: "Business Technology · Data Analytics · AI & Automation · Software Development",
+  bio: "A student community builder, often found bouldering, visiting museums, or exploring through photography.",
+  quote:
+    "What's meant to be yours would always be yours. Manifest and let the stars align and see what happens.",
+  life: "Away from the screen, I’m finding the next hold, spending an afternoon at a museum, or taking a photograph of something that catches my eye. There are community events, a little volunteering, and usually a cat somewhere in the picture.",
 };
 
 export const keyboardGroups = [
-  {name:'Languages',keys:[['TypeScript','TS'],['JavaScript','JS'],['Python','Py'],['SQL','SQL'],['PHP','php'],['Java','Java']]},
-  {name:'Frontend',keys:[['React','React'],['Next.js','Next'],['React Native','RN'],['Tailwind CSS','TW'],['Vite','Vite'],['shadcn/ui','UI']]},
-  {name:'Data & cloud',keys:[['Power BI','PBI'],['Looker Studio','LS'],['Supabase','Supa'],['PostgreSQL','PG'],['MySQL','MySQL'],['Firebase','Fire'],['Vercel','▲'],['Render','R']]},
-  {name:'AI & backend',keys:[['Node.js','Node'],['NestJS','Nest'],['FastAPI','Fast'],['Google Apps Script','GAS'],['OpenAI API','AI'],['Google AI Studio','Gemini']]},
-  {name:'Design & tools',keys:[['Figma','Fig'],['Canva','Canva'],['Playwright','PW'],['Git & GitHub','Git'],['GitHub Actions','CI'],['Docker','Dock'],['Trello','Trello'],['Arduino','Uno']]},
+  {
+    name: "Languages",
+    keys: [
+      ["TypeScript", "TS"],
+      ["JavaScript", "JS"],
+      ["Python", "Py"],
+      ["SQL", "SQL"],
+      ["PHP", "php"],
+      ["Java", "Java"],
+    ],
+  },
+  {
+    name: "Frontend",
+    keys: [
+      ["React", "React"],
+      ["Next.js", "Next"],
+      ["React Native", "RN"],
+      ["Tailwind CSS", "TW"],
+      ["Vite", "Vite"],
+      ["shadcn/ui", "UI"],
+    ],
+  },
+  {
+    name: "Data & cloud",
+    keys: [
+      ["Power BI", "PBI"],
+      ["Looker Studio", "LS"],
+      ["Supabase", "Supa"],
+      ["PostgreSQL", "PG"],
+      ["MySQL", "MySQL"],
+      ["Firebase", "Fire"],
+      ["Vercel", "▲"],
+      ["Render", "R"],
+    ],
+  },
+  {
+    name: "AI & backend",
+    keys: [
+      ["Node.js", "Node"],
+      ["NestJS", "Nest"],
+      ["FastAPI", "Fast"],
+      ["Google Apps Script", "GAS"],
+      ["OpenAI API", "AI"],
+      ["Google AI Studio", "Gemini"],
+    ],
+  },
+  {
+    name: "Design & tools",
+    keys: [
+      ["Figma", "Fig"],
+      ["Canva", "Canva"],
+      ["Playwright", "PW"],
+      ["Git & GitHub", "Git"],
+      ["GitHub Actions", "CI"],
+      ["Docker", "Dock"],
+      ["Trello", "Trello"],
+      ["Arduino", "Uno"],
+    ],
+  },
 ] as const;
 
-export const deskExperience = portfolio.experience.map(entry=>entry.org==='Exist Software Labs Inc.'?{...entry,summary:'Marketing internship at Exist Software Labs Inc.',bullets:[]}:entry);
-export const deskProjects = [...portfolio.projects].sort((a,b)=>a.priority-b.priority);
+export const deskExperience = portfolio.experience.map((entry) =>
+  entry.org === "Exist Software Labs Inc."
+    ? { ...entry, summary: "Marketing internship at Exist Software Labs Inc.", bullets: [] }
+    : entry,
+);
+export const deskProjects = [...portfolio.projects].sort((a, b) => a.priority - b.priority);
 
-const aliases:Record<string,string> = {'React.js':'React','TailwindCSS':'Tailwind CSS','Arduino IDE':'Arduino','Arduino Uno':'Arduino','GitHub':'Git & GitHub','Git':'Git & GitHub','Google Sheets':'Google Apps Script','Gmail':'Google Apps Script','Microsoft Power BI':'Power BI'};
-export function skillMatches(skill:string,tools:readonly string[]) {
-  return tools.some(tool=>(aliases[tool]||tool).toLowerCase()===skill.toLowerCase());
+const aliases: Record<string, string> = {
+  "React.js": "React",
+  TailwindCSS: "Tailwind CSS",
+  "Arduino IDE": "Arduino",
+  "Arduino Uno": "Arduino",
+  GitHub: "Git & GitHub",
+  Git: "Git & GitHub",
+  "Google Sheets": "Google Apps Script",
+  Gmail: "Google Apps Script",
+  "Microsoft Power BI": "Power BI",
+};
+export function skillMatches(skill: string, tools: readonly string[]) {
+  return tools.some((tool) => (aliases[tool] || tool).toLowerCase() === skill.toLowerCase());
 }

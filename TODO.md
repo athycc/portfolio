@@ -1,12 +1,7 @@
-# Remaining content inputs
+# Remaining content and verification gaps
 
-- Community Platform: public-safe screenshot and verified outcome. Role, tools, dates, and live link come from the supplied résumé.
-- InternHub: public-safe screenshot and verified outcome. Role, tools, dates, and repository link come from the supplied résumé.
-- Field notes: Cath’s own reading note/photo for *Almond*, manga/manhwa writing and photo, kalimba recording/notes, and photography collection. No moodboard artworks are used.
-- Optional separate character waving pose. The supplied seated design is used without inventing another pose.
-
-The hosted résumé is a phone-free derivative of the supplied five-page PDF; the original file is unchanged. Availability and work-arrangement details are not invented or shown. Old static-layout placeholders remain in historical source; the new preview uses the typed data files above.
-
-The original Product Backlog and Financial Dashboard artwork was verified publicly available on the current portfolio and is reused unchanged. No new private company/client screenshot is introduced.
-
-Physical low-end Android hardware, assistive-technology use, and every external destination have not been exhaustively verified. Chromium emulation and CPU throttling do not establish hardware certification.
+- Supply the licensed Lastik WOFF2 if exact Lastik display typography is required. The current preview uses Georgia. The official Buy action was blocked by automatic approval review; the browser download gate declined extraction of the specimen font. No purchase, tracing or reconstructed font was used.
+- Add detailed Exist Software Labs responsibilities if desired. The supplied résumé confirms the title and August 2026–Present dates but does not list responsibilities for that role; the new timeline does not invent them.
+- Add verified outcomes for the ongoing Community Platform and InternHub projects when available. Their screenshots and live links are now supplied/applied.
+- Optional: confirm exact places/years for Life images whose filenames do not include them. Current captions stay descriptive and do not invent dates.
+- Real Android hardware and external email-client delivery are outside the available verification. The contact form prepares a mailto draft and does not send email.

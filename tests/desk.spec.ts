@@ -1,0 +1,323 @@
+import { test, expect } from "@playwright/test";
+import { portfolio } from "../src/data/portfolio";
+
+test("approved intro, original media and resting objects remain clear and responsive", async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Hi, I’m Cath");
+  await expect(
+    page.getByRole("navigation", { name: "Main navigation" }).getByRole("link"),
+  ).toHaveText(["About", "Work", "Life"]);
+  const navBox = (await page.getByRole("navigation", { name: "Main navigation" }).boundingBox())!;
+  expect(navBox.y).toBeLessThan(30);
+  expect(Math.abs(navBox.x + navBox.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(12);
+  await expect(page.locator('[data-object="id-card"] img')).toHaveAttribute(
+    "src",
+    "/desk/id-portrait.webp",
+  );
+  await expect(page.locator('[data-object="note"] p')).toHaveText(
+    "What's meant to be yours would always be yours. Manifest and let the stars align and see what happens.",
+  );
+  await expect(page.locator(".desk-object:visible")).toHaveCount(
+    info.project.name === "desktop" ? 9 : 7,
+  );
+  const overlap = await page.evaluate(() => {
+    const h = document.querySelector("h1")!.getBoundingClientRect();
+    return [...document.querySelectorAll(".desk-object")]
+      .filter((o) => {
+        const r = o.getBoundingClientRect();
+        return (
+          r.width &&
+          r.height &&
+          Math.min(h.right, r.right) - Math.max(h.left, r.left) > 4 &&
+          Math.min(h.bottom, r.bottom) - Math.max(h.top, r.top) > 4
+        );
+      })
+      .map((o) => o.getAttribute("data-object"));
+  });
+  expect(overlap).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("hero.png") });
+  expect(errors).toEqual([]);
+});
+
+test("desk objects move with keyboard, stay in bounds and open accessible details", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const object = page.locator('[data-object="laptop"]');
+  await object.focus();
+  const before = await object.boundingBox();
+  await object.press("ArrowRight");
+  await expect.poll(async () => (await object.boundingBox())!.x).toBeGreaterThan(before!.x + 5);
+  for (let i = 0; i < 30; i++) await object.press("Shift+ArrowLeft");
+  expect((await object.boundingBox())!.x).toBeGreaterThanOrEqual(-1);
+  await object.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("Laptop");
+  await expect(page.getByRole("dialog").getByRole("img")).toHaveAttribute(
+    "src",
+    "/desk/cutouts/laptop.webp",
+  );
+  await expect
+    .poll(() =>
+      page
+        .getByRole("dialog")
+        .getByRole("img")
+        .evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0),
+    )
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await expect(object).toBeFocused();
+});
+
+test("pointer drag changes an object position without opening details", async ({ page }, info) => {
+  await page.goto("/");
+  const target = page.locator('[data-object="coffee"]');
+  const box = (await target.boundingBox())!;
+  if (info.project.name === "mobile") {
+    const session = await page.context().newCDPSession(page);
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 15; i++)
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x - (100 * i) / 15, y: y + (70 * i) / 15 }],
+      });
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await session.detach();
+  } else {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 100, box.y + box.height / 2 + 70, { steps: 15 });
+    await page.mouse.up();
+  }
+  await expect.poll(async () => (await target.boundingBox())!.x).toBeLessThan(box.x - 50);
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+});
+
+test("all 14 projects connect their real tools to the keyboard and retain case routes", async ({
+  page,
+  request,
+}, info) => {
+  await page.goto("/");
+  await expect(page.locator(".desk-project")).toHaveCount(14);
+  const south = page.getByRole("button", {
+    name: "Explore AWS Student Community Day South Summit and highlight its tools",
+    exact: true,
+  });
+  await south.click();
+  await expect(south).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("button", { name: "Playwright", exact: true })).toHaveClass(/is-lit/);
+  await expect(page.getByRole("button", { name: "React", exact: true })).toHaveClass(/is-lit/);
+  await page.getByRole("button", { name: "Power BI", exact: true }).click();
+  await expect(page.locator(".skill-feedback")).toContainText("Product Backlog Dashboard");
+  await expect(page.locator(".skill-feedback")).toContainText("Financial Dashboard");
+  await expect(page.getByRole("button", { name: "Enable keyboard sound" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  if (info.project.name === "desktop") {
+    for (const p of portfolio.projects)
+      expect((await request.get("/projects/" + p.id)).status()).toBe(200);
+  }
+  await page.locator(".project-keyboard-layout").screenshot({ path: info.outputPath("work.png") });
+});
+
+test("project filters remain keyboard accessible and restore the complete collection", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const group = page.getByRole("group", { name: "Filter projects" });
+  await group.getByRole("button", { name: "Data", exact: true }).press("Enter");
+  await expect(page.locator(".desk-project")).toHaveCount(2);
+  await expect(page.locator(".desk-project")).toContainText([
+    "Product Backlog Dashboard",
+    "Financial Dashboard",
+  ]);
+  await expect(page.locator(".project-total")).toContainText("2 of 14");
+  await group.getByRole("button", { name: "All", exact: true }).click();
+  await expect(page.locator(".desk-project")).toHaveCount(14);
+});
+
+test("all Drive photos open in a keyboard-operable lightbox with restored focus", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page.locator(".life-archive summary").click();
+  await expect(page.locator(".gallery-photo")).toHaveCount(22);
+  await page
+    .getByRole("group", { name: "Filter photographs" })
+    .getByRole("button", { name: "Life", exact: true })
+    .click();
+  await expect(page.locator(".gallery-photo")).toHaveCount(5);
+  const art = page.locator(".gallery-photo").filter({ hasText: "An afternoon with art" });
+  await art.click();
+  const dialog = page.getByRole("dialog", { name: "Photo viewer" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("figcaption")).toContainText("An afternoon with art");
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.locator("figcaption")).toContainText("AWS RTU");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(art).toBeFocused();
+  await page.locator(".life-stage").scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 350);
+  await page.screenshot({ path: info.outputPath("life.png") });
+});
+
+test("theme follows system, persists a choice, and contact stays private", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect
+    .poll(() => page.locator("body").evaluate((e) => getComputedStyle(e).backgroundColor))
+    .toBe("rgb(10, 10, 10)");
+  await page.getByRole("button", { name: "Toggle light and dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+  await expect(page.locator('.desk-footer a[href^="mailto:"]')).toHaveAttribute(
+    "href",
+    "mailto:notadocath@gmail.com",
+  );
+});
+
+test("footer animates only its head and reduced motion keeps the scene still", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page.locator(".footer-avatar").scrollIntoViewIfNeeded();
+  await expect(page.locator(".avatar-head")).toBeVisible();
+  const bodyBefore = await page.locator(".avatar-body").boundingBox();
+  if (info.project.name === "desktop") {
+    await page.mouse.move(20, 100, { steps: 5 });
+    await expect(page.locator(".footer-avatar")).not.toHaveClass(/is-idle/);
+    await expect
+      .poll(() => page.locator(".avatar-head").evaluate((e) => getComputedStyle(e).transform))
+      .not.toBe("none");
+    const bodyAfter = await page.locator(".avatar-body").boundingBox();
+    expect(bodyAfter).toEqual(bodyBefore);
+  }
+  await page.screenshot({ path: info.outputPath("footer.png") });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect
+    .poll(() => page.locator(".avatar-head").evaluate((e) => getComputedStyle(e).animationName))
+    .toBe("none");
+  await expect(page.locator(".life-scroll")).toHaveClass(/is-still/);
+  await page.locator(".life-stage").scrollIntoViewIfNeeded();
+  await expect(page.locator(".cluster-photo").first()).toBeVisible();
+});
+
+test("contact form validates input and opens a draft without sending", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/contact");
+  const form = page.locator("form");
+  await form.getByRole("button", { name: "Open email draft" }).click();
+  expect(
+    await form
+      .locator('input[name="name"]')
+      .evaluate((e: HTMLInputElement) => e.validity.valueMissing),
+  ).toBe(true);
+  await page.getByLabel("Your name").fill("Portfolio QA");
+  await page.getByLabel("Your email").fill("qa@example.com");
+  await page.getByLabel("A little about your idea").fill("A local verification draft.");
+  await form.getByRole("button", { name: "Open email draft" }).click();
+  await expect(page.locator(".form-status")).toContainText("Your email draft is ready");
+  const draft = await page
+    .getByRole("link", { name: "Open prepared email draft again" })
+    .getAttribute("href");
+  expect(draft).toContain("mailto:notadocath@gmail.com");
+  expect(decodeURIComponent(draft!)).toContain("Portfolio enquiry from Portfolio QA");
+  expect(decodeURIComponent(draft!)).toContain("qa@example.com");
+  expect(decodeURIComponent(draft!)).toContain("A local verification draft.");
+  expect((await request.get("/resume/catherine-notado.pdf")).headers()["content-type"]).toContain(
+    "application/pdf",
+  );
+  expect((await request.get("/og/cath-desk.png")).status()).toBe(200);
+  expect((await request.get("/GENAI.jpg")).status()).toBe(404);
+});
+
+test("logo keycaps load real technology artwork and keep the keyboard inside the page", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", {
+      name: "Explore AWS Student Community Day South Summit and highlight its tools",
+      exact: true,
+    })
+    .click();
+  const keyboard = page.locator(".keyboard-panel");
+  await keyboard.scrollIntoViewIfNeeded();
+  await expect(
+    page.getByRole("button", { name: "TypeScript", exact: true }).locator("img"),
+  ).toHaveAttribute("src", "/desk/icons/typescript.svg");
+  await expect(
+    page.getByRole("button", { name: "React", exact: true }).locator("img"),
+  ).toHaveAttribute("src", "/desk/icons/react.svg");
+  await expect(
+    page.getByRole("button", { name: "Python", exact: true }).locator("img"),
+  ).toHaveAttribute("src", "/desk/icons/python.svg");
+  await expect
+    .poll(() =>
+      keyboard
+        .locator(".skill-key img")
+        .evaluateAll((images) =>
+          images.every(
+            (image) =>
+              (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0,
+          ),
+        ),
+    )
+    .toBe(true);
+  expect(
+    await page.locator(".keyboard-case").evaluate((e) => getComputedStyle(e).transform),
+  ).toContain("matrix3d");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await keyboard.screenshot({ path: info.outputPath("keyboard.png") });
+});
+
+test("experience follows scroll and the context stays pinned on desktop", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const step = page.locator(".experience-step").first();
+  await step.scrollIntoViewIfNeeded();
+  const before = await page
+    .locator(".experience-card")
+    .first()
+    .evaluate((e) => getComputedStyle(e).transform);
+  await page.mouse.wheel(0, 260);
+  await expect
+    .poll(() =>
+      page
+        .locator(".experience-card")
+        .first()
+        .evaluate((e) => getComputedStyle(e).transform),
+    )
+    .not.toBe(before);
+  if (info.project.name === "desktop")
+    expect(
+      await page.locator(".experience-context").evaluate((e) => getComputedStyle(e).position),
+    ).toBe("sticky");
+  await page.screenshot({ path: info.outputPath("experience.png") });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect
+    .poll(() =>
+      page
+        .locator(".experience-card")
+        .first()
+        .evaluate((e) => getComputedStyle(e).transform),
+    )
+    .toBe("none");
+});
