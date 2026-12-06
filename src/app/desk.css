@@ -3318,3 +3318,23 @@ html {
   content: none !important;
   display: none !important;
 }
+
+@media (max-width: 799px) {
+  .hero-statement {
+    padding-top: 32px;
+  }
+}
+
+.keyboard-category-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  margin-top: 10px;
+  color: var(--muted);
+  font: 10px/1.6 var(--sans);
+}
+.keyboard-3d .keyboard-bottom span {
+  text-transform: none;
+  letter-spacing: 0;
+}

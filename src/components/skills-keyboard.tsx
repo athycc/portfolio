@@ -1,7 +1,10 @@
 "use client";
-import type { CSSProperties } from "react";
-import { keyboardGroups, skillMatches } from "@/data/desk-content";
-import { keyAppearance } from "@/data/keyboard";
+import { useEffect, useRef, useState, type KeyboardEvent, type CSSProperties } from "react";
+import { useInView } from "framer-motion";
+import { skillMatches, keyboardGroups } from "@/data/desk-content";
+import { keyboardKeys, type KeyDefinition } from "./keyboard-3d/model";
+import type { KeyboardEngine } from "./keyboard-3d/scene";
+import { useMotionPreference } from "./use-reduced-motion";
 
 type Props = {
   tools: readonly string[];
@@ -12,102 +15,223 @@ type Props = {
   onSound: () => void;
   onClear: () => void;
 };
-export function SkillsKeyboard({ tools, skill, sound, onPress, onHover, onSound, onClear }: Props) {
+
+export function SkillsKeyboard(props: Props) {
+  const host = useRef<HTMLDivElement>(null),
+    engine = useRef<KeyboardEngine | null>(null);
+  const near = useInView(host, { margin: "400px", once: true });
+  const reduced = useMotionPreference();
+  const [mode, setMode] = useState<"loading" | "webgl" | "fallback">("loading");
+  const [textControls, setTextControls] = useState(false),
+    [expanded, setExpanded] = useState(false);
+  const [focused, setFocused] = useState(0);
+  const current = useRef(props);
+  current.current = props;
+  useEffect(() => {
+    if (!near || textControls) return;
+    let cancelled = false;
+    setMode("loading");
+    import("./keyboard-3d/scene")
+      .then(({ createKeyboardScene }) =>
+        createKeyboardScene(host.current!, () => {
+          if (!cancelled) {
+            engine.current?.destroy();
+            engine.current = null;
+            setMode("fallback");
+          }
+        }),
+      )
+      .then((instance) => {
+        if (cancelled) {
+          instance.destroy();
+          return;
+        }
+        engine.current = instance;
+        instance.update({
+          tools: current.current.tools,
+          skill: current.current.skill,
+          reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        });
+        setMode("webgl");
+      })
+      .catch(() => {
+        if (!cancelled) setMode("fallback");
+      });
+    return () => {
+      cancelled = true;
+      engine.current?.destroy();
+      engine.current = null;
+    };
+  }, [near, textControls]);
+  useEffect(() => {
+    engine.current?.update({ tools: props.tools, skill: props.skill, reduced });
+  }, [props.tools, props.skill, reduced, mode]);
+  useEffect(() => {
+    if (!expanded) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Tab") {
+        const buttons = [
+          ...host.current!.querySelectorAll<HTMLButtonElement>('button:not([tabindex="-1"])'),
+        ];
+        const first = buttons[0],
+          last = buttons[buttons.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+      if (event.key === "Escape") {
+        setExpanded(false);
+        host.current?.querySelector<HTMLButtonElement>(".keyboard-expand")?.focus();
+      }
+    };
+    window.addEventListener("keydown", escape);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", escape);
+    };
+  }, [expanded]);
+  function press(key: KeyDefinition) {
+    engine.current?.press(key.name);
+    if (key.action === "clear") props.onClear();
+    else props.onPress(key.name);
+  }
+  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.key === "Enter" || event.key === " ")
+      engine.current?.press(keyboardKeys[index].name, true);
+    let next = index;
+    if (event.key === "ArrowLeft") next = Math.max(0, index - 1);
+    else if (event.key === "ArrowRight") next = Math.min(keyboardKeys.length - 1, index + 1);
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = keyboardKeys.length - 1;
+    else if (event.key === "Escape") {
+      props.onClear();
+      return;
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      const key = keyboardKeys[index],
+        direction = event.key === "ArrowUp" ? -1 : 1;
+      const candidates = keyboardKeys
+        .map((k, i) => ({ k, i }))
+        .filter(({ k }) => (k.z - key.z) * direction > 0.5)
+        .sort(
+          (a, b) =>
+            Math.abs(a.k.z - key.z) +
+            Math.abs(a.k.x - key.x) * 0.7 -
+            Math.abs(b.k.z - key.z) -
+            Math.abs(b.k.x - key.x) * 0.7,
+        );
+      next = candidates[0]?.i ?? index;
+    } else return;
+    event.preventDefault();
+    host.current?.querySelectorAll<HTMLButtonElement>("[data-key-name]")[next]?.focus();
+  }
+  const webgl = mode === "webgl" && !textControls;
   return (
-    <div className="keyboard-case colored-keyboard">
-      <div className="keyboard-cable" aria-hidden="true" />
-      <div className="keyboard-function-row">
+    <div
+      ref={host}
+      className={
+        "keyboard-3d" + (webgl ? " is-webgl" : " is-fallback") + (expanded ? " is-expanded" : "")
+      }
+      role={expanded ? "dialog" : undefined}
+      aria-modal={expanded ? true : undefined}
+      aria-label={expanded ? "Enlarged technology keyboard" : undefined}
+      data-renderer={webgl ? "webgl" : mode === "loading" && !textControls ? "loading" : "fallback"}
+    >
+      <div className="keyboard-view-controls">
         <button
-          className="hardware-key escape-key"
-          onClick={onClear}
-          aria-label="Reset selected project"
+          className="keyboard-expand"
+          onClick={() => setExpanded(!expanded)}
+          aria-expanded={expanded}
         >
-          esc
+          {expanded ? "Close enlarged view" : "Enlarge keyboard"}
         </button>
-        <span className="hardware-model">CN—034 / CURIOUS KEYS</span>
-        <div className="keyboard-leds" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
+        <button onClick={() => setTextControls(!textControls)} aria-pressed={textControls}>
+          {textControls ? "Use 3D view" : "Use text controls"}
+        </button>
       </div>
-      {keyboardGroups.map((group) => (
+      <div className="keyboard-category-legend" aria-label="Technology categories">
+        {keyboardGroups.map((group) => (
+          <span key={group.name}>{group.name}</span>
+        ))}
+      </div>
+      <div className="keyboard-scene">
+        <div className="keyboard-canvas" />
         <div
-          className="keyboard-group"
-          key={group.name}
+          className="key-hit-layer"
           role="group"
-          aria-label={group.name + " keys"}
+          aria-label="Technology keyboard"
+          aria-describedby="keyboard-help"
         >
-          <span className="key-group-label">{group.name}</span>
-          <div className="key-row">
-            {group.keys.map(([name, label]) => {
-              const used = skillMatches(name, tools),
-                look = keyAppearance[name] || { face: "#eee" };
-              return (
-                <button
-                  className={"skill-key" + (used ? " is-lit" : "")}
-                  key={name}
-                  aria-label={name}
-                  aria-pressed={skill === name}
-                  onClick={() => onPress(name)}
-                  onMouseEnter={() => onHover(name)}
-                  onFocus={() => onHover(name)}
-                  style={
-                    { "--key-face": look.face, "--key-ink": look.ink || "#202020" } as CSSProperties
-                  }
-                >
-                  <span className="key-face-content">
-                    {look.icon ? (
-                      <img
-                        src={"/desk/icons/" + look.icon + ".svg"}
-                        alt=""
-                        width="25"
-                        height="25"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <span className="key-fallback-logo" aria-hidden="true">
-                        {name === "Power BI" ? "▥" : name === "shadcn/ui" ? "╱" : label}
-                      </span>
-                    )}
-                    <span className="key-short">{label}</span>
-                  </span>
-                  <span className="key-tooltip" role="tooltip">
-                    {name}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {keyboardKeys.map((key, index) => (
+            <button
+              key={key.name}
+              className={
+                "skill-key key-hit" + (skillMatches(key.name, props.tools) ? " is-lit" : "")
+              }
+              data-key-name={key.name}
+              aria-description={key.category}
+              aria-label={key.name}
+              title={key.name}
+              aria-pressed={key.action ? undefined : props.skill === key.name}
+              tabIndex={index === focused ? 0 : -1}
+              onPointerDown={(event) => {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                engine.current?.press(key.name, true);
+              }}
+              onPointerUp={() => engine.current?.release(key.name)}
+              onPointerCancel={() => engine.current?.release(key.name)}
+              onKeyUp={() => engine.current?.release(key.name)}
+              onClick={() => press(key)}
+              onPointerEnter={() => {
+                engine.current?.hover(key.name);
+                if (!key.action) props.onHover(key.name);
+              }}
+              onPointerLeave={() => engine.current?.hover("")}
+              onFocus={() => {
+                setFocused(index);
+                engine.current?.hover(key.name);
+                if (!key.action) props.onHover(key.name);
+              }}
+              onBlur={() => engine.current?.hover("")}
+              onKeyDown={(event) => navigate(event, index)}
+              style={{ "--cap-color": key.color } as CSSProperties}
+            >
+              <span className="key-face-content">
+                {key.icon && (
+                  <img
+                    src={"/desk/icons/" + key.icon + ".svg"}
+                    alt=""
+                    width="26"
+                    height="26"
+                    loading={near ? "eager" : "lazy"}
+                  />
+                )}
+                <span className="key-short">{key.action ? key.label : key.name}</span>
+              </span>
+            </button>
+          ))}
         </div>
-      ))}
-      <div className="keyboard-modifier-row">
-        <span className="hardware-key" aria-hidden="true">
-          ctrl
-        </span>
-        <span className="hardware-key" aria-hidden="true">
-          alt
-        </span>
-        <button
-          className="hardware-key spacebar"
-          onClick={onClear}
-          aria-label="Clear project highlighting"
-        >
-          CONNECT THE DOTS
-        </button>
-        <span className="hardware-key" aria-hidden="true">
-          fn
-        </span>
-        <span className="hardware-key" aria-hidden="true">
-          ← ↓ →
-        </span>
       </div>
       <div className="keyboard-bottom">
-        <span>CATH / A WORK IN PROGRESS</span>
-        <button onClick={onSound} aria-pressed={sound} aria-label="Enable keyboard sound">
-          SOUND {sound ? "ON" : "OFF"}
+        <span id="keyboard-help">Arrow keys to move · Enter to press</span>
+        <button
+          onClick={props.onSound}
+          aria-pressed={props.sound}
+          aria-label="Enable keyboard sound"
+        >
+          Sound {props.sound ? "on" : "off"}
         </button>
       </div>
+      {mode === "fallback" && !textControls && (
+        <p className="keyboard-fallback-note">
+          3D is unavailable on this device. All technologies and project connections work here.
+        </p>
+      )}
     </div>
   );
 }

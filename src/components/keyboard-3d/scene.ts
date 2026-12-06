@@ -1,0 +1,402 @@
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { keyboardGroups, skillMatches } from "@/data/desk-content";
+import { keyboardKeys, type KeyDefinition } from "./model";
+import { keycapGeometry } from "./geometry";
+
+export type KeyboardState = { tools: readonly string[]; skill: string; reduced: boolean };
+export type KeyboardEngine = {
+  update: (state: KeyboardState) => void;
+  press: (name: string, held?: boolean) => void;
+  release: (name: string) => void;
+  hover: (name: string) => void;
+  destroy: () => void;
+};
+type Cap = {
+  definition: KeyDefinition;
+  group: THREE.Group;
+  materials: THREE.MeshStandardMaterial[];
+  velocity: number;
+  until: number;
+};
+
+function printedTexture(text: string, background: string, icon?: HTMLImageElement, wide = false) {
+  const canvas = document.createElement("canvas");
+  canvas.width = wide ? 1024 : 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, canvas.width, 256);
+  ctx.fillStyle = "#243D4D";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  if (icon) {
+    const ratio = icon.naturalWidth / icon.naturalHeight;
+    const w = ratio >= 1 ? 94 : 94 * ratio,
+      h = ratio >= 1 ? 94 / ratio : 94;
+    ctx.drawImage(icon, (256 - w) / 2, 52 + (94 - h) / 2, w, h);
+  } else if (!wide && text !== "esc") {
+    ctx.font = "bold 62px Arial";
+    ctx.fillText(
+      text
+        .split(" ")
+        .map((v) => v[0])
+        .slice(0, 3)
+        .join(""),
+      128,
+      104,
+    );
+  }
+  ctx.font = wide ? "500 38px Courier New" : text === "esc" ? "bold 49px Arial" : "500 25px Arial";
+  const words = text.split(" "),
+    lines: string[] = [];
+  for (const word of words) {
+    const last = lines.length - 1;
+    if (last >= 0 && ctx.measureText(lines[last] + " " + word).width < 202)
+      lines[last] += " " + word;
+    else lines.push(word);
+  }
+  if (wide || text === "esc") ctx.fillText(text, canvas.width / 2, 128);
+  else lines.forEach((line, i) => ctx.fillText(line, 128, 181 + i * 27, 210));
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function loadLogo(icon: string) {
+  return new Promise<HTMLImageElement | undefined>((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(undefined);
+    image.src = "/desk/icons/" + icon + ".svg";
+  });
+}
+
+function pbtGrain() {
+  const size = 64,
+    pixels = new Uint8Array(size * size);
+  // Deterministic, very fine molded-plastic grain. No external textures or environment downloads.
+  let seed = 31;
+  for (let i = 0; i < pixels.length; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    pixels[i] = 120 + (seed % 16);
+  }
+  const texture = new THREE.DataTexture(pixels, size, size, THREE.RedFormat);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(7, 7);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function keyboardLighting(scene: THREE.Scene, compact: boolean) {
+  scene.add(new THREE.HemisphereLight("#fff9ed", "#b4c4d1", 1.8));
+  const key = new THREE.DirectionalLight("#fff7e9", 1.7);
+  key.position.set(-5, 12, 7);
+  key.castShadow = true;
+  key.shadow.mapSize.setScalar(compact ? 1024 : 2048);
+  key.shadow.camera.left = -10;
+  key.shadow.camera.right = 10;
+  key.shadow.camera.top = 11;
+  key.shadow.camera.bottom = -11;
+  key.shadow.normalBias = 0.025;
+  key.shadow.bias = -0.00015;
+  key.shadow.radius = 4;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight("#dceaff", 0.8);
+  fill.position.set(7, 6, -6);
+  scene.add(fill);
+  return key;
+}
+
+export async function createKeyboardScene(
+  host: HTMLElement,
+  onFailure: () => void,
+): Promise<KeyboardEngine> {
+  const mount = host.querySelector<HTMLElement>(".keyboard-canvas")!;
+  const compact = host.clientWidth < 440;
+  const renderer = new THREE.WebGLRenderer({
+    alpha: true,
+    antialias: true,
+    powerPreference: "low-power",
+  });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1.25 : 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const canvas = renderer.domElement;
+  canvas.setAttribute("aria-hidden", "true");
+  const scene = new THREE.Scene(),
+    board = new THREE.Group();
+  scene.add(board);
+  const camera = new THREE.OrthographicCamera(-7, 7, 6, -6, 0.1, 80);
+  camera.position.set(2.4, 16, 12.8);
+  camera.lookAt(0, 0, 0);
+  const keyLight = keyboardLighting(scene, compact);
+  const grain = pbtGrain();
+  const resources: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[] = [grain];
+  function box(
+    width: number,
+    height: number,
+    depth: number,
+    radius: number,
+    color: string,
+    y: number,
+    metalness = 0,
+  ) {
+    const geometry = new RoundedBoxGeometry(width, height, depth, 3, radius);
+    const material = new THREE.MeshStandardMaterial({ color, roughness: 0.57, metalness });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.y = y;
+    mesh.castShadow = mesh.receiveShadow = true;
+    board.add(mesh);
+    resources.push(geometry, material);
+    return mesh;
+  }
+  // A lower shell, narrow manufacturing seam, upper enclosure and recessed mounting plate.
+  box(10.4, 0.46, 8.1, 0.2, "#e2ded3", 0);
+  box(10.35, 0.035, 8.05, 0.015, "#a7a69f", 0.24);
+  box(10.38, 0.2, 8.08, 0.095, "#F2EFE7", 0.35);
+  box(9.4, 0.075, 6.9, 0.035, "#34434b", 0.48, 0.25);
+  // USB port and an understated model badge on the physical front edge.
+  const port = box(0.7, 0.15, 0.08, 0.035, "#243D4D", 0.03, 0.4);
+  port.position.z = 4.055;
+  port.position.x = 3.8;
+  const badgeTexture = printedTexture("CN / CURIOUS KEYS", "#F2EFE7", undefined, true);
+  const badgeMaterial = new THREE.MeshStandardMaterial({ map: badgeTexture, roughness: 0.8 });
+  const badgeGeometry = new THREE.PlaneGeometry(3.3, 0.39);
+  const badge = new THREE.Mesh(badgeGeometry, badgeMaterial);
+  badge.position.set(-1.9, 0.07, 4.057);
+  board.add(badge);
+  resources.push(badgeTexture, badgeMaterial, badgeGeometry);
+  // Shared switch housings are visible below the caps through the plate gaps.
+  const switchGeometry = new RoundedBoxGeometry(0.71, 0.23, 0.71, 1, 0.035);
+  const switchMaterial = new THREE.MeshStandardMaterial({ color: "#84938c", roughness: 0.73 });
+  const switches = new THREE.InstancedMesh(switchGeometry, switchMaterial, keyboardKeys.length);
+  const matrix = new THREE.Matrix4();
+  keyboardKeys.forEach((d, i) => {
+    matrix.makeTranslation(d.x, 0.61, d.z);
+    switches.setMatrixAt(i, matrix);
+  });
+  switches.castShadow = switches.receiveShadow = true;
+  board.add(switches);
+  resources.push(switchGeometry, switchMaterial);
+  const logoNames = [...new Set(keyboardKeys.flatMap((d) => (d.icon ? [d.icon] : [])))];
+  const images = new Map(
+    await Promise.all(logoNames.map(async (name) => [name, await loadLogo(name)] as const)),
+  );
+  const squareGeometry = keycapGeometry(),
+    spaceGeometry = keycapGeometry(5.4);
+  resources.push(squareGeometry, spaceGeometry);
+  const caps: Cap[] = keyboardKeys.map((definition) => {
+    const texture = printedTexture(
+      definition.name === "Reset selected project"
+        ? "esc"
+        : definition.action
+          ? definition.label
+          : definition.name,
+      definition.color,
+      images.get(definition.icon || ""),
+      definition.width > 1,
+    );
+    const side = new THREE.MeshStandardMaterial({
+      color: definition.color,
+      roughness: 0.61,
+      bumpMap: grain,
+      bumpScale: 0.007,
+    });
+    const top = new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.65,
+      bumpMap: grain,
+      bumpScale: 0.003,
+    });
+    const mesh = new THREE.Mesh(definition.width > 1 ? spaceGeometry : squareGeometry, [side, top]);
+    mesh.castShadow = mesh.receiveShadow = true;
+    const group = new THREE.Group();
+    group.position.set(definition.x, 0.64, definition.z);
+    group.add(mesh);
+    board.add(group);
+    resources.push(texture, side, top);
+    return { definition, group, materials: [side, top], velocity: 0, until: 0 };
+  });
+  // Labels are printed onto the enclosure's top surface, not floating in screen space.
+  const labelGeometry = new THREE.PlaneGeometry(1.8, 0.22);
+  resources.push(labelGeometry);
+  keyboardGroups.forEach((category, index) => {
+    const texture = printedTexture(category.name.toUpperCase(), "#F2EFE7", undefined, true);
+    const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.85 });
+    const label = new THREE.Mesh(labelGeometry, material);
+    label.rotation.set(-Math.PI / 2, 0, 0);
+    label.position.set(-3.9 + index * 1.95, 0.458, -3.68);
+    board.add(label);
+    resources.push(texture, material);
+  });
+  const floorGeometry = new THREE.PlaneGeometry(40, 40),
+    floorMaterial = new THREE.ShadowMaterial({ opacity: 0.18 });
+  const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.24;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  resources.push(floorGeometry, floorMaterial);
+  mount.appendChild(canvas);
+  let state: KeyboardState = { tools: [], skill: "", reduced: false };
+  let hovered = "",
+    frame = 0,
+    destroyed = false,
+    visible = true,
+    previous = performance.now();
+  let targetX = 0,
+    targetY = 0;
+  const projected = new THREE.Vector3();
+  const controls = new Map(
+    [...host.querySelectorAll<HTMLButtonElement>("[data-key-name]")].map((b) => [
+      b.dataset.keyName!,
+      b,
+    ]),
+  );
+  function positionControls() {
+    board.updateMatrixWorld(true);
+    const width = mount.clientWidth,
+      height = mount.clientHeight;
+    for (const cap of caps) {
+      const button = controls.get(cap.definition.name);
+      if (!button) continue;
+      projected.set(0, 0.6, 0).applyMatrix4(cap.group.matrixWorld).project(camera);
+      button.style.left = ((projected.x + 1) * width) / 2 + "px";
+      button.style.top = ((1 - projected.y) * height) / 2 + "px";
+      button.style.width =
+        (width / (camera.right - camera.left)) * cap.definition.width * 0.86 + "px";
+      button.style.height = Math.max(24, (width / (camera.right - camera.left)) * 0.83) + "px";
+    }
+  }
+  function render(now: number) {
+    frame = 0;
+    if (destroyed || !visible) return;
+    const dt = Math.min((now - previous) / 1000, 0.035);
+    previous = now;
+    let moving = false;
+    for (const cap of caps) {
+      const down = now < cap.until;
+      const target = down ? -0.16 : hovered === cap.definition.name ? 0.035 : 0;
+      const current = cap.group.position.y - 0.64;
+      cap.velocity += ((target - current) * 330 - cap.velocity * 24) * dt;
+      const next = state.reduced ? target : current + cap.velocity * dt;
+      cap.group.position.y = 0.64 + next;
+      if (Math.abs(next - target) > 0.0004 || Math.abs(cap.velocity) > 0.003 || down) moving = true;
+    }
+    const rx = state.reduced ? 0 : targetY,
+      rz = state.reduced ? 0 : targetX;
+    board.rotation.x = THREE.MathUtils.damp(board.rotation.x, rx, 12, dt);
+    board.rotation.z = THREE.MathUtils.damp(board.rotation.z, rz, 12, dt);
+    if (Math.abs(board.rotation.x - rx) + Math.abs(board.rotation.z - rz) > 0.0001) moving = true;
+    renderer.render(scene, camera);
+    positionControls();
+    canvas.dataset.drawCalls = String(renderer.info.render.calls);
+    const pressed = caps.find((c) => c.until > now);
+    canvas.dataset.pressed = pressed?.definition.name || "";
+    canvas.dataset.travel = pressed ? (pressed.group.position.y - 0.64).toFixed(4) : "0";
+    if (moving) invalidate();
+  }
+  function invalidate() {
+    if (!frame && visible && !destroyed) frame = requestAnimationFrame(render);
+  }
+  function resize() {
+    const width = mount.clientWidth,
+      height = mount.clientHeight;
+    if (!width || !height) return;
+    const aspect = width / height,
+      viewWidth = Math.max(12.4, 9.5 * aspect),
+      viewHeight = viewWidth / aspect;
+    camera.left = -viewWidth / 2;
+    camera.right = viewWidth / 2;
+    camera.top = viewHeight / 2;
+    camera.bottom = -viewHeight / 2;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height);
+    invalidate();
+  }
+  function move(event: PointerEvent) {
+    if (state.reduced || event.pointerType !== "mouse") return;
+    const rect = mount.getBoundingClientRect();
+    targetX = ((event.clientX - rect.left - rect.width / 2) / rect.width) * -0.045;
+    targetY = ((event.clientY - rect.top - rect.height / 2) / rect.height) * 0.035;
+    invalidate();
+  }
+  function leave() {
+    targetX = targetY = 0;
+    hovered = "";
+    invalidate();
+  }
+  function contextLost() {
+    if (!destroyed) onFailure();
+  }
+  host.addEventListener("pointermove", move);
+  host.addEventListener("pointerleave", leave);
+  canvas.addEventListener("webglcontextlost", contextLost);
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(mount);
+  const intersection = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) {
+      previous = performance.now();
+      invalidate();
+    } else {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+  });
+  intersection.observe(host);
+  resize();
+  return {
+    update(next) {
+      state = next;
+      if (next.reduced) {
+        targetX = targetY = 0;
+        board.rotation.set(0, 0, 0);
+      }
+      for (const cap of caps) {
+        const used = skillMatches(cap.definition.name, next.tools);
+        for (const material of cap.materials) {
+          material.emissive.set(used ? "#49634d" : "#000000");
+          material.emissiveIntensity = used ? 0.12 : 0;
+        }
+      }
+      invalidate();
+    },
+    press(name, held = false) {
+      const cap = caps.find((c) => c.definition.name === name);
+      if (cap) {
+        cap.until = held ? Infinity : performance.now() + (state.reduced ? 80 : 170);
+        invalidate();
+      }
+    },
+    release(name) {
+      const cap = caps.find((c) => c.definition.name === name);
+      if (cap) {
+        cap.until = performance.now() + 60;
+        invalidate();
+      }
+    },
+    hover(name) {
+      hovered = name;
+      invalidate();
+    },
+    destroy() {
+      destroyed = true;
+      cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
+      intersection.disconnect();
+      host.removeEventListener("pointermove", move);
+      host.removeEventListener("pointerleave", leave);
+      canvas.removeEventListener("webglcontextlost", contextLost);
+      resources.forEach((resource) => resource.dispose());
+      keyLight.shadow.map?.dispose();
+      renderer.dispose();
+      canvas.remove();
+    },
+  };
+}

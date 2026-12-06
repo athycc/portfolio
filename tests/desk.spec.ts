@@ -247,7 +247,7 @@ test("contact form validates input and opens a draft without sending", async ({
   expect((await request.get("/GENAI.jpg")).status()).toBe(404);
 });
 
-test("logo keycaps load real technology artwork and keep the keyboard inside the page", async ({
+test("real 3D keycaps load technology artwork and keep the keyboard inside the page", async ({
   page,
 }, info) => {
   await page.goto("/");
@@ -257,6 +257,7 @@ test("logo keycaps load real technology artwork and keep the keyboard inside the
       exact: true,
     })
     .click();
+  test.setTimeout(60000); // Software WebGL needs time for first shader uploads and view resizing.
   const keyboard = page.locator(".keyboard-panel");
   await keyboard.scrollIntoViewIfNeeded();
   await expect(
@@ -280,10 +281,42 @@ test("logo keycaps load real technology artwork and keep the keyboard inside the
         ),
     )
     .toBe(true);
-  expect(
-    await page.locator(".keyboard-case").evaluate((e) => getComputedStyle(e).transform),
-  ).toContain("matrix3d");
+  await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl");
+  const canvas = page.locator(".keyboard-canvas canvas");
+  await expect(canvas).toBeVisible();
+  expect(await canvas.getAttribute("data-draw-calls")).not.toBe("0");
+  await page.getByRole("button", { name: "Enlarge keyboard", exact: true }).click();
+  await page.screenshot({ path: info.outputPath("keyboard-enlarged.png") });
+  const capBox = (await page
+    .getByRole("button", { name: "TypeScript", exact: true })
+    .boundingBox())!;
+  await page.mouse.move(capBox.x + capBox.width / 2, capBox.y + capBox.height / 2);
+  await page.mouse.down();
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-travel")), { intervals: [20, 30, 40] })
+    .toBeLessThan(-0.02);
+  await page.mouse.up();
+  await expect(page.getByRole("button", { name: "TypeScript", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "TypeScript", exact: true }).press("ArrowRight");
+  await expect(page.getByRole("button", { name: "JavaScript", exact: true })).toBeFocused();
+  await expect(page.getByRole("dialog", { name: "Enlarged technology keyboard" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("keyboard-enlarged.png") });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Enlarge keyboard", exact: true })).toBeFocused();
+  await page.getByRole("button", { name: "Use text controls", exact: true }).click();
+  await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "fallback");
+  await page.getByRole("button", { name: "Power BI", exact: true }).click();
+  await expect(page.locator(".skill-feedback")).toContainText("Financial Dashboard");
+  await page.getByRole("button", { name: "Use 3D view", exact: true }).click();
+  await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (info.project.name === "mobile") {
+    await page.getByRole("button", {name:"Python",exact:true}).tap();
+    await expect(page.getByRole("button", {name:"Python",exact:true})).toHaveAttribute("aria-pressed","true");
+  }
   await keyboard.screenshot({ path: info.outputPath("keyboard.png") });
 });
 
@@ -291,6 +324,11 @@ test("experience follows scroll and the context stays pinned on desktop", async 
   page,
 }, info) => {
   await page.goto("/");
+  await expect(page.locator(".work-timeline img")).toHaveCount(0);
+  await expect(
+    page.locator(".hero-scroll,.experience-scroll-note,.cluster-hint,.section-kicker"),
+  ).toHaveCount(0);
+  expect(await page.locator("body").innerText()).not.toMatch(/[↗↖↓→←↑✳☼◐⌨]/);
   const step = page.locator(".experience-step").first();
   await step.scrollIntoViewIfNeeded();
   const before = await page
@@ -320,4 +358,68 @@ test("experience follows scroll and the context stays pinned on desktop", async 
         .evaluate((e) => getComputedStyle(e).transform),
     )
     .toBe("none");
+});
+
+test("Life photo cloud follows scroll in both directions and opens real photos", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const range = await page.locator(".life-scroll").evaluate((e) => ({
+    top: e.getBoundingClientRect().top + scrollY,
+    travel: e.clientHeight - innerHeight,
+  }));
+  const first = page.locator(".cluster-photo").first();
+  await page.evaluate(
+    (y) => scrollTo({ top: y, behavior: "instant" }),
+    range.top + range.travel * 0.2,
+  );
+  const before = await first.evaluate((e) => getComputedStyle(e).transform);
+  await page.evaluate(
+    (y) => scrollTo({ top: y, behavior: "instant" }),
+    range.top + range.travel * 0.7,
+  );
+  await expect.poll(() => first.evaluate((e) => getComputedStyle(e).transform)).not.toBe(before);
+  await page.evaluate(
+    (y) => scrollTo({ top: y, behavior: "instant" }),
+    range.top + range.travel * 0.2,
+  );
+  await expect.poll(() => first.evaluate((e) => getComputedStyle(e).transform)).toBe(before);
+  await page.screenshot({ path: info.outputPath("life-cloud.png") });
+  await first.focus();
+  await expect(page.locator(".life-focus-preview")).toBeVisible();
+  await first.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Photo viewer" });
+  await expect(dialog).toBeVisible();
+  await expect
+    .poll(() =>
+      dialog
+        .locator("figure img")
+        .evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth > 0),
+    )
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(first).toBeFocused();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".life-scroll")).toHaveClass(/is-still/);
+  const still = await first.evaluate((e) => getComputedStyle(e).transform);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => first.evaluate((e) => getComputedStyle(e).transform)).toBe(still);
+});
+
+test("unsupported WebGL keeps every technology and project connection usable", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type === "webgl2") return null;
+      return original.call(this, type as "2d", ...(args as []));
+    } as typeof original;
+  });
+  await page.goto("/");
+  await page.locator(".keyboard-panel").scrollIntoViewIfNeeded();
+  await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "fallback");
+  await expect(page.locator(".keyboard-fallback-note")).toBeVisible();
+  await expect(page.locator(".skill-key")).toHaveCount(36);
+  await page.getByRole("button", { name: "Power BI", exact: true }).click();
+  await expect(page.locator(".skill-feedback")).toContainText("Product Backlog Dashboard");
+  await expect(page.locator(".skill-feedback")).toContainText("Financial Dashboard");
 });
