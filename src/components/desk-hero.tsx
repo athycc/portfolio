@@ -314,7 +314,7 @@ export function DeskHero() {
           />
         ))}
         <p id="drag-instructions" className="desk-hint">
-          A little desk. A lot of possibilities.
+          Select an object to take a closer look.
           <br />
           <span>Drag things around, or use the arrow keys.</span>
         </p>

@@ -113,7 +113,6 @@ export function DeskFooter() {
       <div className="footer-colophon">
         <span>© {new Date().getFullYear()} CATH NOTADO</span>
         <span>QUEZON CITY, PHILIPPINES</span>
-        <span>A WORK IN PROGRESS. ALWAYS.</span>
       </div>
     </footer>
   );

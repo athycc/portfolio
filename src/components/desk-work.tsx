@@ -78,7 +78,7 @@ export function DeskWork() {
           <p className="project-total" role="status">
             {visible.length} of {deskProjects.length} projects
           </p>
-          {visible.map((p, i) => (
+          {visible.map((p) => (
             <article
               className={"desk-project" + (selected === p.id ? " is-selected" : "")}
               key={p.id}
@@ -97,7 +97,6 @@ export function DeskWork() {
                 aria-controls={"project-detail-" + p.id}
                 aria-label={"Explore " + p.title + " and highlight its tools"}
               >
-                <span className="project-number">{String(i + 1).padStart(2, "0")}</span>
                 {p.safeImage ? (
                   <img
                     src={p.safeImage}
@@ -180,7 +179,7 @@ export function DeskWork() {
                   <span className="feedback-dot" /> Tools behind <strong>{active.title}</strong>
                 </>
               ) : (
-                "Hover or tap a project to connect the dots."
+                "Select a project to see its tools."
               )}
             </p>
             <p className="skill-feedback">
@@ -192,7 +191,7 @@ export function DeskWork() {
                     : " · Listed in my résumé toolkit"}
                 </>
               ) : (
-                "Press a key. There’s more to it than meets the eye."
+                "Select a technology to see related projects."
               )}
             </p>
           </div>

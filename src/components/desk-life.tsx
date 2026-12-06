@@ -144,7 +144,6 @@ export function DeskLife() {
             <button className="life-album-open" onClick={() => show(featured[0])}>
               Open photo album
             </button>
-            <p>People. Places. Small discoveries.</p>
           </div>
           {featured.map((id, i) => (
             <ClusterPhoto
@@ -178,7 +177,7 @@ export function DeskLife() {
       <div className="life-archive section-wrap">
         <details>
           <summary>
-            More moments, fewer words. <span>Explore all {lifePhotos.length} photographs</span>
+            Photo album <span>Explore all {lifePhotos.length} photographs</span>
           </summary>
           <div className="desk-filters" role="group" aria-label="Filter photographs">
             {["All", "Life", "Org & events", "Volunteering"].map((theme) => (
