@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests",
-  testMatch: "desk.spec.ts",
+  testMatch: ["desk.spec.ts", "responsive.spec.ts"],
   use: {
     baseURL: "http://127.0.0.1:4180",
     screenshot: "only-on-failure",
@@ -18,9 +18,14 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { browserName: "chromium", viewport: { width: 1280, height: 900 } } },
-    { name: "tablet", use: { browserName: "chromium", viewport: { width: 768, height: 1024 } } },
+    {
+      name: "tablet",
+      testIgnore: "responsive.spec.ts",
+      use: { browserName: "chromium", viewport: { width: 768, height: 1024 } },
+    },
     {
       name: "mobile",
+      testIgnore: "responsive.spec.ts",
       use: {
         browserName: "chromium",
         viewport: { width: 360, height: 800 },

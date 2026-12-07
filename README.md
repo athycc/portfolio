@@ -22,7 +22,7 @@ npm run test:geometry
 npm run preview
 ```
 
-The build exports static files to `out/`. Playwright starts the preview server automatically if none is running. Tests cover Chromium at 1280 × 900, 768 × 1024 and a 360 × 800 touch-mobile profile. They do not certify physical-device compatibility. Historical tests for the previous design remain in the repository; the active suite is `tests/desk.spec.ts`.
+The build exports static files to `out/`. Playwright starts the preview server automatically if none is running. Tests cover Chromium at 1280 × 900, 768 × 1024 and a 360 × 800 touch-mobile profile. They do not certify physical-device compatibility. Historical tests for the previous design remain in the repository; the active suite is `tests/desk.spec.ts` plus `tests/responsive.spec.ts`. The responsive check also covers 390, 430, 844 (landscape), 1024, 1440 and 1920px widths.
 
 ## Deploy to a Vercel preview
 
@@ -60,3 +60,5 @@ The keyboard loads Three.js only near the Work section, shares cap/switch geomet
 Decorative arrow glyphs, scroll prompts and numbered section kickers are removed. Experience keeps its scroll-linked motion without the dashboard illustration; the original dashboard remains in its project. Life now has a rounded photo cloud with reversible depth-based parallax, hover/focus enlargement and native image dialogs.
 
 Latest requested refinements: keys now filter projects by technology; project-tool buttons focus their matching keys. The category caption row is removed, hover lift/tilt and board parallax are stronger, and colors are more vivid. Life photos revolve in a depth-based ellipse, rotate while visible, reverse with scrolling and pause for hover/focus or open dialogs. The footer has no sunglasses; only the clipped pupils track a mouse. Its head and body stay fixed. The hero bio uses Catherine’s exact revised sentence.
+
+The latest keycaps use brighter studio lighting, a restrained clearcoat and larger contrast-aware printed logos and labels. Selecting a project raises all matching technology keys; selecting a tool chip focuses its key, and capability chips such as P&L analysis reveal the project’s real stack. Writing links to Catherine’s AWS Builder article. Five existing project stacks include additions verified from her public LinkedIn listing; source notes are in ASSETS.md.
