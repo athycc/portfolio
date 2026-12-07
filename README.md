@@ -1,89 +1,70 @@
-# Catherine Notado — Portfolio
+# Cath Notado — the desk portfolio
 
-Live: https://cathportfolio.vercel.app/
+A single-page portfolio built with Next.js, TypeScript, Tailwind CSS, Motion and Three.js. The current design follows the December 7 Portfolio Design Guide and Catherine's subsequent corrections: top-centered navigation, a colorful 3D technology keyboard, enlarged image dialogs, and scroll-linked experience steps.
 
-A static portfolio built with HTML, CSS, native JavaScript modules, and Node standard-library build scripts. No application package dependencies or framework runtime are required.
+## Run locally
 
-## Run
+Requires Node.js 24 and npm. From this project directory:
 
-```sh
+```powershell
+npm ci
 npm run dev
-npm run build
-npm test
 ```
 
-The development server listens on port 4173. `dist/` is generated and is not source. Vercel uses `vercel.json` and publishes `dist/`.
+Open http://127.0.0.1:4180. The development server refreshes changes automatically.
 
-## Maintained source
+## Check the production build
 
-| Location | Responsibility |
-| --- | --- |
-| `index.html` | Page structure, metadata and accessible dialogs |
-| `site/data.js` | The 12 projects, experience, skills, awards and volunteering |
-| `site/app.js` | Initialization, menu navigation and the mailto contact workflow |
-| `site/content.js` | Experience lists and the résumé preview |
-| `site/projects.js` | Project filters, cards and case-study content |
-| `site/gallery.js` | Continuous 3D project stream, pointer drag, arrows and keyboard navigation |
-| `site/dialogs.js` | Native modal focus, Escape and dismissal |
-| `site/slideshow.js` | Scroll-distance photo selection, pixel wipe and manual next |
-| `site/scene.js` | Native sticky hero, scroll-scheduled parallax and visible-only film playback |
-| `site/pointer.js` | Contextual desktop pointer hints; native pointer retained |
-| `site/featured.js` | The hero's featured-project selector |
-| `site/motion.js` | Reduced motion, viewport reveals, current navigation and visible flow layers |
-| `site/styles/` | Styles grouped by component and layout; composed into one stylesheet at build time |
-| `public/` | Local images, artwork and videos |
-| `scripts/` | Static build, synchronized summary and local preview |
+```powershell
+npm run build
+npm test
+npm run test:geometry
+npm run preview
+```
 
-The unused React/TanStack tree, build adapters, framework configuration and dependencies were removed. Prior versions remain in Git history. Dashboard images moved from the old source tree to `public/assets/`.
+The build exports static files to `out/`. Playwright starts the preview server automatically if none is running. Tests cover Chromium at 1280 × 900, 768 × 1024 and a 360 × 800 touch-mobile profile. They do not certify physical-device compatibility. Historical tests for the previous design remain in the repository; the active suite is `tests/desk.spec.ts` plus `tests/responsive.spec.ts`. The responsive check also covers 390, 430, 844 (landscape), 1024, 1440 and 1920px widths.
 
-## Behavior
+## Deploy to a Vercel preview
 
-Every main section and the footer share a flowing light field. One scroll-scheduled animation frame updates the receding hero and slower background travel for visible sections; it does not require CSS view timelines. The hero pins on desktop and mobile, accounting for content taller than the viewport so short-screen controls remain reachable. About overlaps it through a translucent 14px blur layer. Fourteen masked heading lines replay as their headings enter the reading area. Experience and education content stay steady. System reduced motion uses ordinary document flow and a static hero poster.
+Push `codex/desk-portfolio` to the connected GitHub repository to trigger its preview deployment, or run:
 
-The hero film uses the full 67.55-second uploaded AWS SCD video, optimized from 82,656,824 bytes to 1,763,640 bytes as a muted 768×432 H.264 background copy. The original attachment is unchanged. It plays only while visible, with motion enabled and no modal open. Project cards show an inset image on hover/keyboard focus. Selection opens a dark media-first overlay: actual local demos play muted with controls, while other projects show their image and existing links. The native pointer stays visible alongside contextual labels. Build output fingerprints CSS and the complete JavaScript module directory together so new deployments cannot mix cached code versions.
+```powershell
+npx vercel
+```
 
-The About photos form a three-card stack, with two real photos angled behind the active image. The stack rotates as the visitor scrolls: each 96px of travel requests the next or previous photo, with one coalesced update per animation frame while the gallery is visible. The short canvas wipe resolves to the original image; there is no idle timer. Manual next remains available. GWA is omitted from the public page, résumé preview and generated text résumé. The portrait uses its 1302px original, robotics uses the supplied 1080px photo, and speaking retains its 425px source detail.
+Choose the existing cathportfolio project in Catherine's team. This creates a preview. After reviewing it, production publishing is a separate explicit action using `npx vercel --prod`. This task does not merge or replace production.
 
-Project filters expose 4 Web & QA, 2 Data, 2 Automation & AI and 4 Other builds. The reference-inspired continuous 3D stream uses a larger center card, angled side cards, perspective depth and circular wrapping. It supports horizontal pointer drag on mouse/touch, arrows, keyboard navigation and click-through details. The centered project's summary, stack and live/archive links appear beneath it. The gallery’s own visible-only frame loop uses cached geometry; interaction, dialogs, hidden tabs and system reduced motion suspend automatic movement. No cards are cloned. All visible pause controls and their persisted state are removed; the operating system's reduced-motion preference remains respected. Full-bleed flow fields, the original résumé PDF, generated text résumé and seven verified Drive folders are retained.
+## Edit the content
 
-Contact opens a mailto draft. It does not send email or store submitted content. Security scope and deployment policy are documented in [SECURITY.md](SECURITY.md); browser checks and limitations are in [QA.md](QA.md).
+- `src/data/portfolio.ts`: all 14 original/current projects, roles, tools, links, experience, credentials and résumé.
+- `src/data/desk-content.ts`: approved intro, bio, Life paragraph and keyboard groups.
+- `src/data/desk-photos.ts`: all 22 Drive photographs/graphics, captions and themes.
+- `src/data/keyboard.ts`: retained technology-logo mappings.
+- `src/components/keyboard-3d/model.ts`: vivid key palette, category layout and physical key positions.
+- `src/components/keyboard-3d/geometry.ts`: shared beveled, tapered and dished cap geometry.
+- `src/components/keyboard-3d/scene.ts`: PBT materials, physical chassis, studio lighting, camera and on-demand WebGL rendering.
+- `src/app/desk.css`: responsive tokens, native keyboard fallback, theme and motion styling.
+- `src/components/desk-*.tsx`, `skills-keyboard.tsx`, `experience-timeline.tsx`: main site components.
+- `public/desk/`: optimized supplied imagery, cutouts and local technology icons.
 
-### Image provenance
+Home sections: About/desk → work experience → projects and keyboard → Life → contact footer. All 14 projects also retain directly accessible project-note pages. The contact draft form remains at /contact.
 
-- SCD Mega Manila: uploaded `109.png`, optimized to 1600×900 WebP; used in the project card, detail screen, community section and hero poster.
-- SCD South: uploaded `image(20261023-045507).png`, optimized to 1600×900 WebP; used in the project card, detail screen and community section. Existing event artwork remains in the interactive inset previews.
+Images open in native dialogs with Escape, previous/next controls in the Life gallery, and focus restoration. Desk objects support dragging and arrow-key movement (Shift moves faster). Keyboard click sound is enabled on key gestures, with a mute toggle; it never autoplays on page load. The theme follows the system initially and remembers an explicit choice. Reduced motion disables parallax, scroll-linked transforms and idle character motion.
 
-- Email automation: supplied `image(20261022-171103).png`, optimized as `public/projects/archive/email.webp`.
-- Financial Dashboard: frame at 0.5 seconds from the supplied local `financial-looker.mp4` demo, saved as `public/projects/archive/financial.webp`; replaces the unrelated backlog screenshot.
-- Backlog: page 1 of `Copy of product_backlog in power bi.pdf`, file `1Uh9bJjxc0A22boYsUxMzbzf83pK0wQaQ`.
-- Capycademy: `received_2414760442229430.png`, file `15hAfZul74zbk_rUFzODKYRWBOZXgI79s`.
-- Robotics: `20250625_093016.jpg`, file `1-L-y9HmeiYiTbSzZgVzJpY68oBJjPBQ4`.
-- Credivest: `20250625_095429.jpg`, file `15S-jCubYu47TG3Z6Aom0Hwn-st8k-Cz5`.
-- Poro: file `1gi0VJ516Rdfere8eH7nzKSFCRbklyNQ3`.
-- Gabay: `Mobile`, file `1022qa0yleLImzPmlwmmli6Py5ZGWEpPB`.
-- Skills gap research: page 1 of the supplied archive PDF, file `1OHZmPp_AMdYo4ofS8uxr0KNpRJK19S_M`.
+Lastik remains pending: the official purchase/download action was blocked and the specimen-file download was declined. The preview currently uses Georgia. Once a properly licensed Lastik WOFF2 is provided, place it in `public/fonts/`, add an @font-face to desk.css, and set --display to Lastik with the existing serif fallback. No font specimen has been traced or reconstructed.
 
-Project archive image copies are WebP, downscaled to at most 1000px without inventing detail. Their combined size is 455,480 bytes; the shared SVG is 3,344 bytes. Images load lazily with dimensions; videos use `preload=none`. Original attachments and Drive sharing were not modified. Additional archive descriptions are bounded by the provided images; undocumented implementation stacks and usage metrics are not invented.
+See QA.md for observed checks, TODO.md for remaining content gaps, and ASSETS.md for provenance. Temporary downloads, extracted PDF pages, recordings, browser profiles and test results are excluded from commits and deployment output.
 
-### Verified folder mapping
+The keyboard loads Three.js only near the Work section, shares cap/switch geometry, caps device-pixel ratio and stops rendering when idle or offscreen. Each native button follows its projected mesh so pointer, touch and assistive keyboard input share the same controls. “Use text controls” is always available; unsupported/lost WebGL automatically uses it. The enlarged view traps focus and closes with Escape. All 34 technologies and five existing categories are preserved.
 
-| Project | Folder |
-| --- | --- |
-| Product Backlog Dashboard | https://drive.google.com/drive/folders/122VPxokv9yFkh3wk8OUBiZoyVhNaEWN4 |
-| Capycademy | https://drive.google.com/drive/folders/10Turmdj5dJxymT1nazKWnjTAuPLTrBmg |
-| Autonomous Sumobot | https://drive.google.com/drive/folders/1S564VR7LJtovR2mT28XPlipMC3YsSBXH |
-| Financial Dashboard | https://drive.google.com/drive/folders/122VPxokv9yFkh3wk8OUBiZoyVhNaEWN4 |
-| Credivest · Home Credit Hackada | https://drive.google.com/drive/folders/1ozoGQhvZdlvmvb0Atjy6ZMTUtgxEi5h1 |
-| Poro · Time Management | https://drive.google.com/drive/folders/157KtG4CGbU0aJH4nN7eNxeYS-HxjJgRr |
-| Gabay | https://drive.google.com/drive/folders/1MTaMhuUPGgy8sYWmtd18Tfati9xcz0VQ |
-| Skills Gap Assessment Research | https://drive.google.com/drive/folders/1d0lsU1-cBcNqNIWLcn2RafRWIE6Thl15 |
+Decorative arrow glyphs, scroll prompts and numbered section kickers are removed. Experience keeps its scroll-linked motion without the dashboard illustration; the original dashboard remains in its project. Life now has a rounded photo cloud with reversible depth-based parallax, hover/focus enlargement and native image dialogs.
 
-### Primary project files
+Latest requested refinements: keys now filter projects by technology; project-tool buttons focus their matching keys. The category caption row is removed, hover lift/tilt and board parallax are stronger, and colors are more vivid. Life photos revolve in a depth-based ellipse, rotate while visible, reverse with scrolling and pause for hover/focus or open dialogs. The footer has no sunglasses; only the clipped pupils track a mouse. Its head and body stay fixed. The hero bio uses Catherine’s exact revised sentence.
 
-The gallery summary, project dialog and résumé use these user-supplied direct destinations. Archive folders remain available in project details.
+The latest keycaps use brighter studio lighting, a restrained clearcoat and larger contrast-aware printed logos and labels. Selecting a project raises all matching technology keys; selecting a tool chip focuses its key, and capability chips such as P&L analysis reveal the project’s real stack. Writing links to Catherine’s AWS Builder article. Five existing project stacks include additions verified from her public LinkedIn listing; source notes are in ASSETS.md.
 
-| Project | File |
-| --- | --- |
-| Product Backlog Dashboard | https://drive.google.com/file/d/1Uh9bJjxc0A22boYsUxMzbzf83pK0wQaQ/view?usp=drive_link |
-| Capycademy | https://drive.google.com/file/d/1PRYsDeffIIBvqUPual322HVbgf4calIz/view?usp=drive_link |
-| Financial Dashboard | https://drive.google.com/file/d/188QVEm6pZugXMkiR1mU7qrMpp5vDL9Sf/view?usp=drive_link |
+The current keyboard finish follows the dark product reference: obsidian #141619 enclosure, slate #434E54 plate, charcoal #2B3036 spacebar, plum-charcoal Escape key, and seven saturated jewel colors. Logo stamps are solid matte black; the control legends stay light gray. The dedicated charcoal scene uses soft overhead lighting, matte PBT grain and no emissive selection glow. Layout, cap positions, camera angle and all technology names are unchanged. To regenerate monochrome stamps from the retained original SVGs, run `node scripts/prepare-keyboard-ink.mjs`.
+
+Latest requested refinements: the outer keyboard UI card and rectangular desk background are removed; the physical obsidian keyboard has a restrained glossy clearcoat. Keys play a short synthesized mechanical click on interaction, with mute support. The hero ID uses Cath and layered laminated-card styling; the note is yellow paper with an adhesive strip and curled corner. Mobile navigation uses a hamburger and hides the large header content after scrolling. The résumé opens through a View résumé button with hover/focus fill. Education, Scholarships and Certifications & credentials are separate disclosures, and all six volunteering roles retain Catherine’s supplied dates and bullets. Horizontal section dividers and footer Contact/Back to top labels are removed. Scroll reveals cover the page, hero words reveal in sequence, and the footer uses cursor-reactive particle typography inspired by the supplied December 7 recording. The Manila clock shows bold digital seconds without a dial icon. Reduced motion uses static readable text.
+
+The latest motion pass removes visible desk instructions and the ID signature, centers Life text using a grid independent of animation transforms, adds hero word hover lifts, and applies reversible depth-based parallax to desk items, section introductions, background disclosures and footer layers. The physical keyboard swivels with page scroll, its projected controls follow the rotated keys, and a restrained blue halo sits beneath the case. Hover clicks respect mute and start only after a browser-authorized click/tap or the Enable hover sound control; passive hovering never queues blocked audio. The two corrected gallery captions identify AWS Student User Group Marketing Director and Speaker · She Who Builds the Cloud.

@@ -1,0 +1,22 @@
+import { DeskHeader } from "./desk-header";
+import { DeskFooter } from "./desk-footer";
+export function SiteHeader() {
+  return <DeskHeader />;
+}
+export function SiteFooter(_props: { home?: boolean }) {
+  return <DeskFooter />;
+}
+export function PageShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="desk-site">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      <DeskHeader />
+      <main id="main-content" tabIndex={-1}>
+        {children}
+      </main>
+      <DeskFooter />
+    </div>
+  );
+}
