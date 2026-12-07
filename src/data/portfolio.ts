@@ -1,6 +1,6 @@
 export type Project = { id:string; title:string; category:string; label:string; role:string; year:string; summary:string; tech:string[]; url?:string; details:string[]; note:string; image?:string; imageAlt?:string; safeImage?:string; mediaTodo?:string; brandImage?:boolean; imageWidth?:number; imageHeight?:number; video?:string; art?:string; status:string; archive?:string; resource?:string; resourceLabel?:string; media?:string; filters:string[]; priority:number; featured:boolean; stackSource?:string; featuredLabel?:string; featuredSummary?:string; caseStudy:{goal:string;role:string;risks:string;approach?:string[];result?:string}; };
 export type Experience = {role:string;org:string;period:string;summary:string;bullets:string[]};
-export type Portfolio = {projects:Project[];experience:Experience[];volunteering:string[][];skills:string[][];certifications:string[][];awards:string[][];resume:{pdfPath:string|null;backupUrl:string}};
+export type Portfolio = {projects:Project[];experience:Experience[];volunteering:string[][];scholarships:string[][];skills:string[][];certifications:string[][];awards:string[][];resume:{pdfPath:string|null;backupUrl:string}};
 
 export const portfolio: Portfolio ={
   "projects": [
@@ -656,32 +656,33 @@ export const portfolio: Portfolio ={
     [
       "Speaker Coordinator · DEVCON Manila",
       "Hybrid · April 2025–March 2026",
-      "Coordinated technical presentations, speakers, and program schedules."
+      "Managed technical presentations and handled speaker communications",
+      "Organized event schedule and facilitated seamless programming"
     ],
     [
       "Host · CaffeineAI",
       "Onsite · October 2025",
-      "Interviewed hackathon guests, mentors, participants, and volunteers."
+      "Interviewed guests, mentors, participants, and volunteers in the hackathon"
     ],
     [
-      "Stage Manager & Usher · UNLEASH Philippines",
+      "Stage Manager and Usher · UNLEASH Philippines",
       "Onsite · September 2025",
-      "Coordinated stage flow, performers, and technical cues."
+      "Coordinated stage flow, performers, and technical cues"
     ],
     [
-      "Secretariat & Usher · IoT Conference of the Philippines",
+      "Secretariat and Usher · IoT Conference of the Philippines",
       "Onsite · September 2025",
-      "Supported documentation, scheduling, communication, and attendee guidance."
+      "Managed documentation, communication, and scheduling while assisting in guiding attendees"
     ],
     [
-      "Program Manager · DEVCON Manila Game On Game Jam",
+      "Program Manager · DEVCON Manila (Game On Game Jam)",
       "Onsite · August 2025",
-      "Coordinated facilities, staff, speakers, schedules, resources, and activities."
+      "Handled the event facilities, staff, and speakers; and oversaw the timeline, resources, and activities"
     ],
     [
       "Speaker Coordinator · Arduino Day Philippines",
       "Hybrid · January–March 2025",
-      "Coordinated technical presentations and speaker communications."
+      "Coordinated technical presentations and managed speaker communications"
     ]
   ],
   "skills": [
@@ -778,10 +779,6 @@ export const portfolio: Portfolio ={
       "December 2024"
     ],
     [
-      "Data Engineering Pilipinas · DataCamp Scholar",
-      "December 2025"
-    ],
-    [
       "Security Blue Team · Blue Team Junior Analyst",
       "October 2024"
     ],
@@ -829,7 +826,19 @@ export const portfolio: Portfolio ={
   "resume": {
     "pdfPath": "/resume/catherine-notado.pdf",
     "backupUrl": "https://drive.google.com/file/d/1tGHgGV_S_Psj7qlHdQhn-7bWlYJkNifQ/view?usp=drivesdk"
-  }
+  },
+  "scholarships": [
+    [
+      "Quezon City Youth Development Organization"
+    ],
+    [
+      "Data Engineering Pilipinas · DataCamp Scholar",
+      "December 2025"
+    ],
+    [
+      "AWS AI & ML"
+    ]
+  ]
 };
 
 export const featuredIds = ['south','community','internhub','backlog','looker','email'];
