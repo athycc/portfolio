@@ -18,6 +18,36 @@ import {
 } from "framer-motion";
 import { deskCopy } from "@/data/desk-content";
 
+function HeroWords({
+  text,
+  start = 0,
+  reduced,
+}: {
+  text: string;
+  start?: number;
+  reduced: boolean;
+}) {
+  return text.split(" ").map((word, index) => (
+    <span key={word + index}>
+      <span className="hero-word-mask">
+        <motion.span
+          className="hero-word"
+          initial={reduced ? false : { y: "105%", opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{
+            duration: 0.65,
+            delay: reduced ? 0 : (start + index) * 0.045,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+        >
+          {word}
+        </motion.span>
+      </span>
+      {index < text.split(" ").length - 1 ? " " : ""}
+    </span>
+  ));
+}
+
 type Item = {
   image?: string;
   id: string;
@@ -269,7 +299,7 @@ export function DeskHero() {
       className: "object-id",
       angle: 6,
       description:
-        "Catherine Notado · BS Information Technology · Rizal Technological University · Quezon City, Philippines.",
+        "Cath · BS Information Technology · Rizal Technological University · Quezon City, Philippines.",
       content: (
         <>
           <img
@@ -281,11 +311,7 @@ export function DeskHero() {
           />
           <div>
             <span className="id-label">HELLO, MY NAME IS</span>
-            <strong>
-              Catherine
-              <br />
-              Notado
-            </strong>
+            <strong>Cath</strong>
             <span>
               BS Information Technology
               <br />
@@ -305,17 +331,35 @@ export function DeskHero() {
     <section id="about" className="desk-hero" aria-labelledby="intro-heading">
       <div className="desk-canvas" ref={bounds}>
         <motion.div className="hero-statement" style={{ y: reduced ? 0 : statementY }}>
-          <h1 id="intro-heading">
-            Hi, I’m{" "}
-            <span className="marked-name">
+          <h1 id="intro-heading" aria-label={deskCopy.intro}>
+            <HeroWords text="Hi, I’m" reduced={reduced} />{" "}
+            <motion.span
+              className="marked-name"
+              initial={reduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: reduced ? 0 : 0.09, ease: [0.22, 1, 0.36, 1] }}
+            >
               Cath
               <svg viewBox="0 0 190 36" aria-hidden="true">
-                <path d="M4 20C53 2 123 2 184 13M14 28C69 15 126 16 175 22" />
+                <motion.path
+                  initial={reduced ? false : { pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.75, delay: reduced ? 0 : 0.45 }}
+                  d="M4 20C53 2 123 2 184 13M14 28C69 15 126 16 175 22"
+                />
               </svg>
+            </motion.span>
+            .
+            <br />
+            <HeroWords text="I connect the dots between" start={3} reduced={reduced} />{" "}
+            <span className="underlined">
+              <HeroWords text="business, data, and code" start={8} reduced={reduced} />
             </span>
-            .<br />I connect the dots between{" "}
-            <span className="underlined">business, data, and code</span>—turning <em>“what if?”</em>{" "}
-            into what works.
+            <HeroWords text="—turning" start={12} reduced={reduced} />{" "}
+            <em>
+              <HeroWords text="“what if?”" start={13} reduced={reduced} />
+            </em>{" "}
+            <HeroWords text="into what works." start={15} reduced={reduced} />
           </h1>
           <p className="hero-disciplines">{deskCopy.disciplines}</p>
           <p className="hero-bio">{deskCopy.bio}</p>

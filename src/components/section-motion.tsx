@@ -7,7 +7,7 @@ export function SectionMotion() {
   useEffect(() => {
     const elements = [
       ...document.querySelectorAll<HTMLElement>(
-        ".section-heading,.projects-intro,.life-intro,.background-notes,.footer-contact,.keyboard-panel,.desk-project",
+        ".section-heading,.experience-context,.projects-intro,.desk-filters,.desk-writing,.life-intro,.life-title,.background-notes > details,.footer-contact,.footer-avatar,.keyboard-panel,.desk-project",
       ),
     ];
     if (reduced) {
@@ -25,7 +25,8 @@ export function SectionMotion() {
       },
       { threshold: 0.08, rootMargin: "0px 0px -25px 0px" },
     );
-    elements.forEach((el) => {
+    elements.forEach((el, index) => {
+      el.style.setProperty("--reveal-delay", `${(index % 3) * 70}ms`);
       el.classList.add("section-reveal");
       observer.observe(el);
     });

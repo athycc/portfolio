@@ -67,8 +67,13 @@ export function ExperienceTimeline() {
           Different roles, connected by a curiosity for how things work—and how to make them work
           better.
         </p>
-        <a href="/resume/catherine-notado.pdf" target="_blank" rel="noreferrer">
-          The full résumé
+        <a
+          className="resume-button"
+          href="/resume/catherine-notado.pdf"
+          target="_blank"
+          rel="noreferrer"
+        >
+          View résumé
         </a>
       </div>
       <div className="work-timeline" ref={timeline}>

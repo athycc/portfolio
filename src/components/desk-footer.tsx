@@ -2,6 +2,7 @@
 import { useMotionPreference } from "./use-reduced-motion";
 import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring, useInView } from "framer-motion";
+import { ParticleHeading } from "./particle-heading";
 import { email } from "@/data/portfolio";
 
 export function DeskFooter() {
@@ -46,10 +47,6 @@ export function DeskFooter() {
   }
   return (
     <footer className="desk-footer" id="contact">
-      <div className="footer-prelude">
-        <span>Contact</span>
-        <a href="#about">BACK TO TOP</a>
-      </div>
       <div className="footer-main">
         <div
           className="footer-avatar"
@@ -105,11 +102,7 @@ export function DeskFooter() {
           </svg>
         </div>
         <div className="footer-contact">
-          <h2>
-            Let’s make
-            <br />
-            <em>something work.</em>
-          </h2>
+          <ParticleHeading />
           <div className="footer-contact-list">
             <div>
               <a href={"mailto:" + email}>{email}</a>
