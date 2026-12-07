@@ -387,9 +387,16 @@ test("Life photo cloud follows scroll in both directions and opens real photos",
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
-  const position = () => first.evaluate(e=>{const m=new DOMMatrix(getComputedStyle(e).transform);return {x:m.m41,y:m.m42};});
+  const position = () =>
+    first.evaluate((e) => {
+      const m = new DOMMatrix(getComputedStyle(e).transform);
+      return { x: m.m41, y: m.m42 };
+    });
   const before = await position();
-  const distance = async () => {const now=await position();return Math.hypot(now.x-before.x,now.y-before.y);};
+  const distance = async () => {
+    const now = await position();
+    return Math.hypot(now.x - before.x, now.y - before.y);
+  };
   await page.evaluate(
     (y) => scrollTo({ top: y, behavior: "instant" }),
     range.top + range.travel * 0.7,

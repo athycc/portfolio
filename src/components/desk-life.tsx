@@ -127,7 +127,11 @@ export function DeskLife() {
     let frame = 0,
       previous = 0;
     const tick = (now: number) => {
-      if (previous && !document.hidden && !section.current?.firstElementChild?.contains(document.activeElement))
+      if (
+        previous &&
+        !document.hidden &&
+        !section.current?.firstElementChild?.contains(document.activeElement)
+      )
         orbit.set(orbit.get() + Math.min((now - previous) / 1000, 0.05) * 0.16);
       previous = now;
       frame = requestAnimationFrame(tick);

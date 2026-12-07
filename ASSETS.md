@@ -13,36 +13,43 @@ The four desk objects come from the desk screenshot in PORTFOLIO DESIGN.pdf. The
 Shared extraction prompt: “Use case: background-extraction. Asset type: transparent portfolio cutout. Input image: edit target. [instruction below] Genuinely transparent background with clean fine edges and no white fringe. No extra elements, no added text, no new artwork.”
 
 ### laptop
+
 Source: desk-original.png
 
 Extract only the open silver laptop at upper left. Keep its black screen, perspective, proportions, keyboard, colors and original photographic appearance unchanged. Exclude all other items, captions, labels and background. Center the entire laptop with a small transparent margin.
 
 ### coffee
+
 Source: desk-original.png
 
 Extract only the brown coffee cup with latte art and saucer in the upper middle. Keep its top view, colors, handle, proportions and photographic appearance unchanged. Exclude spoon, other items, text, labels and background. Center the whole coffee and saucer with a small transparent margin.
 
 ### notebook
+
 Source: desk-original.png
 
 Extract only the notebook stack and pen at upper right. Preserve its perspective and the existing 'MAKE IT HAPPEN' text, shape and colors. Exclude all other items, numbered label and background. Center the notebook with a small transparent margin.
 
 ### headphones
+
 Source: desk-original.png
 
 Extract only the white over-ear headphones at lower right. Preserve perspective, ear pads, colors, proportions and photographic appearance. Exclude all other items, labels and background. Center the whole headphones with a small transparent margin.
 
 ### footer-head
+
 Source: footer-original.png
 
 Extract only the character's head, with the complete black bob hair, sunglasses, ears, face and chin. Preserve its exact identity, original fuzzy texture, lighting, colors and forward pose. Remove the black sweater, shoulders, body and light background. The result must be a clean head layer for cursor-tracking animation; do not redraw or restyle.
 
 ### footer-body
+
 Source: footer-original.png
 
 Extract only the character's black sweater torso, shoulders and neck collar at the bottom of the image, removing the head, hair and light background. Preserve the exact original torso and fuzzy texture, forward pose, and lighting. Extend only the top of the black neck collar slightly behind where the chin was, so a separate head layer can overlap the collar without a gap. Do not add arms or other anatomy. Center the torso with transparent space.
 
 ### cat
+
 Source: drive/cats.jpg
 
 Extract the tabby cat and the small paper objects resting on its head from this supplied personal photo. Keep its exact identity, existing pose, proportions, fur texture, face and colors. Rotate the extracted photo clockwise to upright if needed. Remove the pavement, people and all other background. Do not invent missing anatomy or transform the cat into a different breed. Center the visible cat cutout with transparent margin.
@@ -52,3 +59,9 @@ Extract the tabby cat and the small paper objects resting on its head from this 
 The 30 local SVG icon resources were obtained from Devicon v2.17.0 (https://github.com/devicons/devicon/tree/v2.17.0/icons); its MIT license is included at public/desk/icons/DEVICON-LICENSE.txt. Logos identify tools used; they do not imply endorsement. SQL uses an original generic database cylinder symbol instead of an unrelated provider logo. Tools not available in that pinned collection use a short keycap label. Brand images are not invented or generated.
 
 The 1200×630 sharing card is an original text-based composition authored for this project. No moodboard artwork, book/movie imagery or Framer source code was copied.
+
+The mechanical keyboard is original procedural Three.js geometry, not a generated static image or copied model. Its PBT grain and printed key textures are created locally in code. Behance’s Adobe Icons Keyboard was opened and visually studied for tapered caps, recessed construction and studio lighting; no source, artwork or model was copied. Three.js 0.187.0 is MIT licensed.
+
+## Eye-tracking footer edit
+
+Catherine requested removing the sunglasses and moving only the eyes. Built-in image editing used the existing footer-head.webp as the edit target, preserving the black bob, face, expression and transparent silhouette while removing the sunglasses and leaving blank softly shaded sclera. Animated shaded pupil layers are authored in SVG; the head and body remain still. The selected generated layer is public/desk/cutouts/footer-head-eyes.webp; the original cutout remains as a source asset. No additional character pose was invented.

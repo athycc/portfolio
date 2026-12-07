@@ -1,91 +1,50 @@
-# Wonder prototype — 3 December 2026
+# Desk portfolio QA — December 7, 2026
 
-The current redesign branch exports an isolated motion study, not the finished portfolio. Production export and TypeScript checks pass. Playwright passed 8/8 in Chromium at 1280×900 and 360×800, covering forward/reverse movement, all seven stop clearances, click-through behavior, image loading, email action, keyboard skip link and reduced motion. The mobile seven-stop test uses 6× CPU slowdown; it is not physical Android verification. Desktop/mobile screenshots are kept outside committed source. cua_repl inspected the paper-background character and scroll displacement. No full-portfolio Lighthouse, filters or contact-form result is claimed for this prototype. See PROTOTYPE.md.
+## Scope
 
-The checks below refer to the previous static PM layout and remain historical.
+Preview branch codex/desk-portfolio, draft PR #21. Production/main is not merged or replaced. The current app is a Next.js static export; the project dashboard's older framework label is overridden by vercel.json.
 
----
+## Current implementation
 
-# Requested card/case-study revision
+- All 14 project records and case routes, all 22 supplied Drive assets, real project links and the phone-free résumé remain available.
+- The technology keyboard uses actual Three.js geometry for tapered walls, bevels, concave tops, switch housings and a layered chassis. It retains all 34 technologies in their original category order.
+- Local logo textures are printed onto the dished surfaces. The camera uses a controlled orthographic view and slight pointer parallax. PBR materials, procedural plastic grain and shadow maps provide depth.
+- Three.js loads only near the keyboard. Geometry is shared, DPR is bounded, and rendering stops when settled or offscreen. Native projected buttons provide pointer, touch, roving keyboard focus and Enter/Space input. Text controls work without WebGL and after context loss. Sound starts muted.
+- The enlarged view traps focus, closes with Escape and restores focus. Light/dark themes and live reduced-motion changes remain supported.
+- Experience keeps reversible scroll motion and pinned desktop context. Its dashboard image is removed; the original artwork remains in its own project.
+- Life uses the supplied recording’s revolving photo cloud with a true elliptical path, depth, autonomous visible rotation, scroll reversal and enlarged hover/focus preview. Click/touch opens a native lightbox. All 22 assets remain in the filterable album.
+- Decorative arrow glyphs, emoji, scroll prompts, section ordinals and project ordinals are absent from the active page.
 
-- Removed the extra Edukasyon.ph featured card and case-study record; retained its existing internship experience.
-- Kept all 12 original projects and their links/media. Featured work now contains Mega Manila, South Summit, and SYNC.
-- Filled every Goal from existing summaries and contribution notes, without adding new achievements, metrics, or tools.
-- Removed Team & stakeholders, Timeline, and What I’d do differently from every case study and its data.
-- Current case-study sections: Goal, My role, Tools, How I ran it, Risks & fixes, Result.
-- Placeholder inventory now covers internship availability/arrangement, the hosted PDF path, and unresolved risks/fixes only.
+## Build and tests
 
-Current revision checks: npm test passed 9/9 (including the static build), diff checks passed, and all 12 project views were exercised through cua_repl. Each displayed a filled Goal and exactly Goal, My role, Tools, How I ran it, Risks & fixes, Result. Featured IDs were mega/south/sync; no Edukasyon card was present.
+npm run build passes and exports all 20 static routes. TypeScript strict checking passes. The repository has no separate ESLint configuration; formatting and compiler checks are used, without adding an unrelated lint dependency.
 
----
+npm run test:geometry passes 2/2 tests. They measure real mesh vertices to verify taper, bevel height, concavity and consistent spacebar thickness.
 
-# Historical Part A verification
+The expanded Playwright suite has 45 journeys across 1280×900 desktop, 768×1024 tablet and 360×800 touch-mobile. It covers bounded pointer/touch dragging, loaded image dialogs and focus restoration, all project routes and filters, key/tool connections, logo loading, actual mesh press travel, native key navigation, enlarged view, native mobile key taps, forced WebGL-unavailable fallback, Life scroll reversal, gallery navigation, remembered theme, reduced motion, private contact details and encoded mailto draft validation. No email was sent.
 
-The following results describe the earlier four-featured-card/nine-section layout and are retained for provenance.
+An intermediate full run passed 37/39 and identified two hero-overlap regressions after the decorative caption was removed. The spacing was corrected; the focused hero regression then passed at all three sizes. The final complete run is recorded below.
 
-# Part A verification — 26 October 2026 (Asia/Manila)
+## Lighthouse history
 
-Scope: approved PM internship layout on feature/pm-layout-and-motion. Part B motion requires a separate approval. This report supersedes the old carousel QA; historical evidence remains in Git at 37dcc42.
+Earlier deployed code b6bec7d measured Performance 93 / Accessibility 92. After label, contrast and obscured-target corrections, code 35d1032 measured Performance 82 / Accessibility 100. Its audit-host CPU benchmark was 938 versus 1819.5 previously, so the performance scores are not directly comparable. These historical scores do not certify the new 3D build; its audit is recorded below.
 
-## Automated checks — passed
+## Evidence and limits
 
-- npm test: 9/9 passed.
-- npm run build: passed, static output in dist/.
-- Every maintained native JavaScript module parses.
-- All 12 projects, unique IDs, HTTPS links, archived folders, contribution boundaries, and existing factual résumé corrections remain.
-- The initial generated HTML contains every project before JavaScript runs.
-- Filter mapping/order preserves all projects and supports multi-category event/web entries.
-- Power BI uses the Power BI image, without the Financial demo. Financial retains its own artwork/demo. Original website inset artwork remains.
-- Every case-study record supplies facts or explicit placeholders for the required sections. Edukasyon remains a separate experience case; 280K remains a target, not an achieved result.
-- Local image/video paths exist. The OG PNG is 1200×630.
-- The built page has no phone link, old text résumé, or unresolved build tokens. The original PDF fallback works; hosted PDF configuration rejects missing or out-of-tree files.
-- No runtime dependencies were added; restricted script/frame/object policies remain.
+Rendered screenshots, user recordings, extracted PDF pages, downloaded originals, audit JSON and temporary tools remain outside Git. ASSETS.md records provenance. Tests use emulated Chromium and do not certify physical Android/iOS hardware, GPU frame rate on a low-end device, external mail-client behavior or authenticated InternHub workflows.
 
-## In-app browser checks — passed
+Lastik is pending; Georgia is the disclosed fallback. No licensed font download or purchase was completed, and specimen glyphs were not reconstructed.
 
-Browser: managed in-app browser via cua_repl, on Windows. Exact CSS viewport harnesses were used to avoid the desktop capture surface's DPI scaling. These are browser viewport checks, not physical-device tests.
+## Latest requested changes
 
-| Viewport | All work columns | Projects | Horizontal overflow |
-| --- | --- | --- | --- |
-| 360px | 1 | 12 | None |
-| 768px | 2 | 12 | None |
-| 1280px | 3 | 12 | None |
+The hero bio uses Catherine’s exact revised sentence. The footer head is fixed, sunglasses are removed, and only bounded pupil layers track the cursor. The rotating Life path pauses for interaction and reduced motion. The vivid 3D keyboard now filters projects by technology in both directions, has stronger hover lift/tilt, and no category caption row. Native focus is retained when a project-tool button reveals its matching key.
 
-- All six filters: All 12, Projects & Events 3, Web & QA 4, Data & Analytics 2, Automation & AI 2, Other 4. Selected state and live counts update.
-- All 13 case-study views (12 projects + Edukasyon experience) open with all nine requested sections.
-- Power BI shows the correct dashboard image. Financial shows /videos/financial-looker.mp4 with /projects/archive/financial.webp as its poster.
-- Escape closes dialogs and returns focus to the opening project. Exact scroll restoration was reproduced and fixed, then verified with identical before/after scroll positions.
-- Mobile navigation opens, closes, updates the anchor, and focuses the destination heading. Browse all 12 projects moves directly to the grid heading beneath the sticky header.
-- About photos advance 1→2→3 and reverse 3→2, with one visible image and a matching announced status.
-- Required contact fields and email type reject invalid input; the invalid form keeps focus on the first missing field. Copy email reports success. No email was sent.
-- Résumé dialog opens, contains all 12 project summaries and the original PDF link, and has no phone/text-download link.
-- The desktop hero video was observed playing with duration 67.55 seconds, muted=true, paused=false, and the correct Mega Manila poster.
-- No broken loaded images were observed.
+The 0e4cdaa deployed mobile Lighthouse audit measured Performance 76 / Accessibility 100, FCP 1.5s, LCP 1.5s, TBT 1150ms, CLS 0, Speed Index 2.1s, with audit-host benchmark 571. Three.js was absent from initial network requests; its scene remains deferred. The 90 performance target is not verified.
 
-## Lighthouse
+A later full run reached two browser-startup crashes before the final mobile cases; trace evidence says browserContext.newPage: Target crashed. This was not an application assertion. The renderer now explicitly releases its WebGL context when destroyed. Focused checks cover the subsequently changed features and are recorded below.
 
-Lighthouse 13.5.0 / Headless Chrome 155. Mobile uses the default simulated mobile/network/CPU profile; desktop uses --preset=desktop. Local runs use the same preview server and cold-run conditions. Performance varies with host load.
+## Final focused results
 
-| Local preview | Performance | Accessibility | Best practices | SEO |
-| --- | --- | --- | --- | --- |
-| Previous layout baseline | 67 | 100 | 100 | 100 |
-| Completed Part A, mobile | 86 | 100 | 100 | 100 |
-| Completed Part A, desktop | 100 | 100 | 100 | 100 |
+After the requested updates, all 15 changed-feature checks passed across desktop, tablet and mobile (12 in the first focused run; the three scroll-reversal checks passed after replacing brittle serialized-matrix equality with actual travel and return within 4px of native scroll rounding). The checks cover the exact new bio layout, fixed head and pupil movement, revolving photos and focus pause, real image popups, technology filtering and matching-key focus. Build and strict TypeScript pass; mesh tests pass 2/2. The full suite’s last infrastructure crashes are disclosed above, rather than reported as a clean 45/45 run.
 
-Mobile final measured FCP 1.7s, LCP 3.9s, TBT 60ms, speed index 3.3s. Performance exceeds the baseline; mobile remains below the 90+ target. Self-hosting the existing font, trimming CSS, removing repeated forced-layout reads and obsolete scenes, rendering project cards at build time, and lazy-rendering the hidden résumé improved startup without adding dependencies.
-
-Raw Lighthouse JSON and desktop/mobile screenshots are stored outside the repository in the task evidence directory. Temporary QA files are not committed or deployed.
-
-## Hosted Vercel preview audit
-
-At code revision 5735c6f, the public Vercel preview measured mobile performance 91, accessibility 100, best practices 92, and SEO 69. The SEO deduction is Vercel's preview-only x-robots-tag: noindex. The best-practices deduction is the injected Vercel feedback toolbar blocked by the site's existing script-src self policy. These are preview-platform conditions; the portfolio's CSP was not weakened and preview indexing was not enabled. The local production-equivalent page scored 100 for accessibility, best practices, and SEO.
-
-The subsequent nav correction uses a height-based observation band rooted in the portfolio document, refreshes tracking on resize, and updates the current link immediately on internal anchor activation. It corrects the stuck active-link state seen at desktop sizes. Native keyboard navigation and live media were checked on the hosted preview.
-
-## Release boundaries
-
-- Vercel preview is built from the feature branch; production remains the approved main branch while Part A is reviewed.
-- Availability, work arrangement, hosted PDF path, and missing case-study facts are listed in PLACEHOLDERS.md.
-- The mailto workflow still requires a configured email application; no server sends messages. Valid-draft handoff was reviewed in the existing code; no outgoing email was sent.
-- Reduced-motion branches and CSS were reviewed in source. An OS-level preference toggle and physical mobile devices were not tested in this run.
-- Lighthouse and these targeted checks are not a full accessibility certification or a claim of real-device coverage.
+The final vivid-keyboard regression also passes: actual key travel, enlarged view, native key navigation, selected-state feedback, text fallback, WebGL reinitialization and page-width containment (desktop, 17.2 seconds). Rendered screenshots were captured. The current application code was pushed at 26e467e8985919badd2b77f1beb1e42402b71e5c.

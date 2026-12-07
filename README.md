@@ -1,6 +1,6 @@
 # Cath Notado — the desk portfolio
 
-A single-page portfolio built with Next.js, TypeScript, Tailwind CSS and Motion. The current design follows the December 7 Portfolio Design Guide and Catherine's subsequent corrections: top-centered navigation, a colored 3D technology keyboard, enlarged image dialogs, and scroll-linked experience steps.
+A single-page portfolio built with Next.js, TypeScript, Tailwind CSS, Motion and Three.js. The current design follows the December 7 Portfolio Design Guide and Catherine's subsequent corrections: top-centered navigation, a colorful 3D technology keyboard, enlarged image dialogs, and scroll-linked experience steps.
 
 ## Run locally
 
@@ -18,6 +18,7 @@ Open http://127.0.0.1:4180. The development server refreshes changes automatical
 ```powershell
 npm run build
 npm test
+npm run test:geometry
 npm run preview
 ```
 
@@ -38,8 +39,11 @@ Choose the existing cathportfolio project in Catherine's team. This creates a pr
 - `src/data/portfolio.ts`: all 14 original/current projects, roles, tools, links, experience, credentials and résumé.
 - `src/data/desk-content.ts`: approved intro, bio, Life paragraph and keyboard groups.
 - `src/data/desk-photos.ts`: all 22 Drive photographs/graphics, captions and themes.
-- `src/data/keyboard.ts`: technology-logo mappings and keycap colors.
-- `src/app/desk.css`: responsive tokens, 3D keycaps, theme and motion styling.
+- `src/data/keyboard.ts`: retained technology-logo mappings.
+- `src/components/keyboard-3d/model.ts`: vivid key palette, category layout and physical key positions.
+- `src/components/keyboard-3d/geometry.ts`: shared beveled, tapered and dished cap geometry.
+- `src/components/keyboard-3d/scene.ts`: PBT materials, physical chassis, studio lighting, camera and on-demand WebGL rendering.
+- `src/app/desk.css`: responsive tokens, native keyboard fallback, theme and motion styling.
 - `src/components/desk-*.tsx`, `skills-keyboard.tsx`, `experience-timeline.tsx`: main site components.
 - `public/desk/`: optimized supplied imagery, cutouts and local technology icons.
 
@@ -50,3 +54,9 @@ Images open in native dialogs with Escape, previous/next controls in the Life ga
 Lastik remains pending: the official purchase/download action was blocked and the specimen-file download was declined. The preview currently uses Georgia. Once a properly licensed Lastik WOFF2 is provided, place it in `public/fonts/`, add an @font-face to desk.css, and set --display to Lastik with the existing serif fallback. No font specimen has been traced or reconstructed.
 
 See QA.md for observed checks, TODO.md for remaining content gaps, and ASSETS.md for provenance. Temporary downloads, extracted PDF pages, recordings, browser profiles and test results are excluded from commits and deployment output.
+
+The keyboard loads Three.js only near the Work section, shares cap/switch geometry, caps device-pixel ratio and stops rendering when idle or offscreen. Each native button follows its projected mesh so pointer, touch and assistive keyboard input share the same controls. “Use text controls” is always available; unsupported/lost WebGL automatically uses it. The enlarged view traps focus and closes with Escape. All 34 technologies and five existing categories are preserved.
+
+Decorative arrow glyphs, scroll prompts and numbered section kickers are removed. Experience keeps its scroll-linked motion without the dashboard illustration; the original dashboard remains in its project. Life now has a rounded photo cloud with reversible depth-based parallax, hover/focus enlargement and native image dialogs.
+
+Latest requested refinements: keys now filter projects by technology; project-tool buttons focus their matching keys. The category caption row is removed, hover lift/tilt and board parallax are stronger, and colors are more vivid. Life photos revolve in a depth-based ellipse, rotate while visible, reverse with scrolling and pause for hover/focus or open dialogs. The footer has no sunglasses; only the clipped pupils track a mouse. Its head and body stay fixed. The hero bio uses Catherine’s exact revised sentence.
