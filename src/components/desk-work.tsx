@@ -10,9 +10,10 @@ export function DeskWork() {
   const [selected, setSelected] = useState<string | null>(null),
     [hovered, setHovered] = useState<string | null>(null),
     [skill, setSkill] = useState(""),
-    [sound, setSound] = useState(false),
+    [sound, setSound] = useState(true),
     [filter, setFilter] = useState("all");
   const audio = useRef<AudioContext | null>(null);
+  const clickNoise = useRef<AudioBuffer | null>(null);
   const keyboard = useRef<HTMLElement>(null);
   const [toolFilter, setToolFilter] = useState("");
   const active = deskProjects.find((p) => p.id === (hovered || selected));
@@ -29,22 +30,44 @@ export function DeskWork() {
     setSelected((id) =>
       id && deskProjects.some((p) => p.id === id && skillMatches(name, p.tech)) ? id : null,
     );
+    playClick();
+  }
+  function playClick() {
     if (!sound) return;
     try {
       const ctx = audio.current || new AudioContext();
       audio.current = ctx;
       void ctx.resume();
-      const osc = ctx.createOscillator(),
-        gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(330, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.045);
-      gain.gain.setValueAtTime(0.035, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.07);
+      if (!clickNoise.current) {
+        const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.035), ctx.sampleRate);
+        const samples = buffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++)
+          samples[i] = (Math.random() * 2 - 1) * Math.exp((-i / samples.length) * 5);
+        clickNoise.current = buffer;
+      }
+      const noise = ctx.createBufferSource(),
+        filter = ctx.createBiquadFilter(),
+        tick = ctx.createGain();
+      noise.buffer = clickNoise.current;
+      filter.type = "highpass";
+      filter.frequency.value = 1400;
+      tick.gain.setValueAtTime(0.055, ctx.currentTime);
+      tick.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.035);
+      noise.connect(filter);
+      filter.connect(tick);
+      tick.connect(ctx.destination);
+      noise.start();
+      const body = ctx.createOscillator(),
+        thock = ctx.createGain();
+      body.type = "triangle";
+      body.frequency.setValueAtTime(190, ctx.currentTime);
+      body.frequency.exponentialRampToValueAtTime(85, ctx.currentTime + 0.025);
+      thock.gain.setValueAtTime(0.018, ctx.currentTime);
+      thock.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.045);
+      body.connect(thock);
+      thock.connect(ctx.destination);
+      body.start();
+      body.stop(ctx.currentTime + 0.05);
     } catch {}
   }
   function selectProjectTool(name: string | undefined, projectId: string) {
@@ -249,6 +272,7 @@ export function DeskWork() {
             onHover={setSkill}
             onSound={() => setSound(!sound)}
             onClear={() => {
+              playClick();
               setSelected(null);
               setHovered(null);
               setSkill("");
@@ -316,42 +340,48 @@ export function DeskWork() {
             </div>
             <div>
               <h3>Showing up</h3>
-              {portfolio.volunteering.map(([role, period, description]) => (
-                <p key={role}>
-                  <strong>{role}</strong>
-                  <br />
+              {portfolio.volunteering.map(([role, period, ...bullets]) => (
+                <article className="volunteer-role" key={role}>
+                  <h4>{role}</h4>
                   <small>{period}</small>
-                  <br />
-                  {description}
-                </p>
+                  <ul>
+                    {bullets.map((bullet) => (
+                      <li key={bullet}>{bullet}</li>
+                    ))}
+                  </ul>
+                </article>
               ))}
             </div>
           </div>
         </details>
         <details>
-          <summary>Education, scholarships & credentials</summary>
-          <div className="background-columns">
-            <div>
-              <h3>Rizal Technological University</h3>
-              <p>
-                BS Information Technology · 2023–Present
-                <br />
-                Academic Achiever · Cumulative GWA 1.46
-              </p>
-              <p>
-                Scholarships: Quezon City Youth Development Organization; Data Engineering Pilipinas
-                DataCamp; AWS AI & ML.
-              </p>
-            </div>
-            <div>
-              {portfolio.certifications.map(([name, date]) => (
-                <p key={name}>
-                  <strong>{name}</strong>
-                  <br />
-                  <small>{date}</small>
-                </p>
-              ))}
-            </div>
+          <summary>Education</summary>
+          <div className="background-content">
+            <h3>Rizal Technological University</h3>
+            <p>BS Information Technology · 2023–Present</p>
+            <p>Academic Achiever · Cumulative GWA 1.46</p>
+          </div>
+        </details>
+        <details>
+          <summary>Scholarships</summary>
+          <div className="background-content credential-list">
+            {portfolio.scholarships.map(([name, date]) => (
+              <article key={name}>
+                <h3>{name}</h3>
+                {date && <small>{date}</small>}
+              </article>
+            ))}
+          </div>
+        </details>
+        <details>
+          <summary>Certifications & credentials</summary>
+          <div className="background-content credential-list">
+            {portfolio.certifications.map(([name, date]) => (
+              <article key={name}>
+                <h3>{name}</h3>
+                <small>{date}</small>
+              </article>
+            ))}
           </div>
         </details>
       </div>

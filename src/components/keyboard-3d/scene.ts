@@ -135,7 +135,6 @@ export async function createKeyboardScene(
   canvas.setAttribute("aria-hidden", "true");
   const scene = new THREE.Scene(),
     board = new THREE.Group();
-  scene.background = new THREE.Color("#1C2025");
   scene.add(board);
   const camera = new THREE.OrthographicCamera(-7, 7, 6, -6, 0.1, 80);
   camera.position.set(2.4, 16, 12.8);
@@ -159,7 +158,7 @@ export async function createKeyboardScene(
     metalness = 0,
   ) {
     const geometry = new RoundedBoxGeometry(width, height, depth, 3, radius);
-    const material = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness });
+    const material = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.y = y;
     mesh.castShadow = mesh.receiveShadow = true;
@@ -213,17 +212,21 @@ export async function createKeyboardScene(
       images.get(definition.icon || ""),
       definition.width > 1,
     );
-    const side = new THREE.MeshStandardMaterial({
+    const side = new THREE.MeshPhysicalMaterial({
       color: definition.color,
-      roughness: 0.86,
-      envMapIntensity: 0.1,
+      roughness: 0.3,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.18,
+      envMapIntensity: 0.25,
       bumpMap: grain,
       bumpScale: 0.004,
     });
-    const top = new THREE.MeshStandardMaterial({
+    const top = new THREE.MeshPhysicalMaterial({
       map: texture,
-      roughness: 0.9,
-      envMapIntensity: 0.05,
+      roughness: 0.34,
+      clearcoat: 0.4,
+      clearcoatRoughness: 0.22,
+      envMapIntensity: 0.1,
       bumpMap: grain,
       bumpScale: 0.001,
     });
@@ -249,13 +252,7 @@ export async function createKeyboardScene(
     resources.push(texture, material);
   });
   const floorGeometry = new THREE.PlaneGeometry(40, 40),
-    floorMaterial = new THREE.MeshStandardMaterial({
-      color: "#1C2025",
-      roughness: 1,
-      envMapIntensity: 0.05,
-      bumpMap: grain,
-      bumpScale: 0.003,
-    });
+    floorMaterial = new THREE.ShadowMaterial({ opacity: 0.24 });
   const floor = new THREE.Mesh(floorGeometry, floorMaterial);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.24;
