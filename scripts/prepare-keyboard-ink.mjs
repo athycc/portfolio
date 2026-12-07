@@ -7,13 +7,13 @@ for (const name of (await readdir(directory)).filter((name) => name.endsWith(".s
   const viewBox = source.match(/viewBox="([^"]+)"/)[1];
   let body = source.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   // Keep the original vector coordinates, transforms and negative spaces.
-  if (name === "javascript.svg") body = body.replace(/<path[^>]*fill="#F0DB4F"[^>]*\/>/, "");
   if (name === "python.svg")
     body = body.replace(/<path[^>]*fill="url\(#python-original-c\)"[^>]*\/>/, "");
   body = body.replace(/(fill|stroke|stop-color)="([^"]+)"/g, (_, property, value) => {
     if (value === "none" || value.startsWith("url(")) return property + '="' + value + '"';
     const cutout =
       /^#(?:fff(?:fff)?|d4eef1|bfdbe0)$/i.test(value.replaceAll(" ", "")) ||
+      (name === "javascript.svg" && value === "#323330") ||
       (name === "php.svg" && value === "#777bb3") ||
       (name === "playwright.svg" && value === "#2D4552") ||
       (name === "sql.svg" && property === "stroke");
