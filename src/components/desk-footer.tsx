@@ -8,38 +8,34 @@ export function DeskFooter() {
   const character = useRef<HTMLDivElement>(null);
   const visible = useInView(character);
   const reduced = useMotionPreference();
-  const target = useMotionValue(0),
-    shift = useMotionValue(0);
-  const rotate = useSpring(target, { stiffness: 90, damping: 19 }),
-    x = useSpring(shift, { stiffness: 90, damping: 19 });
-  const [idle, setIdle] = useState(true),
-    [status, setStatus] = useState("");
+  const targetX = useMotionValue(0),
+    targetY = useMotionValue(0);
+  const pupilX = useSpring(targetX, { stiffness: 100, damping: 22 });
+  const pupilY = useSpring(targetY, { stiffness: 100, damping: 22 });
+  const [status, setStatus] = useState("");
   useEffect(() => {
-    if (!visible || reduced) return;
-    const touch = matchMedia("(hover: none)").matches;
-    let timer: ReturnType<typeof setTimeout>;
+    if (!visible || reduced) {
+      targetX.set(0);
+      targetY.set(0);
+      return;
+    }
     function move(event: PointerEvent) {
-      if (touch || event.pointerType === "touch") return;
+      if (event.pointerType !== "mouse") return;
       const box = character.current?.getBoundingClientRect();
       if (!box) return;
-      setIdle(false);
-      target.set(Math.max(-11, Math.min(11, (event.clientX - box.left - box.width / 2) / 35)));
-      shift.set(Math.max(-8, Math.min(8, (event.clientX - box.left - box.width / 2) / 55)));
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        target.set(0);
-        shift.set(0);
-        setIdle(true);
-      }, 2800);
+      const dx = (event.clientX - box.left - box.width * 0.49) / 180;
+      const dy = (event.clientY - box.top - box.width * 0.51) / 180;
+      const length = Math.max(1, Math.hypot(dx, dy));
+      targetX.set((dx / length) * 24);
+      targetY.set((dy / length) * 16);
     }
     window.addEventListener("pointermove", move, { passive: true });
     return () => {
       window.removeEventListener("pointermove", move);
-      clearTimeout(timer);
-      target.set(0);
-      shift.set(0);
+      targetX.set(0);
+      targetY.set(0);
     };
-  }, [visible, reduced, target, shift]);
+  }, [visible, reduced, targetX, targetY]);
   async function copy() {
     try {
       await navigator.clipboard.writeText(email);
@@ -56,9 +52,9 @@ export function DeskFooter() {
       </div>
       <div className="footer-main">
         <div
-          className={"footer-avatar" + (idle && !reduced && visible ? " is-idle" : "")}
+          className="footer-avatar"
           ref={character}
-          aria-label="Black-bob character wearing sunglasses"
+          aria-label="Black-bob character with cursor-following eyes"
         >
           <img
             className="avatar-body"
@@ -68,15 +64,45 @@ export function DeskFooter() {
             height="400"
             loading="lazy"
           />
-          <motion.img
+          <img
             className="avatar-head"
-            src="/desk/cutouts/footer-head.webp"
-            alt="Black-bob character with cat-eye sunglasses"
+            src="/desk/cutouts/footer-head-eyes.webp"
+            alt="Black-bob character with open eyes"
             width="700"
             height="650"
             loading="lazy"
-            style={{ rotate: reduced ? 0 : rotate, x: reduced ? 0 : x }}
           />
+          <svg className="avatar-eyes" viewBox="0 0 700 650" aria-hidden="true">
+            <defs>
+              <radialGradient id="cath-iris" cx="38%" cy="30%" r="75%">
+                <stop offset="0" stopColor="#503d2d" />
+                <stop offset=".65" stopColor="#271e18" />
+                <stop offset="1" stopColor="#120f0d" />
+              </radialGradient>
+              <clipPath id="cath-eye-left">
+                <ellipse cx="230" cy="355" rx="59" ry="49" />
+              </clipPath>
+              <clipPath id="cath-eye-right">
+                <ellipse cx="454" cy="362" rx="59" ry="49" />
+              </clipPath>
+            </defs>
+            {[
+              { x: 230, y: 355, clip: "cath-eye-left" },
+              { x: 454, y: 362, clip: "cath-eye-right" },
+            ].map((eye) => (
+              <g key={eye.clip} clipPath={"url(#" + eye.clip + ")"}>
+                <motion.g
+                  className="avatar-pupil"
+                  style={{ x: reduced ? 0 : pupilX, y: reduced ? 0 : pupilY }}
+                >
+                  <ellipse cx={eye.x} cy={eye.y} rx="29" ry="31" fill="url(#cath-iris)" />
+                  <ellipse cx={eye.x} cy={eye.y + 1} rx="13" ry="18" fill="#090909" />
+                  <ellipse cx={eye.x - 9} cy={eye.y - 12} rx="7" ry="9" fill="#fff" opacity=".85" />
+                  <circle cx={eye.x + 10} cy={eye.y + 13} r="3" fill="#fff" opacity=".45" />
+                </motion.g>
+              </g>
+            ))}
+          </svg>
         </div>
         <div className="footer-contact">
           <h2>

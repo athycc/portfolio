@@ -3338,3 +3338,70 @@ html {
   text-transform: none;
   letter-spacing: 0;
 }
+
+.avatar-eyes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 700/650;
+  z-index: 3;
+  pointer-events: none;
+}
+.avatar-head {
+  animation: none !important;
+  transform: none !important;
+}
+
+.life-stage {
+  perspective: 1200px;
+}
+.life-title {
+  z-index: 16;
+}
+.life-stage > .life-album-open {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 20;
+  pointer-events: auto;
+}
+.life-focus-backdrop {
+  z-index: 30;
+}
+.life-focus-preview {
+  z-index: 31;
+}
+@media (max-width: 799px) {
+  .life-title {
+    top: 19%;
+  }
+  .cluster-photo {
+    top: calc(57% - 47px);
+  }
+}
+
+.technology-filter {
+  background: var(--text);
+  color: var(--bg);
+  border: 0;
+  border-radius: 20px;
+  padding: 9px 14px;
+  margin-top: 14px;
+  font-size: 12px;
+}
+.tool-tags button {
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 2px;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.project-empty {
+  padding: 24px 0;
+  color: var(--muted);
+  font-size: 14px;
+}

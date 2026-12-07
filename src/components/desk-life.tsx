@@ -1,7 +1,14 @@
 "use client";
 import { useMotionPreference } from "./use-reduced-motion";
 import { useRef, useState, useEffect } from "react";
-import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import {
+  motion,
+  useScroll,
+  useTransform,
+  useMotionValue,
+  useInView,
+  type MotionValue,
+} from "framer-motion";
 import { lifePhotos, type LifePhoto } from "@/data/desk-photos";
 import { deskCopy } from "@/data/desk-content";
 
@@ -19,66 +26,46 @@ const featured = [
   "designing",
   "samsung-event",
 ];
-// A loose photo cloud: depth changes the scroll speed, and scrolling back reverses it.
-const positions = [
-  [-2.55, -0.65, -4],
-  [-1.7, -1.95, 3],
-  [-0.35, -2.6, -3],
-  [1.15, -2.1, 4],
-  [2.5, -1.05, -3],
-  [2.7, 0.85, 4],
-  [1.55, 2.05, -3],
-  [0.1, 2.65, 3],
-  [-1.45, 2.05, -4],
-  [-2.6, 1, 3],
-  [-2.85, -2.15, 2],
-  [2.8, 2.2, -2],
-];
-const mobilePositions = [
-  [-1.2, -2.35, -4],
-  [0.1, -2.7, 3],
-  [1.25, -2.15, -3],
-  [1.2, 2.35, 4],
-  [-0.1, 2.7, -3],
-  [-1.25, 2.15, 3],
-  [-1.1, -3.55, -2],
-  [1.1, 3.55, 2],
-];
 function ClusterPhoto({
   photo,
   index,
   progress,
+  orbit,
   onOpen,
   compact,
+  radii,
   onPreview,
 }: {
   photo: LifePhoto;
   index: number;
   progress: MotionValue<number>;
+  orbit: MotionValue<number>;
   compact: boolean;
+  radii: { x: number; y: number };
   onOpen: (id: string) => void;
   onPreview: (photo: LifePhoto | null) => void;
 }) {
   const reduced = useMotionPreference();
-  const [x, y, r] = compact ? mobilePositions[index % mobilePositions.length] : positions[index];
-  const depth = 0.55 + (index % 3) * 0.25;
-  const spreadX = compact ? 82 : 174;
-  const spreadY = compact ? 91 : 103;
-  const drift = compact ? 16 : 56;
-  const tx = useTransform(
-    progress,
-    [0, 1],
-    [x * spreadX - drift * depth, x * spreadX + drift * depth],
-  );
-  const ty = useTransform(progress, [0, 1], [y * spreadY + 20 * depth, y * spreadY - 20 * depth]);
-  const rotate = useTransform(progress, [0, 1], [r - 2, r + 2]);
+  const base = (index / (compact ? 8 : 12)) * Math.PI * 2;
+  const angle = useTransform(() => base + progress.get() * Math.PI * 1.5 + orbit.get());
+  const x = useTransform(angle, (a) => Math.sin(a) * radii.x);
+  const y = useTransform(angle, (a) => Math.cos(a) * radii.y);
+  const scale = useTransform(angle, (a) => 0.8 + Math.cos(a) * 0.17);
+  const opacity = useTransform(angle, (a) => 0.76 + Math.cos(a) * 0.24);
+  const rotate = useTransform(angle, (a) => Math.sin(a * 2) * 5);
+  const rotateY = useTransform(angle, (a) => Math.sin(a) * -16);
+  const layer = useTransform(angle, (a) => Math.round(10 + Math.cos(a) * 4));
   return (
     <motion.button
       className={"cluster-photo cluster-photo-" + index}
       style={{
-        x: reduced ? x * spreadX : tx,
-        y: reduced ? y * spreadY : ty,
-        rotate: reduced ? r : rotate,
+        x: reduced ? Math.sin(base) * radii.x : x,
+        y: reduced ? Math.cos(base) * radii.y : y,
+        scale: reduced ? 0.9 : scale,
+        opacity: reduced ? 1 : opacity,
+        rotate: reduced ? 0 : rotate,
+        rotateY: reduced ? 0 : rotateY,
+        zIndex: reduced ? 10 + index : layer,
       }}
       onClick={() => onOpen(photo.id)}
       onPointerEnter={(event) => {
@@ -108,15 +95,46 @@ export function DeskLife() {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<LifePhoto | null>(null);
   const [compact, setCompact] = useState(false);
+  const [radii, setRadii] = useState({ x: 480, y: 210 });
+  const [focused, setFocused] = useState(false);
+  const orbit = useMotionValue(0);
+  const visible = useInView(section);
   useEffect(() => {
     const media = matchMedia("(max-width:799px)");
-    const update = () => setCompact(media.matches);
+    const update = () => {
+      setCompact(media.matches);
+      const stage = section.current?.firstElementChild as HTMLElement | null;
+      const width = stage?.clientWidth || innerWidth,
+        height = stage?.clientHeight || innerHeight;
+      setRadii({
+        x: media.matches ? Math.min(112, width * 0.3) : Math.min(510, width * 0.39),
+        y: media.matches ? 138 : Math.min(220, height * 0.25),
+      });
+    };
     update();
     media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
+    const resize = new ResizeObserver(update);
+    if (section.current?.firstElementChild) resize.observe(section.current.firstElementChild);
+    return () => {
+      media.removeEventListener("change", update);
+      resize.disconnect();
+    };
   }, []);
   const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end end"] });
   const reduced = useMotionPreference();
+  useEffect(() => {
+    if (reduced || !visible || preview || open || focused) return;
+    let frame = 0,
+      previous = 0;
+    const tick = (now: number) => {
+      if (previous && !document.hidden && !section.current?.firstElementChild?.contains(document.activeElement))
+        orbit.set(orbit.get() + Math.min((now - previous) / 1000, 0.05) * 0.16);
+      previous = now;
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [reduced, visible, preview, open, focused, orbit]);
   const photo = lifePhotos[index];
   const gallery = lifePhotos.filter((p) => filter === "All" || p.theme === filter);
   function show(id: string) {
@@ -134,23 +152,31 @@ export function DeskLife() {
         <p className="life-paragraph">{deskCopy.life}</p>
       </div>
       <div className={"life-scroll" + (reduced ? " is-still" : "")} ref={section}>
-        <div className="life-stage">
+        <div
+          className="life-stage"
+          onFocusCapture={() => setFocused(true)}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+          }}
+        >
           <div className="life-title">
             <h2 id="life-title">
               A life beyond
               <br />
               <em>the tabs.</em>
             </h2>
-            <button className="life-album-open" onClick={() => show(featured[0])}>
-              Open photo album
-            </button>
           </div>
-          {featured.map((id, i) => (
+          <button className="life-album-open" onClick={() => show(featured[0])}>
+            Open photo album
+          </button>
+          {featured.slice(0, compact ? 8 : 12).map((id, i) => (
             <ClusterPhoto
               key={id}
               photo={lifePhotos.find((p) => p.id === id)!}
               index={i}
               progress={scrollYProgress}
+              orbit={orbit}
+              radii={radii}
               onOpen={show}
               compact={compact}
               onPreview={setPreview}
