@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ExperienceTimeline } from "./experience-timeline";
 import { SkillsKeyboard } from "./skills-keyboard";
@@ -14,6 +14,28 @@ export function DeskWork() {
     [filter, setFilter] = useState("all");
   const audio = useRef<AudioContext | null>(null);
   const clickNoise = useRef<AudioBuffer | null>(null);
+  const [audioReady, setAudioReady] = useState(false);
+  const unlocked = useRef(false),
+    lastHoverSound = useRef(0);
+  function unlockAudio() {
+    try {
+      const ctx = audio.current || new AudioContext();
+      audio.current = ctx;
+      void ctx.resume().then(() => {
+        unlocked.current = ctx.state === "running";
+        setAudioReady(unlocked.current);
+      });
+    } catch {}
+  }
+  useEffect(() => {
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
   const keyboard = useRef<HTMLElement>(null);
   const [toolFilter, setToolFilter] = useState("");
   const active = deskProjects.find((p) => p.id === (hovered || selected));
@@ -32,12 +54,20 @@ export function DeskWork() {
     );
     playClick();
   }
-  function playClick() {
-    if (!sound) return;
+  function playClick(hover = false) {
+    if (!sound || (hover && !unlocked.current)) return;
+    if (hover) {
+      const now = performance.now();
+      if (now - lastHoverSound.current < 110) return;
+      lastHoverSound.current = now;
+    }
     try {
       const ctx = audio.current || new AudioContext();
       audio.current = ctx;
-      void ctx.resume();
+      void ctx.resume().then(() => {
+        unlocked.current = ctx.state === "running";
+        setAudioReady(unlocked.current);
+      });
       if (!clickNoise.current) {
         const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.035), ctx.sampleRate);
         const samples = buffer.getChannelData(0);
@@ -268,9 +298,18 @@ export function DeskWork() {
             skill={skill}
             selectedSkill={toolFilter}
             sound={sound}
+            audioReady={audioReady}
+            onHoverSound={() => playClick(true)}
             onPress={press}
             onHover={setSkill}
-            onSound={() => setSound(!sound)}
+            onSound={() => {
+              if (sound && !audioReady) {
+                unlockAudio();
+                return;
+              }
+              setSound(!sound);
+              if (!sound) unlockAudio();
+            }}
             onClear={() => {
               playClick();
               setSelected(null);

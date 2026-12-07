@@ -11,6 +11,8 @@ type Props = {
   skill: string;
   selectedSkill?: string;
   sound: boolean;
+  audioReady: boolean;
+  onHoverSound: () => void;
   onPress: (name: string) => void;
   onHover: (name: string) => void;
   onSound: () => void;
@@ -186,7 +188,8 @@ export function SkillsKeyboard(props: Props) {
               onPointerCancel={() => engine.current?.release(key.name)}
               onKeyUp={() => engine.current?.release(key.name)}
               onClick={() => press(key)}
-              onPointerEnter={() => {
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") props.onHoverSound();
                 engine.current?.hover(key.name);
                 if (!key.action) props.onHover(key.name);
               }}
@@ -223,7 +226,9 @@ export function SkillsKeyboard(props: Props) {
           aria-pressed={props.sound}
           aria-label="Enable keyboard sound"
         >
-          Sound {props.sound ? "on" : "off"}
+          {props.sound && !props.audioReady
+            ? "Enable hover sound"
+            : "Sound " + (props.sound ? "on" : "off")}
         </button>
       </div>
       {mode === "fallback" && !textControls && (

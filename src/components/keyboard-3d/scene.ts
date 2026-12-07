@@ -259,6 +259,28 @@ export async function createKeyboardScene(
   floor.receiveShadow = true;
   scene.add(floor);
   resources.push(floorGeometry, floorMaterial);
+  const glowCanvas = document.createElement("canvas");
+  glowCanvas.width = glowCanvas.height = 256;
+  const glowContext = glowCanvas.getContext("2d")!;
+  const gradient = glowContext.createRadialGradient(128, 128, 45, 128, 128, 128);
+  gradient.addColorStop(0, "rgba(49,85,164,0)");
+  gradient.addColorStop(0.65, "rgba(49,110,220,0.28)");
+  gradient.addColorStop(1, "rgba(49,110,220,0)");
+  glowContext.fillStyle = gradient;
+  glowContext.fillRect(0, 0, 256, 256);
+  const glowTexture = new THREE.CanvasTexture(glowCanvas);
+  const glowGeometry = new THREE.PlaneGeometry(12.8, 10.5);
+  const glowMaterial = new THREE.MeshBasicMaterial({
+    map: glowTexture,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+  });
+  const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = -0.235;
+  scene.add(glow);
+  resources.push(glowTexture, glowGeometry, glowMaterial);
   mount.appendChild(canvas);
   let state: KeyboardState = { tools: [], skill: "", reduced: false };
   let hovered = "",
@@ -268,7 +290,12 @@ export async function createKeyboardScene(
     previous = performance.now();
   let targetX = 0,
     targetY = 0;
-  const projected = new THREE.Vector3();
+  let scrollYaw = 0,
+    scrollPitch = 0,
+    scrollRoll = 0,
+    scrollFrame = 0;
+  const projected = new THREE.Vector3(),
+    controlCorner = new THREE.Vector3();
   const controls = new Map(
     [...host.querySelectorAll<HTMLButtonElement>("[data-key-name]")].map((b) => [
       b.dataset.keyName!,
@@ -285,9 +312,20 @@ export async function createKeyboardScene(
       projected.set(0, 0.6, 0).applyMatrix4(cap.group.matrixWorld).project(camera);
       button.style.left = ((projected.x + 1) * width) / 2 + "px";
       button.style.top = ((1 - projected.y) * height) / 2 + "px";
-      button.style.width =
-        (width / (camera.right - camera.left)) * cap.definition.width * 0.86 + "px";
-      button.style.height = Math.max(24, (width / (camera.right - camera.left)) * 0.83) + "px";
+      let minX = Infinity,
+        maxX = -Infinity,
+        minY = Infinity,
+        maxY = -Infinity;
+      for (const x of [-0.42 * cap.definition.width, 0.42 * cap.definition.width])
+        for (const z of [-0.42, 0.42]) {
+          controlCorner.set(x, 0.6, z).applyMatrix4(cap.group.matrixWorld).project(camera);
+          minX = Math.min(minX, controlCorner.x);
+          maxX = Math.max(maxX, controlCorner.x);
+          minY = Math.min(minY, controlCorner.y);
+          maxY = Math.max(maxY, controlCorner.y);
+        }
+      button.style.width = Math.max(18, (maxX - minX) * width * 0.46) + "px";
+      button.style.height = Math.max(24, (maxY - minY) * height * 0.44) + "px";
     }
   }
   function render(now: number) {
@@ -309,14 +347,27 @@ export async function createKeyboardScene(
       if (Math.abs(cap.group.rotation.x - tilt) > 0.0005) moving = true;
       if (Math.abs(next - target) > 0.0004 || Math.abs(cap.velocity) > 0.003 || down) moving = true;
     }
-    const rx = state.reduced ? 0 : targetY,
-      rz = state.reduced ? 0 : targetX;
+    const rx = state.reduced ? 0 : targetY + scrollPitch,
+      ry = state.reduced ? 0 : scrollYaw,
+      rz = state.reduced ? 0 : targetX + scrollRoll;
     board.rotation.x = THREE.MathUtils.damp(board.rotation.x, rx, 12, dt);
+    board.rotation.y = THREE.MathUtils.damp(board.rotation.y, ry, 12, dt);
     board.rotation.z = THREE.MathUtils.damp(board.rotation.z, rz, 12, dt);
-    if (Math.abs(board.rotation.x - rx) + Math.abs(board.rotation.z - rz) > 0.0001) moving = true;
+    if (
+      Math.abs(board.rotation.x - rx) +
+        Math.abs(board.rotation.y - ry) +
+        Math.abs(board.rotation.z - rz) >
+      0.0001
+    )
+      moving = true;
     renderer.render(scene, camera);
     positionControls();
     canvas.dataset.drawCalls = String(renderer.info.render.calls);
+    canvas.dataset.rotation = JSON.stringify({
+      x: board.rotation.x,
+      y: board.rotation.y,
+      z: board.rotation.z,
+    });
     canvas.dataset.raisedKeys = JSON.stringify(
       caps
         .filter((c) => c.raised)
@@ -356,13 +407,32 @@ export async function createKeyboardScene(
         for (const z of [bounds.min.z, bounds.max.z])
           corners.push(new THREE.Vector3(x, y, z).project(camera));
     const extent = Math.max(...corners.flatMap((point) => [Math.abs(point.x), Math.abs(point.y)]));
-    if (extent > 0.9) {
-      camera.zoom = 0.9 / extent;
+    if (extent > 0.8) {
+      camera.zoom = 0.8 / extent;
       camera.updateProjectionMatrix();
     }
     renderer.setSize(width, height);
     invalidate();
   }
+  function scrollPose() {
+    scrollFrame = 0;
+    const layout = host.closest(".project-keyboard-layout")?.getBoundingClientRect();
+    if (!layout) return;
+    const progress = THREE.MathUtils.clamp(
+      (innerHeight * 0.3 - layout.top) / Math.max(1, layout.height - innerHeight),
+      0,
+      1,
+    );
+    scrollYaw = (progress - 0.5) * 0.6;
+    scrollPitch = (progress - 0.5) * 0.18;
+    scrollRoll = Math.sin(progress * Math.PI * 2) * 0.035;
+    invalidate();
+  }
+  const onScroll = () => {
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(scrollPose);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  scrollPose();
   function move(event: PointerEvent) {
     if (state.reduced || event.pointerType !== "mouse") return;
     const rect = mount.getBoundingClientRect();
@@ -430,6 +500,8 @@ export async function createKeyboardScene(
     destroy() {
       destroyed = true;
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(scrollFrame);
+      window.removeEventListener("scroll", onScroll);
       resizeObserver.disconnect();
       intersection.disconnect();
       host.removeEventListener("pointermove", move);
