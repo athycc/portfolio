@@ -4,7 +4,7 @@ export const deskCopy = {
   intro:
     "Hi, I’m Cath. I connect the dots between business, data, and code—turning “what if?” into what works.",
   disciplines: "Business Technology · Data Analytics · AI & Automation · Software Development",
-  bio: "A student community builder, often found bouldering, visiting museums, or exploring through photography.",
+  bio: "Leading student tech communities by day; bouldering, exploring museums, and shooting photos on weekends.",
   quote:
     "What's meant to be yours would always be yours. Manifest and let the stars align and see what happens.",
   life: "Away from the screen, I’m finding the next hold, spending an afternoon at a museum, or taking a photograph of something that catches my eye. There are community events, a little volunteering, and usually a cat somewhere in the picture.",
