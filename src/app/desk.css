@@ -3464,3 +3464,86 @@ html {
     min-height: 44px;
   }
 }
+
+/* Viewport-centered desk details: the image fits, without nested scrolling. */
+.object-dialog[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(470px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: clamp(20px, 3vw, 32px);
+  overflow: hidden;
+  text-align: center;
+}
+.object-dialog.has-image[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  width: min(850px, calc(100vw - 32px));
+  height: min(720px, calc(100dvh - 32px));
+  justify-items: center;
+}
+.object-dialog[open] > .eyebrow,
+.object-dialog[open] > h2,
+.object-dialog[open] > p:not(.eyebrow) {
+  margin: 0;
+}
+.object-dialog[open] > h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.15;
+}
+.object-dialog .object-preview {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+.object-dialog .object-preview img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  object-fit: contain;
+}
+.object-dialog .dialog-close {
+  top: 10px;
+  right: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--soft);
+  font-size: 24px;
+}
+.object-dialog .text-button {
+  justify-self: center;
+}
+@media (max-height: 500px) {
+  .object-dialog[open] {
+    gap: 8px;
+    padding: 16px 24px;
+  }
+  .object-dialog[open] > h2 {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 799px) {
+  .object-dialog.has-image[open] {
+    height: auto;
+    grid-template-rows: repeat(5, auto);
+  }
+  .object-dialog .object-preview {
+    height: auto;
+  }
+  .object-dialog .object-preview img {
+    width: auto;
+    height: auto;
+    max-height: min(440px, calc(100dvh - 280px));
+  }
+}

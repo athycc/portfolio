@@ -1,6 +1,13 @@
 "use client";
 import { useMotionPreference } from "./use-reduced-motion";
-import { useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   motion,
   useMotionValue,
@@ -107,6 +114,14 @@ export function DeskHero() {
   const { scrollYProgress } = useScroll({ target: bounds, offset: ["start start", "end start"] });
   const statementY = useTransform(scrollYProgress, [0, 1], [0, -18]);
   const [inspected, setInspected] = useState<Item | null>(null);
+  useEffect(() => {
+    if (!inspected) return;
+    const previousOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = previousOverflow;
+    };
+  }, [inspected]);
   const items: Item[] = [
     {
       id: "laptop",
@@ -216,20 +231,21 @@ export function DeskHero() {
     {
       id: "community",
       image: "/desk/photos/aws-rtu-org-960.webp",
-      label: "Community photo",
+      label: "School acknowledgment",
       className: "object-community photo-object",
       angle: -6,
-      description: "AWS Student Builder Group Alpha at Rizal Technological University.",
+      description:
+        "Rizal Technological University’s acknowledgment of AWS Student Builder Group Alpha.",
       content: (
         <>
           <img
             src="/desk/photos/aws-rtu-org-480.webp"
-            alt="AWS RTU organization group photograph"
+            alt="School acknowledgment of AWS Student Builder Group Alpha at Rizal Technological University"
             width="220"
             height="140"
             draggable={false}
           />
-          <span>better, together.</span>
+          <span>recognized by RTU.</span>
         </>
       ),
     },
@@ -323,6 +339,7 @@ export function DeskHero() {
         ref={dialog}
         className={"object-dialog" + (inspected?.image ? " has-image" : "")}
         aria-labelledby="object-detail-title"
+        onClose={() => setInspected(null)}
         onClick={(event) => {
           if (event.target === event.currentTarget) dialog.current?.close();
         }}

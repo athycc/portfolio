@@ -491,3 +491,63 @@ test("Life photos revolve while idle and pause for keyboard interaction", async 
   await page.waitForTimeout(150);
   expect(await first.evaluate((e) => getComputedStyle(e).transform)).toBe(paused);
 });
+
+test("desk photo popup is centered, accurately captioned and has no nested scrollbars", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const originalOverflow = await page.evaluate(() => document.documentElement.style.overflow);
+  const sizes =
+    info.project.name === "desktop"
+      ? [
+          { width: 1280, height: 900 },
+          { width: 844, height: 390 },
+          { width: 360, height: 480 },
+        ]
+      : [page.viewportSize()!];
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    const photo = page.locator('[data-object="community"]');
+    await photo.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "School acknowledgment", exact: true });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(
+      "Rizal Technological University’s acknowledgment of AWS Student Builder Group Alpha.",
+    );
+    await expect
+      .poll(() =>
+        dialog
+          .locator("figure img")
+          .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+      )
+      .toBe(true);
+    await expect
+      .poll(() =>
+        dialog.evaluate((element) => {
+          const r = element.getBoundingClientRect();
+          return Math.max(
+            Math.abs(r.left + r.width / 2 - innerWidth / 2),
+            Math.abs(r.top + r.height / 2 - innerHeight / 2),
+          );
+        }),
+      )
+      .toBeLessThan(2);
+    expect(
+      await dialog.evaluate(
+        (element) =>
+          element.scrollHeight <= element.clientHeight + 1 &&
+          element.scrollWidth <= element.clientWidth + 1,
+      ),
+    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("hidden");
+    await page.screenshot({
+      path: info.outputPath("centered-recognition-" + size.width + "x" + size.height + ".png"),
+    });
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+    await expect(photo).toBeFocused();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.style.overflow))
+      .toBe(originalOverflow);
+  }
+});

@@ -56,3 +56,9 @@ The final build and strict TypeScript pass for all 20 routes; changed code passe
 The final rendered keyboard was visually checked after adjusting clearcoat, studio reflections, saturated key colors and larger printed logos/labels. Raised selection persists while hovering another key. Existing performance audit limits above remain; no new 90+ performance claim is made. Public LinkedIn indexing was available, while direct profile access required sign-in. Only verified stack additions were applied; provenance is in ASSETS.md.
 
 After the final material/camera refinement, the two new journeys passed again and the full real-3D interaction journey passed on touch-mobile (20.9 seconds), including depressed mesh travel, enlarged view, keyboard focus, fallback recovery and native taps. These are emulated-browser checks, not certification of every physical device.
+
+## Centered school-acknowledgment photo popup
+
+Corrected the desk and Life captions to identify the photo as RTU’s acknowledgment of AWS Student Builder Group Alpha. Desk details now have explicit viewport centering and centered content, a fitted image area, compact mobile height, and a circular close control. The page is scroll-locked only while this dialog is open; Escape, close and backdrop dismissal restore normal scrolling and focus. No scrollbar was simply hidden over inaccessible content.
+
+Build and TypeScript pass (20 static routes). All six focused Playwright cases passed across desktop, tablet and touch-mobile, including 844×390 landscape and 360×480 short-screen checks. The checks verify a loaded photo, centered bounds, no inner overflow, corrected description, Escape dismissal, restored focus and restored page scrolling; the existing draggable-object/image-dialog journey also passes. Desktop and mobile screenshots were visually inspected and saved outside Git.
