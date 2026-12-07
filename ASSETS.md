@@ -75,3 +75,7 @@ The public indexed Projects section of https://ph.linkedin.com/in/catherine-nota
 ## Monochrome keyboard ink
 
 The dark keyboard uses the existing local, MIT-licensed technology SVG geometry. scripts/prepare-keyboard-ink.mjs creates solid #181A1D stamp variants under public/desk/icons/ink with luminance masks, retaining vector coordinates, logo lettering and negative spaces. The original color SVGs remain intact. White detail areas and the JavaScript lettering become transparent knockouts, retaining the original square mark; Python’s decorative drop shadow is omitted from the ink stamp. No reference-image lettering or distorted/generated logo was copied.
+
+## Footer particle-motion reference
+
+Catherine supplied Recording 2026-12-07 151411.mp4 (8.77 seconds). Sampled frames show dotted typography that displaces around the pointer and reforms. The portfolio implements an original Canvas 2D particle field sampled from its own existing footer heading and serif font; no video text, artwork, code or external library was copied. Reduced motion retains the original readable text. Reference frames remain outside the repository.

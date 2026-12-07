@@ -9,12 +9,15 @@ test("approved intro, original media and resting objects remain clear and respon
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Hi, I’m Cath");
-  await expect(
-    page.getByRole("navigation", { name: "Main navigation" }).getByRole("link"),
-  ).toHaveText(["About", "Work", "Life"]);
-  const navBox = (await page.getByRole("navigation", { name: "Main navigation" }).boundingBox())!;
-  expect(navBox.y).toBeLessThan(30);
-  expect(Math.abs(navBox.x + navBox.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(12);
+  const mobile = page.viewportSize()!.width < 800;
+  if (mobile) await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(nav.getByRole("link")).toHaveText(["About", "Work", "Life"]);
+  if (!mobile) {
+    const box = (await nav.boundingBox())!;
+    expect(box.y).toBeLessThan(30);
+    expect(Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(12);
+  } else await page.getByRole("button", { name: "Close navigation", exact: true }).click();
   await expect(page.locator('[data-object="id-card"] img')).toHaveAttribute(
     "src",
     "/desk/id-portrait.webp",
@@ -196,6 +199,9 @@ test("footer keeps its head still while only the pupils follow the cursor", asyn
   await page.goto("/");
   await page.locator(".footer-avatar").scrollIntoViewIfNeeded();
   await expect(page.locator(".avatar-head")).toBeVisible();
+  await expect
+    .poll(() => page.locator(".footer-avatar").evaluate((e) => getComputedStyle(e).transform))
+    .toBe("none");
   const bodyBefore = await page.locator(".avatar-body").boundingBox();
   const headBefore = await page.locator(".avatar-head").boundingBox();
   if (info.project.name === "desktop") {
