@@ -190,21 +190,28 @@ test("theme follows system, persists a choice, and contact stays private", async
   );
 });
 
-test("footer animates only its head and reduced motion keeps the scene still", async ({
+test("footer keeps its head still while only the pupils follow the cursor", async ({
   page,
 }, info) => {
   await page.goto("/");
   await page.locator(".footer-avatar").scrollIntoViewIfNeeded();
   await expect(page.locator(".avatar-head")).toBeVisible();
   const bodyBefore = await page.locator(".avatar-body").boundingBox();
+  const headBefore = await page.locator(".avatar-head").boundingBox();
   if (info.project.name === "desktop") {
     await page.mouse.move(20, 100, { steps: 5 });
-    await expect(page.locator(".footer-avatar")).not.toHaveClass(/is-idle/);
+
     await expect
-      .poll(() => page.locator(".avatar-head").evaluate((e) => getComputedStyle(e).transform))
+      .poll(() =>
+        page
+          .locator(".avatar-pupil")
+          .first()
+          .evaluate((e) => getComputedStyle(e).transform),
+      )
       .not.toBe("none");
     const bodyAfter = await page.locator(".avatar-body").boundingBox();
     expect(bodyAfter).toEqual(bodyBefore);
+    expect(await page.locator(".avatar-head").boundingBox()).toEqual(headBefore);
   }
   await page.screenshot({ path: info.outputPath("footer.png") });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -314,8 +321,11 @@ test("real 3D keycaps load technology artwork and keep the keyboard inside the p
   await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (info.project.name === "mobile") {
-    await page.getByRole("button", {name:"Python",exact:true}).tap();
-    await expect(page.getByRole("button", {name:"Python",exact:true})).toHaveAttribute("aria-pressed","true");
+    await page.getByRole("button", { name: "Python", exact: true }).tap();
+    await expect(page.getByRole("button", { name: "Python", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   }
   await keyboard.screenshot({ path: info.outputPath("keyboard.png") });
 });
@@ -369,21 +379,28 @@ test("Life photo cloud follows scroll in both directions and opens real photos",
     travel: e.clientHeight - innerHeight,
   }));
   const first = page.locator(".cluster-photo").first();
+  await page.getByRole("button", { name: "Open photo album", exact: true }).focus();
   await page.evaluate(
     (y) => scrollTo({ top: y, behavior: "instant" }),
     range.top + range.travel * 0.2,
   );
-  const before = await first.evaluate((e) => getComputedStyle(e).transform);
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  const position = () => first.evaluate(e=>{const m=new DOMMatrix(getComputedStyle(e).transform);return {x:m.m41,y:m.m42};});
+  const before = await position();
+  const distance = async () => {const now=await position();return Math.hypot(now.x-before.x,now.y-before.y);};
   await page.evaluate(
     (y) => scrollTo({ top: y, behavior: "instant" }),
     range.top + range.travel * 0.7,
   );
-  await expect.poll(() => first.evaluate((e) => getComputedStyle(e).transform)).not.toBe(before);
+  await expect.poll(distance).toBeGreaterThan(40);
   await page.evaluate(
     (y) => scrollTo({ top: y, behavior: "instant" }),
     range.top + range.travel * 0.2,
   );
-  await expect.poll(() => first.evaluate((e) => getComputedStyle(e).transform)).toBe(before);
+  // Native focus/scroll settles on integer pixels; compare the actual position within one small rounding tolerance.
+  await expect.poll(distance).toBeLessThan(4);
   await page.screenshot({ path: info.outputPath("life-cloud.png") });
   await first.focus();
   await expect(page.locator(".life-focus-preview")).toBeVisible();
@@ -422,4 +439,48 @@ test("unsupported WebGL keeps every technology and project connection usable", a
   await page.getByRole("button", { name: "Power BI", exact: true }).click();
   await expect(page.locator(".skill-feedback")).toContainText("Product Backlog Dashboard");
   await expect(page.locator(".skill-feedback")).toContainText("Financial Dashboard");
+});
+
+test("technology keys filter projects and project tools reveal their matching keys", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", {
+      name: "Explore AWS Student Community Day South Summit and highlight its tools",
+      exact: true,
+    })
+    .click();
+  await page.getByRole("button", { name: "Filter projects using TypeScript", exact: true }).click();
+  const ts = page.getByRole("button", { name: "TypeScript", exact: true });
+  await expect(ts).toBeFocused();
+  await expect(ts).toHaveAttribute("aria-pressed", "true");
+  const expected = portfolio.projects
+    .filter((p) => p.tech.includes("TypeScript"))
+    .map((p) => p.id)
+    .sort();
+  const actual = (
+    await page
+      .locator(".desk-project")
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-project-id")))
+  ).sort();
+  expect(actual).toEqual(expected);
+  await expect(page.locator(".keyboard-category-legend")).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear technology filter", exact: true }).click();
+  await expect(page.locator(".desk-project")).toHaveCount(14);
+});
+test("Life photos revolve while idle and pause for keyboard interaction", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".life-stage").scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  const first = page.locator(".cluster-photo").first();
+  const before = await first.evaluate((e) => getComputedStyle(e).transform);
+  await expect.poll(() => first.evaluate((e) => getComputedStyle(e).transform)).not.toBe(before);
+  await page.getByRole("button", { name: "Open photo album", exact: true }).focus();
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  const paused = await first.evaluate((e) => getComputedStyle(e).transform);
+  await page.waitForTimeout(150);
+  expect(await first.evaluate((e) => getComputedStyle(e).transform)).toBe(paused);
 });

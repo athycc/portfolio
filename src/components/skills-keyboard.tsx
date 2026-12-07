@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type KeyboardEvent, type CSSProperties } from "react";
 import { useInView } from "framer-motion";
-import { skillMatches, keyboardGroups } from "@/data/desk-content";
+import { skillMatches } from "@/data/desk-content";
 import { keyboardKeys, type KeyDefinition } from "./keyboard-3d/model";
 import type { KeyboardEngine } from "./keyboard-3d/scene";
 import { useMotionPreference } from "./use-reduced-motion";
@@ -9,6 +9,7 @@ import { useMotionPreference } from "./use-reduced-motion";
 type Props = {
   tools: readonly string[];
   skill: string;
+  selectedSkill?: string;
   sound: boolean;
   onPress: (name: string) => void;
   onHover: (name: string) => void;
@@ -154,11 +155,6 @@ export function SkillsKeyboard(props: Props) {
           {textControls ? "Use 3D view" : "Use text controls"}
         </button>
       </div>
-      <div className="keyboard-category-legend" aria-label="Technology categories">
-        {keyboardGroups.map((group) => (
-          <span key={group.name}>{group.name}</span>
-        ))}
-      </div>
       <div className="keyboard-scene">
         <div className="keyboard-canvas" />
         <div
@@ -177,7 +173,7 @@ export function SkillsKeyboard(props: Props) {
               aria-description={key.category}
               aria-label={key.name}
               title={key.name}
-              aria-pressed={key.action ? undefined : props.skill === key.name}
+              aria-pressed={key.action ? undefined : props.selectedSkill === key.name}
               tabIndex={index === focused ? 0 : -1}
               onPointerDown={(event) => {
                 event.currentTarget.setPointerCapture(event.pointerId);

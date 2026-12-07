@@ -27,7 +27,9 @@ function printedTexture(text: string, background: string, icon?: HTMLImageElemen
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, canvas.width, 256);
-  ctx.fillStyle = "#243D4D";
+  const rgb = new THREE.Color(background);
+  ctx.fillStyle = rgb.r * 0.2126 + rgb.g * 0.7152 + rgb.b * 0.0722 > 0.23 ? "#172B38" : "#fff";
+
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if (icon) {
@@ -47,7 +49,7 @@ function printedTexture(text: string, background: string, icon?: HTMLImageElemen
       104,
     );
   }
-  ctx.font = wide ? "500 38px Courier New" : text === "esc" ? "bold 49px Arial" : "500 25px Arial";
+  ctx.font = wide ? "500 38px Courier New" : text === "esc" ? "bold 49px Arial" : "500 30px Arial";
   const words = text.split(" "),
     lines: string[] = [];
   for (const word of words) {
@@ -281,11 +283,14 @@ export async function createKeyboardScene(
     let moving = false;
     for (const cap of caps) {
       const down = now < cap.until;
-      const target = down ? -0.16 : hovered === cap.definition.name ? 0.035 : 0;
+      const target = down ? -0.16 : hovered === cap.definition.name ? 0.13 : 0;
       const current = cap.group.position.y - 0.64;
       cap.velocity += ((target - current) * 330 - cap.velocity * 24) * dt;
       const next = state.reduced ? target : current + cap.velocity * dt;
       cap.group.position.y = 0.64 + next;
+      const tilt = !state.reduced && hovered === cap.definition.name && !down ? -0.09 : 0;
+      cap.group.rotation.x = THREE.MathUtils.damp(cap.group.rotation.x, tilt, 16, dt);
+      if (Math.abs(cap.group.rotation.x - tilt) > 0.0005) moving = true;
       if (Math.abs(next - target) > 0.0004 || Math.abs(cap.velocity) > 0.003 || down) moving = true;
     }
     const rx = state.reduced ? 0 : targetY,
@@ -359,7 +364,8 @@ export async function createKeyboardScene(
         board.rotation.set(0, 0, 0);
       }
       for (const cap of caps) {
-        const used = skillMatches(cap.definition.name, next.tools);
+        const used =
+          skillMatches(cap.definition.name, next.tools) || next.skill === cap.definition.name;
         for (const material of cap.materials) {
           material.emissive.set(used ? "#49634d" : "#000000");
           material.emissiveIntensity = used ? 0.12 : 0;
@@ -396,6 +402,7 @@ export async function createKeyboardScene(
       resources.forEach((resource) => resource.dispose());
       keyLight.shadow.map?.dispose();
       renderer.dispose();
+      renderer.forceContextLoss(); // Release the context when switching views or unmounting.
       canvas.remove();
     },
   };

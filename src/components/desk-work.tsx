@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { ExperienceTimeline } from "./experience-timeline";
 import { SkillsKeyboard } from "./skills-keyboard";
-import { deskProjects, skillMatches } from "@/data/desk-content";
+import { deskProjects, skillMatches, keyboardGroups } from "@/data/desk-content";
 import { portfolio } from "@/data/portfolio";
 
 export function DeskWork() {
@@ -13,10 +13,22 @@ export function DeskWork() {
     [sound, setSound] = useState(false),
     [filter, setFilter] = useState("all");
   const audio = useRef<AudioContext | null>(null);
+  const keyboard = useRef<HTMLElement>(null);
+  const [toolFilter, setToolFilter] = useState("");
   const active = deskProjects.find((p) => p.id === (hovered || selected));
-  const visible = deskProjects.filter((p) => filter === "all" || p.filters.includes(filter));
+  const visible = deskProjects.filter(
+    (p) =>
+      (filter === "all" || p.filters.includes(filter)) &&
+      (!toolFilter || skillMatches(toolFilter, p.tech)),
+  );
   function press(name: string) {
     setSkill(name);
+    setToolFilter(name);
+    setFilter("all");
+    setHovered(null);
+    setSelected((id) =>
+      id && deskProjects.some((p) => p.id === id && skillMatches(name, p.tech)) ? id : null,
+    );
     if (!sound) return;
     try {
       const ctx = audio.current || new AudioContext();
@@ -34,6 +46,20 @@ export function DeskWork() {
       osc.start();
       osc.stop(ctx.currentTime + 0.07);
     } catch {}
+  }
+  function selectProjectTool(name: string, projectId: string) {
+    press(name);
+    setSelected(projectId);
+    requestAnimationFrame(() => {
+      const key = [
+        ...keyboard.current!.querySelectorAll<HTMLButtonElement>("[data-key-name]"),
+      ].find((button) => button.dataset.keyName === name);
+      keyboard.current?.scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        block: "center",
+      });
+      key?.focus({ preventScroll: true });
+    });
   }
   const matches = skill ? deskProjects.filter((p) => skillMatches(skill, p.tech)) : [];
   return (
@@ -70,14 +96,40 @@ export function DeskWork() {
               ["automation", "Automation"],
               ["exploration", "Other"],
             ].map(([id, label]) => (
-              <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>
+              <button
+                key={id}
+                aria-pressed={filter === id}
+                onClick={() => {
+                  setFilter(id);
+                  setToolFilter("");
+                  setSelected(null);
+                  setHovered(null);
+                }}
+              >
                 {label}
               </button>
             ))}
           </div>
+          {toolFilter && (
+            <button
+              className="technology-filter"
+              onClick={() => {
+                setToolFilter("");
+                setSkill("");
+              }}
+              aria-label="Clear technology filter"
+            >
+              {toolFilter} · Clear filter
+            </button>
+          )}
           <p className="project-total" role="status">
             {visible.length} of {deskProjects.length} projects
           </p>
+          {visible.length === 0 && (
+            <p className="project-empty">
+              No projects listed with {toolFilter}. Select another key or clear the filter.
+            </p>
+          )}
           {visible.map((p) => (
             <article
               className={"desk-project" + (selected === p.id ? " is-selected" : "")}
@@ -126,9 +178,25 @@ export function DeskWork() {
               >
                 <p className="eyebrow">TOOLS I USED</p>
                 <ul className="tool-tags">
-                  {p.tech.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
+                  {p.tech.map((t) => {
+                    const name = keyboardGroups
+                      .flatMap((group) => group.keys.map(([name]) => name))
+                      .find((name) => skillMatches(name, [t]));
+                    return (
+                      <li key={t}>
+                        {name ? (
+                          <button
+                            onClick={() => selectProjectTool(name, p.id)}
+                            aria-label={"Filter projects using " + name}
+                          >
+                            {t}
+                          </button>
+                        ) : (
+                          t
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
                 <p>{p.caseStudy.goal}</p>
                 <div className="project-detail-links">
@@ -158,10 +226,11 @@ export function DeskWork() {
             The original project archive
           </a>
         </div>
-        <aside className="keyboard-panel" aria-label="Interactive skills keyboard">
+        <aside ref={keyboard} className="keyboard-panel" aria-label="Interactive skills keyboard">
           <SkillsKeyboard
             tools={active?.tech || []}
             skill={skill}
+            selectedSkill={toolFilter}
             sound={sound}
             onPress={press}
             onHover={setSkill}
@@ -170,6 +239,8 @@ export function DeskWork() {
               setSelected(null);
               setHovered(null);
               setSkill("");
+              setToolFilter("");
+              setFilter("all");
             }}
           />
           <div className="keyboard-feedback" aria-live="polite">
