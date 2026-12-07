@@ -4,26 +4,12 @@ import { useEffect, useRef, useState } from "react";
 export function DeskHeader() {
   const [theme, setTheme] = useState("system");
   const [clock, setClock] = useState("MANILA, PH");
-  const [dial, setDial] = useState({ hour: 0, minute: 0, second: 0 });
   const [active, setActive] = useState("about");
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const update = () => {
-      const parts = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Asia/Manila",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hourCycle: "h23",
-      }).formatToParts(new Date());
-      const number = (type: string) => Number(parts.find((part) => part.type === type)?.value || 0);
-      setDial({
-        hour: number("hour") * 30 + number("minute") / 2,
-        minute: number("minute") * 6,
-        second: number("second") * 6,
-      });
       setClock(
         new Intl.DateTimeFormat("en-PH", {
           timeZone: "Asia/Manila",
@@ -123,22 +109,6 @@ export function DeskHeader() {
           aria-label={clock + " · Philippine Standard Time, UTC plus eight"}
           suppressHydrationWarning
         >
-          <svg className="clock-face" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
-            <circle cx="16" cy="16" r="14" />
-            <path d="M16 3v2m13 11h-2M16 29v-2M3 16h2" />
-            <path
-              className="clock-hour"
-              d="M16 16V9"
-              transform={"rotate(" + dial.hour + " 16 16)"}
-            />
-            <path d="M16 16V6" transform={"rotate(" + dial.minute + " 16 16)"} />
-            <path
-              className="clock-second"
-              d="M16 19V5"
-              transform={"rotate(" + dial.second + " 16 16)"}
-            />
-            <circle className="clock-center" cx="16" cy="16" r="1.5" />
-          </svg>
           <span>
             <small>MANILA · UTC+08</small>
             <span className="clock-digits">{clock.replace(" · MANILA", "")}</span>

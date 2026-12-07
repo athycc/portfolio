@@ -27,9 +27,14 @@ function HeroWords({
   start?: number;
   reduced: boolean;
 }) {
-  return text.split(" ").map((word, index) => (
+  const words = text.split(" ");
+  return words.map((word, index) => (
     <span key={word + index}>
-      <span className="hero-word-mask">
+      <motion.span
+        className="hero-word-mask"
+        whileHover={reduced ? undefined : { y: -5, scale: 1.035 }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      >
         <motion.span
           className="hero-word"
           initial={reduced ? false : { y: "105%", opacity: 0 }}
@@ -42,8 +47,8 @@ function HeroWords({
         >
           {word}
         </motion.span>
-      </span>
-      {index < text.split(" ").length - 1 ? " " : ""}
+      </motion.span>
+      {index < words.length - 1 ? " " : ""}
     </span>
   ));
 }
@@ -317,7 +322,6 @@ export function DeskHero() {
               <br />
               Rizal Technological University
             </span>
-            <i>Cath</i>
           </div>
         </>
       ),
@@ -335,6 +339,11 @@ export function DeskHero() {
             <HeroWords text="Hi, I’m" reduced={reduced} />{" "}
             <motion.span
               className="marked-name"
+              whileHover={
+                reduced
+                  ? undefined
+                  : { y: -5, scale: 1.035, transition: { duration: 0.22, delay: 0 } }
+              }
               initial={reduced ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: reduced ? 0 : 0.09, ease: [0.22, 1, 0.36, 1] }}
@@ -373,10 +382,8 @@ export function DeskHero() {
             nextLayer={() => ++layer.current}
           />
         ))}
-        <p id="drag-instructions" className="desk-hint">
-          Select an object to take a closer look.
-          <br />
-          <span>Drag things around, or use the arrow keys.</span>
+        <p id="drag-instructions" className="sr-only">
+          Use arrow keys to move desk objects. Press Enter to open details.
         </p>
       </div>
       <dialog
