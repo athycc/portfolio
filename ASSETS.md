@@ -65,3 +65,9 @@ The mechanical keyboard is original procedural Three.js geometry, not a generate
 ## Eye-tracking footer edit
 
 Catherine requested removing the sunglasses and moving only the eyes. Built-in image editing used the existing footer-head.webp as the edit target, preserving the black bob, face, expression and transparent silhouette while removing the sunglasses and leaving blank softly shaded sclera. Animated shaded pupil layers are authored in SVG; the head and body remain still. The selected generated layer is public/desk/cutouts/footer-head-eyes.webp; the original cutout remains as a source asset. No additional character pose was invented.
+
+## Writing and project-stack sources
+
+Catherine supplied her AWS Builder Center article. Its public page identifies Catherine Notado as author and September 27, 2026 as publication date: https://builder.aws.com/content/3JdBMZVAgxteOstpyWiEaevAtxo/building-the-community-we-wanted-to-see-the-story-of-aws-student-community-day-mega-manila-2026. Only the title, date and link are shown. Existing résumé event metrics are retained; conflicting article attendance figures were not imported.
+
+The public indexed Projects section of https://ph.linkedin.com/in/catherine-notado-679a29246 supplied stack additions for CapyCademy, GABAY, Credivest, Poro and Arduino Ourman on December 7, 2026. Direct profile access led to a sign-in wall; no authenticated/private content was accessed. Each changed record stores the canonical profile as stackSource. Existing roles, tools and achievements remain intact. No new project, metric or physical keyboard technology was inferred.

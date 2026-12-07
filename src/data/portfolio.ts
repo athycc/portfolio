@@ -1,4 +1,4 @@
-export type Project = { id:string; title:string; category:string; label:string; role:string; year:string; summary:string; tech:string[]; url?:string; details:string[]; note:string; image?:string; imageAlt?:string; safeImage?:string; mediaTodo?:string; brandImage?:boolean; imageWidth?:number; imageHeight?:number; video?:string; art?:string; status:string; archive?:string; resource?:string; resourceLabel?:string; media?:string; filters:string[]; priority:number; featured:boolean; featuredLabel?:string; featuredSummary?:string; caseStudy:{goal:string;role:string;risks:string;approach?:string[];result?:string}; };
+export type Project = { id:string; title:string; category:string; label:string; role:string; year:string; summary:string; tech:string[]; url?:string; details:string[]; note:string; image?:string; imageAlt?:string; safeImage?:string; mediaTodo?:string; brandImage?:boolean; imageWidth?:number; imageHeight?:number; video?:string; art?:string; status:string; archive?:string; resource?:string; resourceLabel?:string; media?:string; filters:string[]; priority:number; featured:boolean; stackSource?:string; featuredLabel?:string; featuredSummary?:string; caseStudy:{goal:string;role:string;risks:string;approach?:string[];result?:string}; };
 export type Experience = {role:string;org:string;period:string;summary:string;bullets:string[]};
 export type Portfolio = {projects:Project[];experience:Experience[];volunteering:string[][];skills:string[][];certifications:string[][];awards:string[][];resume:{pdfPath:string|null;backupUrl:string}};
 
@@ -98,7 +98,9 @@ export const portfolio: Portfolio ={
       "featuredLabel": "Event leadership & website QA",
       "featuredSummary": "Led SCD Mega Manila for 390 attendees, coordinating 52 volunteers and 5 sponsors.",
       "role": "Event Head & website QA tester",
-      "safeImage": "/projects/scd-mega-highlights.webp"
+      "safeImage": "/projects/scd-mega-highlights.webp",
+      "resource": "https://builder.aws.com/content/3JdBMZVAgxteOstpyWiEaevAtxo/building-the-community-we-wanted-to-see-the-story-of-aws-student-community-day-mega-manila-2026",
+      "resourceLabel": "Read my AWS Builder article"
     },
     {
       "id": "sync",
@@ -228,7 +230,16 @@ export const portfolio: Portfolio ={
         "React",
         "FastAPI",
         "Supabase",
-        "AI services"
+        "AI services",
+        "shadcn/ui",
+        "Tailwind CSS",
+        "Zustand",
+        "TanStack Query",
+        "Axios",
+        "Python",
+        "OpenAI API",
+        "DeepSeek",
+        "Gemini"
       ],
       "details": [
         "Led the team developing an application addressing skills gaps.",
@@ -254,7 +265,8 @@ export const portfolio: Portfolio ={
         "risks": "[FILL IN: risks encountered and how you addressed them]"
       },
       "role": "Team lead & application developer",
-      "safeImage": "/projects/archive/capy.webp"
+      "safeImage": "/projects/archive/capy.webp",
+      "stackSource": "https://www.linkedin.com/in/catherine-notado-679a29246/"
     },
     {
       "id": "robotics",
@@ -269,7 +281,8 @@ export const portfolio: Portfolio ={
         "Arduino Uno",
         "IR sensors",
         "L298N",
-        "Motor control"
+        "Motor control",
+        "Arduino IDE"
       ],
       "details": [
         "Built and programmed an autonomous sumobot using Arduino Uno, DC motors, an L298N driver, IR sensors, and a lightweight chassis.",
@@ -293,7 +306,8 @@ export const portfolio: Portfolio ={
         "risks": "[FILL IN: risks encountered and how you addressed them]"
       },
       "role": "Robotics developer",
-      "safeImage": "/projects/archive/robotics.webp"
+      "safeImage": "/projects/archive/robotics.webp",
+      "stackSource": "https://www.linkedin.com/in/catherine-notado-679a29246/"
     },
     {
       "id": "looker",
@@ -349,7 +363,9 @@ export const portfolio: Portfolio ={
         "TypeScript",
         "JavaScript",
         "Tailwind CSS",
-        "Figma"
+        "Figma",
+        "HTML",
+        "CSS"
       ],
       "details": [
         "Served as lead programmer for the customer engagement and loyalty platform.",
@@ -373,7 +389,8 @@ export const portfolio: Portfolio ={
         "risks": "[FILL IN: risks encountered and how you addressed them]"
       },
       "role": "Lead programmer",
-      "safeImage": "/projects/archive/credivest.webp"
+      "safeImage": "/projects/archive/credivest.webp",
+      "stackSource": "https://www.linkedin.com/in/catherine-notado-679a29246/"
     },
     {
       "id": "poro",
@@ -389,7 +406,12 @@ export const portfolio: Portfolio ={
       "brandImage": true,
       "tech": [
         "Calendar UI",
-        "Task organization"
+        "Task organization",
+        "React",
+        "Tailwind CSS",
+        "JavaScript",
+        "Firebase",
+        "FullCalendar API"
       ],
       "details": [
         "Developed a time management web application; the original screenshot shows the calendar and task overview."
@@ -408,7 +430,8 @@ export const portfolio: Portfolio ={
         "risks": "[FILL IN: risks encountered and how you addressed them]"
       },
       "role": "Web developer",
-      "safeImage": "/projects/archive/poro.webp"
+      "safeImage": "/projects/archive/poro.webp",
+      "stackSource": "https://www.linkedin.com/in/catherine-notado-679a29246/"
     },
     {
       "id": "gabay",
@@ -424,7 +447,10 @@ export const portfolio: Portfolio ={
       "brandImage": true,
       "tech": [
         "Mobile UI",
-        "Dashboard design"
+        "Dashboard design",
+        "React",
+        "Python",
+        "MongoDB"
       ],
       "details": [
         "Created a mobile interface concept; original project materials show conversation, dashboard, and chart views."
@@ -443,7 +469,8 @@ export const portfolio: Portfolio ={
         "risks": "[FILL IN: risks encountered and how you addressed them]"
       },
       "role": "UI prototype designer",
-      "safeImage": "/projects/archive/gabay.webp"
+      "safeImage": "/projects/archive/gabay.webp",
+      "stackSource": "https://www.linkedin.com/in/catherine-notado-679a29246/"
     },
     {
       "id": "skillgap",

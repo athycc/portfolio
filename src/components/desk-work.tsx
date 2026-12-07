@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { ExperienceTimeline } from "./experience-timeline";
 import { SkillsKeyboard } from "./skills-keyboard";
-import { deskProjects, skillMatches, keyboardGroups } from "@/data/desk-content";
+import { deskProjects, skillMatches, keyboardGroups, deskWriting } from "@/data/desk-content";
 import { portfolio } from "@/data/portfolio";
 
 export function DeskWork() {
@@ -47,13 +47,25 @@ export function DeskWork() {
       osc.stop(ctx.currentTime + 0.07);
     } catch {}
   }
-  function selectProjectTool(name: string, projectId: string) {
-    press(name);
+  function selectProjectTool(name: string | undefined, projectId: string) {
+    const project = deskProjects.find((p) => p.id === projectId)!;
+    const keyName =
+      name ||
+      keyboardGroups
+        .flatMap((group) => group.keys.map(([key]) => key))
+        .find((key) => skillMatches(key, project.tech));
+    if (name) press(name);
+    else {
+      setToolFilter("");
+      setFilter("all");
+      setSkill(keyName || "");
+      setHovered(null);
+    }
     setSelected(projectId);
     requestAnimationFrame(() => {
       const key = [
         ...keyboard.current!.querySelectorAll<HTMLButtonElement>("[data-key-name]"),
-      ].find((button) => button.dataset.keyName === name);
+      ].find((button) => button.dataset.keyName === keyName);
       keyboard.current?.scrollIntoView({
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
         block: "center",
@@ -184,16 +196,14 @@ export function DeskWork() {
                       .find((name) => skillMatches(name, [t]));
                     return (
                       <li key={t}>
-                        {name ? (
-                          <button
-                            onClick={() => selectProjectTool(name, p.id)}
-                            aria-label={"Filter projects using " + name}
-                          >
-                            {t}
-                          </button>
-                        ) : (
-                          t
-                        )}
+                        <button
+                          onClick={() => selectProjectTool(name, p.id)}
+                          aria-label={
+                            name ? "Filter projects using " + name : "Show project tools for " + t
+                          }
+                        >
+                          {t}
+                        </button>
                       </li>
                     );
                   })}
@@ -268,6 +278,17 @@ export function DeskWork() {
           </div>
         </aside>
       </div>
+      <section className="desk-writing" aria-labelledby="writing-title">
+        <h3 id="writing-title">Writing</h3>
+        {deskWriting.map((article) => (
+          <a key={article.url} href={article.url} target="_blank" rel="noreferrer">
+            <strong>{article.title}</strong>
+            <span>
+              {article.platform} · {article.date}
+            </span>
+          </a>
+        ))}
+      </section>
       <div className="background-notes">
         <details>
           <summary>Community, leadership & volunteering</summary>

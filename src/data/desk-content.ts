@@ -93,3 +93,13 @@ const aliases: Record<string, string> = {
 export function skillMatches(skill: string, tools: readonly string[]) {
   return tools.some((tool) => (aliases[tool] || tool).toLowerCase() === skill.toLowerCase());
 }
+
+export const deskWriting = [
+  {
+    title:
+      "Building the Community We Wanted to See: The Story of AWS Student Community Day Mega Manila 2026",
+    platform: "AWS Builder Center",
+    date: "September 27, 2026",
+    url: "https://builder.aws.com/content/3JdBMZVAgxteOstpyWiEaevAtxo/building-the-community-we-wanted-to-see-the-story-of-aws-student-community-day-mega-manila-2026",
+  },
+] as const;
