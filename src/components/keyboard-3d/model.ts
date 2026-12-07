@@ -14,22 +14,22 @@ export type KeyDefinition = {
 };
 
 const keyColors = [
-  "#F2BE36",
-  "#56B8DF",
-  "#EE9851",
-  "#76BE8E",
-  "#9B7ED6",
-  "#E77F9D",
-  "#49AFB2",
-  "#E8C857",
+  "#F0AD0A",
+  "#159FCF",
+  "#EE7E21",
+  "#31AB65",
+  "#8556D2",
+  "#DE5184",
+  "#119C9E",
+  "#DDB51B",
 ];
 const keyColorOverrides: Record<string, string> = {
   React: "#163F64",
   "React Native": "#2B4F77",
   "Tailwind CSS": "#244A68",
-  TypeScript: "#EFC449",
+  TypeScript: "#EAAF11",
   "Next.js": "#EFE2C8",
-  "Power BI": "#E6AD29",
+  "Power BI": "#D99B0B",
   Playwright: "#E8C350",
 };
 
@@ -53,7 +53,7 @@ export const keyboardKeys: KeyDefinition[] = [
     name: "Reset selected project",
     label: "esc",
     category: "Controls",
-    color: "#D86557",
+    color: "#D94A37",
     x: -3.95,
     z: -2.7,
     width: 1,
@@ -64,10 +64,19 @@ export const keyboardKeys: KeyDefinition[] = [
     name: "Clear project highlighting",
     label: "CONNECT THE DOTS",
     category: "Controls",
-    color: "#44A8AB",
+    color: "#0B9498",
     x: 1.65,
     z: 2.7,
     width: 5.4,
     action: "clear",
   },
 ];
+
+export function keyInk(hex: string) {
+  const channels = [1, 3, 5]
+    .map((start) => parseInt(hex.slice(start, start + 2), 16) / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722 > 0.22
+    ? "#102838"
+    : "#fff";
+}

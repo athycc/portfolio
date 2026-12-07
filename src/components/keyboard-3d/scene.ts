@@ -1,7 +1,8 @@
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { keyboardGroups, skillMatches } from "@/data/desk-content";
-import { keyboardKeys, type KeyDefinition } from "./model";
+import { keyboardKeys, keyInk, type KeyDefinition } from "./model";
 import { keycapGeometry } from "./geometry";
 
 export type KeyboardState = { tools: readonly string[]; skill: string; reduced: boolean };
@@ -18,6 +19,7 @@ type Cap = {
   materials: THREE.MeshStandardMaterial[];
   velocity: number;
   until: number;
+  raised: boolean;
 };
 
 function printedTexture(text: string, background: string, icon?: HTMLImageElement, wide = false) {
@@ -27,18 +29,17 @@ function printedTexture(text: string, background: string, icon?: HTMLImageElemen
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, canvas.width, 256);
-  const rgb = new THREE.Color(background);
-  ctx.fillStyle = rgb.r * 0.2126 + rgb.g * 0.7152 + rgb.b * 0.0722 > 0.23 ? "#172B38" : "#fff";
+  ctx.fillStyle = keyInk(background);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if (icon) {
     const ratio = icon.naturalWidth / icon.naturalHeight;
-    const w = ratio >= 1 ? 94 : 94 * ratio,
-      h = ratio >= 1 ? 94 / ratio : 94;
-    ctx.drawImage(icon, (256 - w) / 2, 52 + (94 - h) / 2, w, h);
+    const w = ratio >= 1 ? 144 : 144 * ratio,
+      h = ratio >= 1 ? 144 / ratio : 144;
+    ctx.drawImage(icon, (256 - w) / 2, 18 + (144 - h) / 2, w, h);
   } else if (!wide && text !== "esc") {
-    ctx.font = "bold 62px Arial";
+    ctx.font = "bold 80px Arial";
     ctx.fillText(
       text
         .split(" ")
@@ -46,10 +47,10 @@ function printedTexture(text: string, background: string, icon?: HTMLImageElemen
         .slice(0, 3)
         .join(""),
       128,
-      104,
+      99,
     );
   }
-  ctx.font = wide ? "500 38px Courier New" : text === "esc" ? "bold 49px Arial" : "500 30px Arial";
+  ctx.font = wide ? "500 38px Courier New" : text === "esc" ? "bold 49px Arial" : "700 40px Arial";
   const words = text.split(" "),
     lines: string[] = [];
   for (const word of words) {
@@ -59,7 +60,10 @@ function printedTexture(text: string, background: string, icon?: HTMLImageElemen
     else lines.push(word);
   }
   if (wide || text === "esc") ctx.fillText(text, canvas.width / 2, 128);
-  else lines.forEach((line, i) => ctx.fillText(line, 128, 181 + i * 27, 210));
+  else {
+    ctx.font = lines.length > 1 ? "700 32px Arial" : "700 40px Arial";
+    lines.forEach((line, i) => ctx.fillText(line, 128, lines.length > 1 ? 194 + i * 35 : 207, 214));
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -92,8 +96,8 @@ function pbtGrain() {
 }
 
 function keyboardLighting(scene: THREE.Scene, compact: boolean) {
-  scene.add(new THREE.HemisphereLight("#fff9ed", "#b4c4d1", 1.8));
-  const key = new THREE.DirectionalLight("#fff7e9", 1.7);
+  scene.add(new THREE.HemisphereLight("#fff9ed", "#b4c4d1", 1.1));
+  const key = new THREE.DirectionalLight("#fff7e9", 2);
   key.position.set(-5, 12, 7);
   key.castShadow = true;
   key.shadow.mapSize.setScalar(compact ? 1024 : 2048);
@@ -105,7 +109,7 @@ function keyboardLighting(scene: THREE.Scene, compact: boolean) {
   key.shadow.bias = -0.00015;
   key.shadow.radius = 4;
   scene.add(key);
-  const fill = new THREE.DirectionalLight("#dceaff", 0.8);
+  const fill = new THREE.DirectionalLight("#dceaff", 0.6);
   fill.position.set(7, 6, -6);
   scene.add(fill);
   return key;
@@ -125,7 +129,7 @@ export async function createKeyboardScene(
   renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1.25 : 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
+  renderer.toneMappingExposure = 0.86;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
@@ -137,6 +141,12 @@ export async function createKeyboardScene(
   camera.position.set(2.4, 16, 12.8);
   camera.lookAt(0, 0, 0);
   const keyLight = keyboardLighting(scene, compact);
+  const environmentRoom = new RoomEnvironment();
+  const environmentGenerator = new THREE.PMREMGenerator(renderer);
+  const environmentMap = environmentGenerator.fromScene(environmentRoom, 0.04);
+  scene.environment = environmentMap.texture;
+  environmentRoom.dispose();
+  environmentGenerator.dispose();
   const grain = pbtGrain();
   const resources: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[] = [grain];
   function box(
@@ -203,17 +213,23 @@ export async function createKeyboardScene(
       images.get(definition.icon || ""),
       definition.width > 1,
     );
-    const side = new THREE.MeshStandardMaterial({
+    const side = new THREE.MeshPhysicalMaterial({
       color: definition.color,
-      roughness: 0.61,
+      roughness: 0.32,
+      clearcoat: 0.38,
+      clearcoatRoughness: 0.25,
+      envMapIntensity: 0.3,
       bumpMap: grain,
-      bumpScale: 0.007,
+      bumpScale: 0.004,
     });
-    const top = new THREE.MeshStandardMaterial({
+    const top = new THREE.MeshPhysicalMaterial({
       map: texture,
-      roughness: 0.65,
+      roughness: 0.36,
+      clearcoat: 0.16,
+      clearcoatRoughness: 0.28,
+      envMapIntensity: 0.08,
       bumpMap: grain,
-      bumpScale: 0.003,
+      bumpScale: 0.001,
     });
     const mesh = new THREE.Mesh(definition.width > 1 ? spaceGeometry : squareGeometry, [side, top]);
     mesh.castShadow = mesh.receiveShadow = true;
@@ -222,7 +238,7 @@ export async function createKeyboardScene(
     group.add(mesh);
     board.add(group);
     resources.push(texture, side, top);
-    return { definition, group, materials: [side, top], velocity: 0, until: 0 };
+    return { definition, group, materials: [side, top], velocity: 0, until: 0, raised: false };
   });
   // Labels are printed onto the enclosure's top surface, not floating in screen space.
   const labelGeometry = new THREE.PlaneGeometry(1.8, 0.22);
@@ -283,7 +299,8 @@ export async function createKeyboardScene(
     let moving = false;
     for (const cap of caps) {
       const down = now < cap.until;
-      const target = down ? -0.16 : hovered === cap.definition.name ? 0.13 : 0;
+      const lift = cap.raised ? 0.32 : 0;
+      const target = down ? -0.16 : lift + (hovered === cap.definition.name ? 0.13 : 0);
       const current = cap.group.position.y - 0.64;
       cap.velocity += ((target - current) * 330 - cap.velocity * 24) * dt;
       const next = state.reduced ? target : current + cap.velocity * dt;
@@ -301,6 +318,15 @@ export async function createKeyboardScene(
     renderer.render(scene, camera);
     positionControls();
     canvas.dataset.drawCalls = String(renderer.info.render.calls);
+    canvas.dataset.raisedKeys = JSON.stringify(
+      caps
+        .filter((c) => c.raised)
+        .map((c) => ({
+          name: c.definition.name,
+          lift: Number((c.group.position.y - 0.64).toFixed(3)),
+        })),
+    );
+
     const pressed = caps.find((c) => c.until > now);
     canvas.dataset.pressed = pressed?.definition.name || "";
     canvas.dataset.travel = pressed ? (pressed.group.position.y - 0.64).toFixed(4) : "0";
@@ -314,13 +340,27 @@ export async function createKeyboardScene(
       height = mount.clientHeight;
     if (!width || !height) return;
     const aspect = width / height,
-      viewWidth = Math.max(12.4, 9.5 * aspect),
+      viewWidth = Math.max(11, 7.4 * aspect),
       viewHeight = viewWidth / aspect;
     camera.left = -viewWidth / 2;
     camera.right = viewWidth / 2;
     camera.top = viewHeight / 2;
     camera.bottom = -viewHeight / 2;
+    camera.zoom = 1;
     camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+    board.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(board);
+    const corners = [];
+    for (const x of [bounds.min.x, bounds.max.x])
+      for (const y of [bounds.min.y, bounds.max.y])
+        for (const z of [bounds.min.z, bounds.max.z])
+          corners.push(new THREE.Vector3(x, y, z).project(camera));
+    const extent = Math.max(...corners.flatMap((point) => [Math.abs(point.x), Math.abs(point.y)]));
+    if (extent > 0.9) {
+      camera.zoom = 0.9 / extent;
+      camera.updateProjectionMatrix();
+    }
     renderer.setSize(width, height);
     invalidate();
   }
@@ -366,9 +406,10 @@ export async function createKeyboardScene(
       for (const cap of caps) {
         const used =
           skillMatches(cap.definition.name, next.tools) || next.skill === cap.definition.name;
+        cap.raised = used;
         for (const material of cap.materials) {
-          material.emissive.set(used ? "#49634d" : "#000000");
-          material.emissiveIntensity = used ? 0.12 : 0;
+          material.emissive.set(used ? "#d9efff" : "#000000");
+          material.emissiveIntensity = used ? 0.08 : 0;
         }
       }
       invalidate();
@@ -401,6 +442,7 @@ export async function createKeyboardScene(
       canvas.removeEventListener("webglcontextlost", contextLost);
       resources.forEach((resource) => resource.dispose());
       keyLight.shadow.map?.dispose();
+      environmentMap.dispose();
       renderer.dispose();
       renderer.forceContextLoss(); // Release the context when switching views or unmounting.
       canvas.remove();

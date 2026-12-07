@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type CSSProperties } from "react";
 import { useInView } from "framer-motion";
 import { skillMatches } from "@/data/desk-content";
-import { keyboardKeys, type KeyDefinition } from "./keyboard-3d/model";
+import { keyboardKeys, keyInk, type KeyDefinition } from "./keyboard-3d/model";
 import type { KeyboardEngine } from "./keyboard-3d/scene";
 import { useMotionPreference } from "./use-reduced-motion";
 
@@ -50,7 +50,7 @@ export function SkillsKeyboard(props: Props) {
         engine.current = instance;
         instance.update({
           tools: current.current.tools,
-          skill: current.current.skill,
+          skill: current.current.selectedSkill || "",
           reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
         });
         setMode("webgl");
@@ -65,8 +65,8 @@ export function SkillsKeyboard(props: Props) {
     };
   }, [near, textControls]);
   useEffect(() => {
-    engine.current?.update({ tools: props.tools, skill: props.skill, reduced });
-  }, [props.tools, props.skill, reduced, mode]);
+    engine.current?.update({ tools: props.tools, skill: props.selectedSkill || "", reduced });
+  }, [props.tools, props.selectedSkill, reduced, mode]);
   useEffect(() => {
     if (!expanded) return;
     const previous = document.body.style.overflow;
@@ -167,7 +167,10 @@ export function SkillsKeyboard(props: Props) {
             <button
               key={key.name}
               className={
-                "skill-key key-hit" + (skillMatches(key.name, props.tools) ? " is-lit" : "")
+                "skill-key key-hit" +
+                (skillMatches(key.name, props.tools) || props.selectedSkill === key.name
+                  ? " is-lit"
+                  : "")
               }
               data-key-name={key.name}
               aria-description={key.category}
@@ -195,7 +198,7 @@ export function SkillsKeyboard(props: Props) {
               }}
               onBlur={() => engine.current?.hover("")}
               onKeyDown={(event) => navigate(event, index)}
-              style={{ "--cap-color": key.color } as CSSProperties}
+              style={{ "--cap-color": key.color, "--cap-ink": keyInk(key.color) } as CSSProperties}
             >
               <span className="key-face-content">
                 {key.icon && (
