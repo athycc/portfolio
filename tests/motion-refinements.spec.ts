@@ -130,7 +130,7 @@ test("real keyboard rotates with scroll and keeps its projected controls usable"
   await expect.poll(rotation).toBe(0);
 });
 
-test("3D keycaps remain unobscured in both themes and RGB stays on the hovered cap", async ({
+test("3D keycaps remain unobscured in both themes and RGB stays beneath the hovered cap", async ({
   page,
 }, info) => {
   test.setTimeout(60000);
@@ -168,6 +168,13 @@ test("3D keycaps remain unobscured in both themes and RGB stays on the hovered c
     if (info.project.name === "desktop") {
       await key.hover();
       await expect(canvas).toHaveAttribute("data-glowing-key", "TypeScript");
+      const spill = JSON.parse((await canvas.getAttribute("data-glow-placement")) || "[]");
+      expect(spill).toHaveLength(1);
+      expect(spill[0].y).toBeLessThan(spill[0].capBottom);
+      expect(spill[0].faceEmission).toBe(0);
+      await page
+        .locator(".keyboard-panel")
+        .screenshot({ path: info.outputPath(theme + "-hover-underglow.png") });
       await page.mouse.move(0, 0);
       await key.blur();
       await expect(canvas).toHaveAttribute("data-glowing-key", "");

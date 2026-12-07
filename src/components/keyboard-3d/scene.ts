@@ -17,6 +17,7 @@ type Cap = {
   definition: KeyDefinition;
   group: THREE.Group;
   materials: THREE.MeshPhysicalMaterial[];
+  underglow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   velocity: number;
   until: number;
   raised: boolean;
@@ -77,6 +78,23 @@ function loadLogo(icon: string) {
     image.onerror = () => resolve(undefined);
     image.src = "/desk/icons/ink/" + icon + ".svg";
   });
+}
+
+function underglowTexture(width = 1) {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round((256 * (width + 0.24)) / 1.24);
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d")!;
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 4;
+  ctx.shadowColor = "white";
+  ctx.shadowBlur = 20;
+  ctx.beginPath();
+  ctx.roundRect(20, 20, canvas.width - 40, 216, 28);
+  ctx.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 function pbtGrain() {
@@ -202,6 +220,11 @@ export async function createKeyboardScene(
   const squareGeometry = keycapGeometry(),
     spaceGeometry = keycapGeometry(5.4);
   resources.push(squareGeometry, spaceGeometry);
+  const squareGlow = underglowTexture(),
+    spaceGlow = underglowTexture(5.4);
+  const squareGlowGeometry = new THREE.PlaneGeometry(1.24, 1.24),
+    spaceGlowGeometry = new THREE.PlaneGeometry(5.64, 1.24);
+  resources.push(squareGlow, spaceGlow, squareGlowGeometry, spaceGlowGeometry);
   const caps: Cap[] = keyboardKeys.map((definition) => {
     const texture = printedTexture(
       definition.name === "Reset selected project"
@@ -237,8 +260,33 @@ export async function createKeyboardScene(
     group.position.set(definition.x, 0.64, definition.z);
     group.add(mesh);
     board.add(group);
-    resources.push(texture, side, top);
-    return { definition, group, materials: [side, top], velocity: 0, until: 0, raised: false };
+    // The LED spill sits on the switch plate, below the cap, and never lights its printed face.
+    const glowMaterial = new THREE.MeshBasicMaterial({
+      map: definition.width > 1 ? spaceGlow : squareGlow,
+      transparent: true,
+      opacity: 0.75,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const underglow = new THREE.Mesh(
+      definition.width > 1 ? spaceGlowGeometry : squareGlowGeometry,
+      glowMaterial,
+    );
+    underglow.rotation.x = -Math.PI / 2;
+    underglow.position.set(definition.x, 0.535, definition.z);
+    underglow.visible = false;
+    board.add(underglow);
+    resources.push(texture, side, top, glowMaterial);
+    return {
+      definition,
+      group,
+      materials: [side, top],
+      underglow,
+      velocity: 0,
+      until: 0,
+      raised: false,
+    };
   });
   // Labels are printed onto the enclosure's top surface, not floating in screen space.
   const labelGeometry = new THREE.PlaneGeometry(1.8, 0.22);
@@ -315,11 +363,8 @@ export async function createKeyboardScene(
     let moving = false;
     for (const cap of caps) {
       const active = hovered === cap.definition.name;
-      // RGB belongs to the physical hovered cap; idle keys and the desk remain unlit.
-      for (const material of cap.materials) {
-        material.emissive.setHSL(state.reduced ? 0.56 : (now / 4200) % 1, 0.85, 0.5);
-        material.emissiveIntensity = active ? 0.38 : 0;
-      }
+      cap.underglow.visible = active;
+      cap.underglow.material.color.setHSL(state.reduced ? 0.56 : (now / 4200) % 1, 0.9, 0.55);
       if (active && !state.reduced) moving = true;
       const down = now < cap.until;
       const lift = cap.raised ? 0.32 : 0;
@@ -349,9 +394,19 @@ export async function createKeyboardScene(
     renderer.render(scene, camera);
     positionControls();
     canvas.dataset.glowingKey = caps
-      .filter((cap) => cap.materials.some((m) => m.emissiveIntensity > 0))
+      .filter((cap) => cap.underglow.visible)
       .map((cap) => cap.definition.name)
       .join(",");
+    canvas.dataset.glowPlacement = JSON.stringify(
+      caps
+        .filter((cap) => cap.underglow.visible)
+        .map((cap) => ({
+          name: cap.definition.name,
+          y: cap.underglow.position.y,
+          capBottom: cap.group.position.y + 0.01,
+          faceEmission: cap.materials[1].emissive.getHex(),
+        })),
+    );
     canvas.dataset.drawCalls = String(renderer.info.render.calls);
     canvas.dataset.rotation = JSON.stringify({
       x: board.rotation.x,

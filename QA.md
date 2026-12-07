@@ -87,3 +87,8 @@ Build, strict TypeScript and changed-code Prettier pass. Geometry checks pass 2/
 Removed the legacy skill-key class from native 3D hit targets: its higher-specificity dark-theme CSS had painted opaque black button faces over the actual colored cap meshes. Native targets are now transparent in light/dark, hover, focus and selected states; fallback controls retain their own styling. Removed the Life title radial veil and procedural keyboard floor halo. RGB emissive feedback is applied only to the hovered/focused physical cap, and clears on leave/blur. Existing lift, keypress, sound and scroll rotation remain.
 
 Build and strict TypeScript pass for 20 routes; geometry checks pass 2/2. Four focused desktop/touch-mobile checks pass for unobscured controls in both themes, hover emissive isolation, centered Life without its veil, corrected captions, and the served PNG favicon. Desktop/mobile screenshots were captured; the dark desktop keyboard and Life screenshots were visually inspected. These are emulated-browser checks, not physical-device certification.
+
+
+## Hover glow below the keycaps
+
+Replaced cap-surface RGB emission with a soft additive rim on the switch plate at y=0.535, below the keycaps. Only the hovered/focused key has this rim; tops and printed logos have zero emissive color, and there is no keyboard-floor glow. Shared square/spacebar textures and geometry are disposed with the scene. Build/strict TypeScript pass. The two desktop/touch-mobile rendering checks pass, including both themes, unchanged transparent hit targets, hover leave clearing, favicon delivery, and actual underglow height below the cap with zero face emission. The dark hover screenshot was visually inspected.
