@@ -16,7 +16,6 @@ export type KeyboardEngine = {
 type Cap = {
   definition: KeyDefinition;
   group: THREE.Group;
-  materials: THREE.MeshStandardMaterial[];
   velocity: number;
   until: number;
   raised: boolean;
@@ -75,7 +74,7 @@ function loadLogo(icon: string) {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => resolve(undefined);
-    image.src = "/desk/icons/" + icon + ".svg";
+    image.src = "/desk/icons/ink/" + icon + ".svg";
   });
 }
 
@@ -96,8 +95,8 @@ function pbtGrain() {
 }
 
 function keyboardLighting(scene: THREE.Scene, compact: boolean) {
-  scene.add(new THREE.HemisphereLight("#fff9ed", "#b4c4d1", 1.1));
-  const key = new THREE.DirectionalLight("#fff7e9", 2);
+  scene.add(new THREE.HemisphereLight("#eef3ff", "#15191e", 0.45));
+  const key = new THREE.DirectionalLight("#f6f8ff", 1.4);
   key.position.set(-5, 12, 7);
   key.castShadow = true;
   key.shadow.mapSize.setScalar(compact ? 1024 : 2048);
@@ -107,9 +106,9 @@ function keyboardLighting(scene: THREE.Scene, compact: boolean) {
   key.shadow.camera.bottom = -11;
   key.shadow.normalBias = 0.025;
   key.shadow.bias = -0.00015;
-  key.shadow.radius = 4;
+  key.shadow.radius = 5;
   scene.add(key);
-  const fill = new THREE.DirectionalLight("#dceaff", 0.6);
+  const fill = new THREE.DirectionalLight("#b9cfff", 0.3);
   fill.position.set(7, 6, -6);
   scene.add(fill);
   return key;
@@ -129,13 +128,14 @@ export async function createKeyboardScene(
   renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1.25 : 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.86;
+  renderer.toneMappingExposure = 0.6;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
   canvas.setAttribute("aria-hidden", "true");
   const scene = new THREE.Scene(),
     board = new THREE.Group();
+  scene.background = new THREE.Color("#1C2025");
   scene.add(board);
   const camera = new THREE.OrthographicCamera(-7, 7, 6, -6, 0.1, 80);
   camera.position.set(2.4, 16, 12.8);
@@ -159,7 +159,7 @@ export async function createKeyboardScene(
     metalness = 0,
   ) {
     const geometry = new RoundedBoxGeometry(width, height, depth, 3, radius);
-    const material = new THREE.MeshStandardMaterial({ color, roughness: 0.57, metalness });
+    const material = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.y = y;
     mesh.castShadow = mesh.receiveShadow = true;
@@ -168,15 +168,15 @@ export async function createKeyboardScene(
     return mesh;
   }
   // A lower shell, narrow manufacturing seam, upper enclosure and recessed mounting plate.
-  box(10.4, 0.46, 8.1, 0.2, "#e2ded3", 0);
-  box(10.35, 0.035, 8.05, 0.015, "#a7a69f", 0.24);
-  box(10.38, 0.2, 8.08, 0.095, "#F2EFE7", 0.35);
-  box(9.4, 0.075, 6.9, 0.035, "#34434b", 0.48, 0.25);
+  box(10.4, 0.46, 8.1, 0.2, "#141619", 0);
+  box(10.35, 0.035, 8.05, 0.015, "#0C0E11", 0.24);
+  box(10.38, 0.2, 8.08, 0.095, "#141619", 0.35);
+  box(9.4, 0.075, 6.9, 0.035, "#434E54", 0.48, 0.08);
   // USB port and an understated model badge on the physical front edge.
   const port = box(0.7, 0.15, 0.08, 0.035, "#243D4D", 0.03, 0.4);
   port.position.z = 4.055;
   port.position.x = 3.8;
-  const badgeTexture = printedTexture("CN / CURIOUS KEYS", "#F2EFE7", undefined, true);
+  const badgeTexture = printedTexture("CN / CURIOUS KEYS", "#141619", undefined, true);
   const badgeMaterial = new THREE.MeshStandardMaterial({ map: badgeTexture, roughness: 0.8 });
   const badgeGeometry = new THREE.PlaneGeometry(3.3, 0.39);
   const badge = new THREE.Mesh(badgeGeometry, badgeMaterial);
@@ -185,7 +185,7 @@ export async function createKeyboardScene(
   resources.push(badgeTexture, badgeMaterial, badgeGeometry);
   // Shared switch housings are visible below the caps through the plate gaps.
   const switchGeometry = new RoundedBoxGeometry(0.71, 0.23, 0.71, 1, 0.035);
-  const switchMaterial = new THREE.MeshStandardMaterial({ color: "#84938c", roughness: 0.73 });
+  const switchMaterial = new THREE.MeshStandardMaterial({ color: "#242A2F", roughness: 0.73 });
   const switches = new THREE.InstancedMesh(switchGeometry, switchMaterial, keyboardKeys.length);
   const matrix = new THREE.Matrix4();
   keyboardKeys.forEach((d, i) => {
@@ -213,21 +213,17 @@ export async function createKeyboardScene(
       images.get(definition.icon || ""),
       definition.width > 1,
     );
-    const side = new THREE.MeshPhysicalMaterial({
+    const side = new THREE.MeshStandardMaterial({
       color: definition.color,
-      roughness: 0.32,
-      clearcoat: 0.38,
-      clearcoatRoughness: 0.25,
-      envMapIntensity: 0.3,
+      roughness: 0.86,
+      envMapIntensity: 0.1,
       bumpMap: grain,
       bumpScale: 0.004,
     });
-    const top = new THREE.MeshPhysicalMaterial({
+    const top = new THREE.MeshStandardMaterial({
       map: texture,
-      roughness: 0.36,
-      clearcoat: 0.16,
-      clearcoatRoughness: 0.28,
-      envMapIntensity: 0.08,
+      roughness: 0.9,
+      envMapIntensity: 0.05,
       bumpMap: grain,
       bumpScale: 0.001,
     });
@@ -238,13 +234,13 @@ export async function createKeyboardScene(
     group.add(mesh);
     board.add(group);
     resources.push(texture, side, top);
-    return { definition, group, materials: [side, top], velocity: 0, until: 0, raised: false };
+    return { definition, group, velocity: 0, until: 0, raised: false };
   });
   // Labels are printed onto the enclosure's top surface, not floating in screen space.
   const labelGeometry = new THREE.PlaneGeometry(1.8, 0.22);
   resources.push(labelGeometry);
   keyboardGroups.forEach((category, index) => {
-    const texture = printedTexture(category.name.toUpperCase(), "#F2EFE7", undefined, true);
+    const texture = printedTexture(category.name.toUpperCase(), "#141619", undefined, true);
     const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.85 });
     const label = new THREE.Mesh(labelGeometry, material);
     label.rotation.set(-Math.PI / 2, 0, 0);
@@ -253,7 +249,13 @@ export async function createKeyboardScene(
     resources.push(texture, material);
   });
   const floorGeometry = new THREE.PlaneGeometry(40, 40),
-    floorMaterial = new THREE.ShadowMaterial({ opacity: 0.18 });
+    floorMaterial = new THREE.MeshStandardMaterial({
+      color: "#1C2025",
+      roughness: 1,
+      envMapIntensity: 0.05,
+      bumpMap: grain,
+      bumpScale: 0.003,
+    });
   const floor = new THREE.Mesh(floorGeometry, floorMaterial);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.24;
@@ -407,10 +409,6 @@ export async function createKeyboardScene(
         const used =
           skillMatches(cap.definition.name, next.tools) || next.skill === cap.definition.name;
         cap.raised = used;
-        for (const material of cap.materials) {
-          material.emissive.set(used ? "#d9efff" : "#000000");
-          material.emissiveIntensity = used ? 0.08 : 0;
-        }
       }
       invalidate();
     },

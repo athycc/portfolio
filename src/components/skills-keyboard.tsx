@@ -203,7 +203,7 @@ export function SkillsKeyboard(props: Props) {
               <span className="key-face-content">
                 {key.icon && (
                   <img
-                    src={"/desk/icons/" + key.icon + ".svg"}
+                    src={"/desk/icons/ink/" + key.icon + ".svg"}
                     alt=""
                     width="26"
                     height="26"

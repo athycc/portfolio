@@ -73,7 +73,10 @@ export function DeskWork() {
       key?.focus({ preventScroll: true });
     });
   }
-  const matches = skill ? deskProjects.filter((p) => skillMatches(skill, p.tech)) : [];
+  const feedbackSkill = toolFilter || skill;
+  const matches = feedbackSkill
+    ? deskProjects.filter((p) => skillMatches(feedbackSkill, p.tech))
+    : [];
   return (
     <section id="work" className="desk-work section-wrap" aria-labelledby="work-title">
       <div className="section-heading">
@@ -264,9 +267,9 @@ export function DeskWork() {
               )}
             </p>
             <p className="skill-feedback">
-              {skill ? (
+              {feedbackSkill ? (
                 <>
-                  <strong>{skill}</strong>
+                  <strong>{feedbackSkill}</strong>
                   {matches.length
                     ? " · " + matches.map((p) => p.title).join(", ")
                     : " · Listed in my résumé toolkit"}

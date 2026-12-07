@@ -71,3 +71,7 @@ Catherine requested removing the sunglasses and moving only the eyes. Built-in i
 Catherine supplied her AWS Builder Center article. Its public page identifies Catherine Notado as author and September 27, 2026 as publication date: https://builder.aws.com/content/3JdBMZVAgxteOstpyWiEaevAtxo/building-the-community-we-wanted-to-see-the-story-of-aws-student-community-day-mega-manila-2026. Only the title, date and link are shown. Existing résumé event metrics are retained; conflicting article attendance figures were not imported.
 
 The public indexed Projects section of https://ph.linkedin.com/in/catherine-notado-679a29246 supplied stack additions for CapyCademy, GABAY, Credivest, Poro and Arduino Ourman on December 7, 2026. Direct profile access led to a sign-in wall; no authenticated/private content was accessed. Each changed record stores the canonical profile as stackSource. Existing roles, tools and achievements remain intact. No new project, metric or physical keyboard technology was inferred.
+
+## Monochrome keyboard ink
+
+The dark keyboard uses the existing local, MIT-licensed technology SVG geometry. scripts/prepare-keyboard-ink.mjs creates solid #181A1D stamp variants under public/desk/icons/ink with luminance masks, retaining vector coordinates, logo lettering and negative spaces. The original color SVGs remain intact. White detail areas become transparent knockouts; JavaScript’s background tile and Python’s decorative drop shadow are omitted from the ink stamp. No reference-image lettering or distorted/generated logo was copied.

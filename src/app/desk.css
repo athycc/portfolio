@@ -3548,3 +3548,29 @@ html {
     max-height: min(440px, calc(100dvh - 280px));
   }
 }
+
+/* The keyboard is a self-contained charcoal product scene in either page theme. */
+.keyboard-3d {
+  --bg: #1c2025;
+  --surface: #20252b;
+  --text: #e3e7ed;
+  --muted: #b3bbc5;
+  --border: #424a54;
+  color: var(--text);
+  background: var(--bg);
+  border-radius: 16px;
+  padding: 16px;
+}
+.keyboard-3d.is-webgl .key-hit:focus-visible {
+  outline-color: #e3e7ed;
+  background: transparent;
+}
+.keyboard-3d.is-fallback .key-hit.is-lit,
+.keyboard-3d.is-fallback .key-hit[aria-pressed="true"] {
+  outline-color: #e3e7ed;
+}
+
+.keyboard-3d .keyboard-bottom button,
+.keyboard-3d .keyboard-view-controls button {
+  color: var(--text);
+}

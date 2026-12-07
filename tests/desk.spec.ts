@@ -269,13 +269,13 @@ test("real 3D keycaps load technology artwork and keep the keyboard inside the p
   await keyboard.scrollIntoViewIfNeeded();
   await expect(
     page.getByRole("button", { name: "TypeScript", exact: true }).locator("img"),
-  ).toHaveAttribute("src", "/desk/icons/typescript.svg");
+  ).toHaveAttribute("src", "/desk/icons/ink/typescript.svg");
   await expect(
     page.getByRole("button", { name: "React", exact: true }).locator("img"),
-  ).toHaveAttribute("src", "/desk/icons/react.svg");
+  ).toHaveAttribute("src", "/desk/icons/ink/react.svg");
   await expect(
     page.getByRole("button", { name: "Python", exact: true }).locator("img"),
-  ).toHaveAttribute("src", "/desk/icons/python.svg");
+  ).toHaveAttribute("src", "/desk/icons/ink/python.svg");
   await expect
     .poll(() =>
       keyboard
