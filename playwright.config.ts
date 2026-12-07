@@ -2,7 +2,12 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests",
-  testMatch: ["desk.spec.ts", "responsive.spec.ts", "refinements.spec.ts"],
+  testMatch: [
+    "desk.spec.ts",
+    "responsive.spec.ts",
+    "refinements.spec.ts",
+    "motion-refinements.spec.ts",
+  ],
   use: {
     baseURL: "http://127.0.0.1:4180",
     screenshot: "only-on-failure",
