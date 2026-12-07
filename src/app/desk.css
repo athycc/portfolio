@@ -3475,6 +3475,7 @@ html {
   align-items: center;
   gap: 12px;
   width: min(470px, calc(100vw - 32px));
+  height: fit-content;
   max-height: calc(100dvh - 32px);
   padding: clamp(20px, 3vw, 32px);
   overflow: hidden;
@@ -3535,7 +3536,7 @@ html {
 
 @media (max-width: 799px) {
   .object-dialog.has-image[open] {
-    height: auto;
+    height: fit-content;
     grid-template-rows: repeat(5, auto);
   }
   .object-dialog .object-preview {
