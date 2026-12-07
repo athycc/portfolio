@@ -120,3 +120,40 @@ test("particle footer responds to the cursor, reforms and respects reduced motio
   await expect(heading).toHaveAttribute("data-ready", "false");
   await expect(heading.locator(".particle-heading-copy")).toHaveCSS("opacity", "1");
 });
+
+test("header appears only at scroll idle and the keyboard footer stays removed", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const header = page.locator(".desk-topbar");
+  await expect(header).toHaveCSS("visibility", "visible");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth)).toBe(
+    "none",
+  );
+  for (let step = 0; step < 4; step++) {
+    await page.mouse.wheel(0, 160);
+    await expect(header).toHaveClass(/is-scrolling/);
+    await expect(header).toHaveCSS("visibility", "hidden");
+  }
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  await expect(header).not.toHaveClass(/is-scrolling/);
+  await expect(header).toHaveCSS("visibility", "visible");
+  if (info.project.name === "mobile") {
+    await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+    await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+  await expect(page.locator(".keyboard-bottom,.keyboard-feedback")).toHaveCount(0);
+  const status = await page.locator(".skill-feedback").evaluate((el) => {
+    const rect = el.closest(".sr-only")!.getBoundingClientRect();
+    return { width: rect.width, height: rect.height };
+  });
+  expect(status.width).toBeLessThanOrEqual(1);
+  expect(status.height).toBeLessThanOrEqual(1);
+  await page.getByRole("button", { name: "Use text controls", exact: true }).click();
+  await expect(page.locator(".keyboard-sound-toggle svg")).toHaveCount(1);
+  await page
+    .locator(".keyboard-panel")
+    .screenshot({ path: info.outputPath("clean-keyboard-controls.png") });
+});

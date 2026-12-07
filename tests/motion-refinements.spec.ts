@@ -73,7 +73,7 @@ test("hover clicks play after audio activation and stop when muted", async ({ pa
   await page.goto("/");
   await page.getByRole("button", { name: "Use text controls", exact: true }).click();
   const sound = page.getByRole("button", { name: "Enable keyboard sound", exact: true });
-  await expect(sound).toHaveText("Sound on");
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
   const before = await page.evaluate(
     () => (window as Window & { hoverClicks: number }).hoverClicks,
   );

@@ -7,6 +7,7 @@ export function DeskHeader() {
   const [active, setActive] = useState("about");
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [scrolling, setScrolling] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const update = () => {
@@ -27,6 +28,7 @@ export function DeskHeader() {
   }, []);
   useEffect(() => {
     let frame = 0;
+    let idle: ReturnType<typeof setTimeout>;
     const update = () => {
       frame = 0;
       setScrolled(window.scrollY > 80);
@@ -43,6 +45,9 @@ export function DeskHeader() {
       setActive(current);
     };
     const scroll = () => {
+      setScrolling(true);
+      clearTimeout(idle);
+      idle = setTimeout(() => setScrolling(false), 220);
       if (!frame) frame = requestAnimationFrame(update);
     };
     update();
@@ -50,6 +55,7 @@ export function DeskHeader() {
     return () => {
       window.removeEventListener("scroll", scroll);
       cancelAnimationFrame(frame);
+      clearTimeout(idle);
     };
   }, []);
   function toggle() {
@@ -67,7 +73,10 @@ export function DeskHeader() {
   return (
     <header
       className={
-        "desk-topbar" + (menuOpen ? " is-menu-open" : "") + (scrolled ? " is-scrolled" : "")
+        "desk-topbar" +
+        (menuOpen ? " is-menu-open" : "") +
+        (scrolled ? " is-scrolled" : "") +
+        (scrolling ? " is-scrolling" : "")
       }
       onKeyDown={(event) => {
         if (event.key === "Escape") {

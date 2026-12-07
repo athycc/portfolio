@@ -156,6 +156,30 @@ export function SkillsKeyboard(props: Props) {
         <button onClick={() => setTextControls(!textControls)} aria-pressed={textControls}>
           {textControls ? "Use 3D view" : "Use text controls"}
         </button>
+        <button
+          className="keyboard-sound-toggle"
+          onClick={props.onSound}
+          aria-pressed={props.sound}
+          aria-label="Enable keyboard sound"
+          title={props.sound && props.audioReady ? "Mute keyboard sound" : "Enable keyboard sound"}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            aria-hidden="true"
+          >
+            <path d="M11 5 6 9H3v6h3l5 4Z" />
+            {props.sound ? (
+              <path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+            ) : (
+              <path d="m16 9 6 6m0-6-6 6" />
+            )}
+          </svg>
+        </button>
       </div>
       <div className="keyboard-scene">
         <div className="keyboard-canvas" />
@@ -219,18 +243,9 @@ export function SkillsKeyboard(props: Props) {
           ))}
         </div>
       </div>
-      <div className="keyboard-bottom">
-        <span id="keyboard-help">Arrow keys to move · Enter to press</span>
-        <button
-          onClick={props.onSound}
-          aria-pressed={props.sound}
-          aria-label="Enable keyboard sound"
-        >
-          {props.sound && !props.audioReady
-            ? "Enable hover sound"
-            : "Sound " + (props.sound ? "on" : "off")}
-        </button>
-      </div>
+      <p id="keyboard-help" className="sr-only">
+        Use arrow keys to move between technologies and Enter to select.
+      </p>
       {mode === "fallback" && !textControls && (
         <p className="keyboard-fallback-note">
           3D is unavailable on this device. All technologies and project connections work here.

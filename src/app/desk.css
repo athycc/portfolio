@@ -3961,3 +3961,35 @@ html {
   max-width: calc(100% - 32px);
   text-align: center;
 }
+
+/* Hide native page chrome without disabling wheel, touch or keyboard scrolling. */
+html,
+body {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.desk-topbar {
+  transition: opacity 180ms var(--ease);
+}
+.desk-topbar.is-scrolling {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.keyboard-view-controls .keyboard-sound-toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  flex-shrink: 0;
+  border-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-topbar {
+    transition: none;
+  }
+}

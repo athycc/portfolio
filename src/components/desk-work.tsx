@@ -319,7 +319,7 @@ export function DeskWork() {
               setFilter("all");
             }}
           />
-          <div className="keyboard-feedback" aria-live="polite">
+          <div className="sr-only" aria-live="polite">
             <p>
               {active ? (
                 <>

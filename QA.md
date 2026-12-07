@@ -92,3 +92,10 @@ Build and strict TypeScript pass for 20 routes; geometry checks pass 2/2. Four f
 ## Hover glow below the keycaps
 
 Replaced cap-surface RGB emission with a soft additive rim on the switch plate at y=0.535, below the keycaps. Only the hovered/focused key has this rim; tops and printed logos have zero emissive color, and there is no keyboard-floor glow. Shared square/spacebar textures and geometry are disposed with the scene. Build/strict TypeScript pass. The two desktop/touch-mobile rendering checks pass, including both themes, unchanged transparent hit targets, hover leave clearing, favicon delivery, and actual underglow height below the cap with zero face emission. The dark hover screenshot was visually inspected.
+
+
+## Scroll-idle header and cleaner keyboard controls
+
+The native page scrollbar is hidden with scrollbar-width and WebKit scrollbar styling; wheel, touch and keyboard scrolling remain enabled. The header hides during scroll events and reappears 220ms after the final event, retaining the mobile hamburger and Escape behavior. Hiding changes visibility and opacity without shifting the focus target or closing an open menu. The visible keyboard help/status footer is removed. Keyboard instructions and project/tool announcements remain screen-reader-only; the mute control is now a compact speaker icon beside the view controls.
+
+Build and strict TypeScript pass. The final desktop/mobile navigation and scroll-idle run passed 3 cases, with the desktop-only exclusion of the mobile hamburger case. Both mechanical-click/mute journeys also passed during the focused validation. Tests check repeated wheel scrolling, the hidden header during motion, its return at idle, working mobile menu, hidden native scrollbar, removed footer and compact sound control. Screenshots are outside Git. No physical-device certification is claimed.
