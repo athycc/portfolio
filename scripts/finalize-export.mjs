@@ -19,6 +19,7 @@ async function visit(directory) {
 await visit('out');
 // Retain source files, but publish only reviewed assets used by the new pages.
 const studyMedia = new Set([
+  'icon.png', 'apple-touch-icon.png',
   'character/cath-cutout.webp','projects/scd-south-highlights.webp','projects/scd-mega-highlights.webp',
   'about/catherine-portrait-480.webp','about/catherine-portrait-1302.webp','about/catherine-speaking-425.webp','about/catherine-robotics-1080.webp',
   'projects/sync.png','projects/archive/email.webp','projects/archive/capy.webp','projects/archive/robotics.webp',

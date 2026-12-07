@@ -169,7 +169,7 @@ export function SkillsKeyboard(props: Props) {
             <button
               key={key.name}
               className={
-                "skill-key key-hit" +
+                "key-hit" +
                 (skillMatches(key.name, props.tools) || props.selectedSkill === key.name
                   ? " is-lit"
                   : "")

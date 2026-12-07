@@ -3180,7 +3180,7 @@ html {
   position: absolute;
   inset: 0;
 }
-.keyboard-3d .skill-key {
+.keyboard-3d .key-hit {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
@@ -3317,8 +3317,8 @@ html {
   z-index: 200;
 }
 
-.keyboard-3d .skill-key::before,
-.keyboard-3d .skill-key::after {
+.keyboard-3d .key-hit::before,
+.keyboard-3d .key-hit::after {
   content: none !important;
   display: none !important;
 }
@@ -3923,14 +3923,7 @@ html {
   transform: none;
   text-align: center;
 }
-.life-title::before {
-  content: "";
-  position: absolute;
-  inset: -35% -10%;
-  z-index: -1;
-  background: radial-gradient(ellipse, var(--bg) 42%, transparent 73%);
-  pointer-events: none;
-}
+
 .life-title h2 {
   margin: 0;
 }
@@ -3967,7 +3960,4 @@ html {
   width: min(780px, calc(100% - 32px));
   max-width: calc(100% - 32px);
   text-align: center;
-}
-.life-title::before {
-  inset: 25% 5%;
 }

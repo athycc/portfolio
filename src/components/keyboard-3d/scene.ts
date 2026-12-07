@@ -16,6 +16,7 @@ export type KeyboardEngine = {
 type Cap = {
   definition: KeyDefinition;
   group: THREE.Group;
+  materials: THREE.MeshPhysicalMaterial[];
   velocity: number;
   until: number;
   raised: boolean;
@@ -237,7 +238,7 @@ export async function createKeyboardScene(
     group.add(mesh);
     board.add(group);
     resources.push(texture, side, top);
-    return { definition, group, velocity: 0, until: 0, raised: false };
+    return { definition, group, materials: [side, top], velocity: 0, until: 0, raised: false };
   });
   // Labels are printed onto the enclosure's top surface, not floating in screen space.
   const labelGeometry = new THREE.PlaneGeometry(1.8, 0.22);
@@ -259,28 +260,6 @@ export async function createKeyboardScene(
   floor.receiveShadow = true;
   scene.add(floor);
   resources.push(floorGeometry, floorMaterial);
-  const glowCanvas = document.createElement("canvas");
-  glowCanvas.width = glowCanvas.height = 256;
-  const glowContext = glowCanvas.getContext("2d")!;
-  const gradient = glowContext.createRadialGradient(128, 128, 45, 128, 128, 128);
-  gradient.addColorStop(0, "rgba(49,85,164,0)");
-  gradient.addColorStop(0.65, "rgba(49,110,220,0.28)");
-  gradient.addColorStop(1, "rgba(49,110,220,0)");
-  glowContext.fillStyle = gradient;
-  glowContext.fillRect(0, 0, 256, 256);
-  const glowTexture = new THREE.CanvasTexture(glowCanvas);
-  const glowGeometry = new THREE.PlaneGeometry(12.8, 10.5);
-  const glowMaterial = new THREE.MeshBasicMaterial({
-    map: glowTexture,
-    transparent: true,
-    opacity: 0.55,
-    depthWrite: false,
-  });
-  const glow = new THREE.Mesh(glowGeometry, glowMaterial);
-  glow.rotation.x = -Math.PI / 2;
-  glow.position.y = -0.235;
-  scene.add(glow);
-  resources.push(glowTexture, glowGeometry, glowMaterial);
   mount.appendChild(canvas);
   let state: KeyboardState = { tools: [], skill: "", reduced: false };
   let hovered = "",
@@ -335,6 +314,13 @@ export async function createKeyboardScene(
     previous = now;
     let moving = false;
     for (const cap of caps) {
+      const active = hovered === cap.definition.name;
+      // RGB belongs to the physical hovered cap; idle keys and the desk remain unlit.
+      for (const material of cap.materials) {
+        material.emissive.setHSL(state.reduced ? 0.56 : (now / 4200) % 1, 0.85, 0.5);
+        material.emissiveIntensity = active ? 0.38 : 0;
+      }
+      if (active && !state.reduced) moving = true;
       const down = now < cap.until;
       const lift = cap.raised ? 0.32 : 0;
       const target = down ? -0.16 : lift + (hovered === cap.definition.name ? 0.13 : 0);
@@ -362,6 +348,10 @@ export async function createKeyboardScene(
       moving = true;
     renderer.render(scene, camera);
     positionControls();
+    canvas.dataset.glowingKey = caps
+      .filter((cap) => cap.materials.some((m) => m.emissiveIntensity > 0))
+      .map((cap) => cap.definition.name)
+      .join(",");
     canvas.dataset.drawCalls = String(renderer.info.render.calls);
     canvas.dataset.rotation = JSON.stringify({
       x: board.rotation.x,

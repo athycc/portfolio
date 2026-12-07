@@ -129,3 +129,57 @@ test("real keyboard rotates with scroll and keeps its projected controls usable"
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(rotation).toBe(0);
 });
+
+test("3D keycaps remain unobscured in both themes and RGB stays on the hovered cap", async ({
+  page,
+}, info) => {
+  test.setTimeout(60000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/icon.png");
+  const icon = await page.request.get("/icon.png");
+  expect(icon.ok()).toBe(true);
+  expect(icon.headers()["content-type"]).toContain("image/png");
+  await page.locator(".keyboard-panel").scrollIntoViewIfNeeded();
+  await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl");
+  const canvas = page.locator(".keyboard-canvas canvas");
+  const key = page.getByRole("button", { name: "TypeScript", exact: true });
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((value) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+    await key.click();
+    const covers = await page.locator(".key-hit").evaluateAll((keys) =>
+      keys.map((el) => {
+        const style = getComputedStyle(el);
+        return {
+          background: style.backgroundImage,
+          shadow: style.boxShadow,
+          color: style.backgroundColor,
+        };
+      }),
+    );
+    expect(covers).toHaveLength(36);
+    expect(
+      covers.every(
+        (s) => s.background === "none" && s.shadow === "none" && s.color === "rgba(0, 0, 0, 0)",
+      ),
+    ).toBe(true);
+    if (info.project.name === "desktop") {
+      await key.hover();
+      await expect(canvas).toHaveAttribute("data-glowing-key", "TypeScript");
+      await page.mouse.move(0, 0);
+      await key.blur();
+      await expect(canvas).toHaveAttribute("data-glowing-key", "");
+    }
+    await page
+      .locator(".keyboard-panel")
+      .screenshot({ path: info.outputPath(theme + "-clear-keycaps.png") });
+  }
+  await page.locator(".life-stage").scrollIntoViewIfNeeded();
+  const veil = await page
+    .locator(".life-title")
+    .evaluate((el) => getComputedStyle(el, "::before").backgroundImage);
+  expect(veil).toBe("none");
+  await page.screenshot({ path: info.outputPath("life-no-glow.png") });
+});

@@ -285,7 +285,7 @@ test("real 3D keycaps load technology artwork and keep the keyboard inside the p
   await expect
     .poll(() =>
       keyboard
-        .locator(".skill-key img")
+        .locator(".key-hit img")
         .evaluateAll((images) =>
           images.every(
             (image) =>
@@ -448,7 +448,7 @@ test("unsupported WebGL keeps every technology and project connection usable", a
   await page.locator(".keyboard-panel").scrollIntoViewIfNeeded();
   await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "fallback");
   await expect(page.locator(".keyboard-fallback-note")).toBeVisible();
-  await expect(page.locator(".skill-key")).toHaveCount(36);
+  await expect(page.locator(".key-hit")).toHaveCount(36);
   await page.getByRole("button", { name: "Power BI", exact: true }).click();
   await expect(page.locator(".skill-feedback")).toContainText("Product Backlog Dashboard");
   await expect(page.locator(".skill-feedback")).toContainText("Financial Dashboard");

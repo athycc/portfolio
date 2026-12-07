@@ -13,6 +13,10 @@ export const metadata: Metadata = {
     description: "Business Technology · Data Analytics · AI & Automation · Software Development",
     images: [{ url: "/og/cath-desk.png", width: 1200, height: 630 }],
   },
+  icons: {
+    icon: [{ url: "/icon.png", type: "image/png", sizes: "48x48" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
   robots: { index: false, follow: false },
 };
 
