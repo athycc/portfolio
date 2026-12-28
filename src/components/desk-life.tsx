@@ -97,6 +97,14 @@ export function DeskLife() {
   const [compact, setCompact] = useState(false);
   const [radii, setRadii] = useState({ x: 480, y: 210 });
   const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = previous;
+    };
+  }, [open]);
   const orbit = useMotionValue(0);
   const visible = useInView(section);
   useEffect(() => {

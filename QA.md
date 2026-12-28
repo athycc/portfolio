@@ -106,3 +106,10 @@ Build and strict TypeScript pass. The final desktop/mobile navigation and scroll
 On phone layouts the keyboard now rotates over its own viewport crossing, rather than the preceding desktop project-list range. Loading reserves the same scene height as the finished 3D keyboard, preventing the taller text fallback from shifting later scroll sections. The headline has a touch-press response, footer particles respond to native touch impulses and settle after release, and the character pupils follow touch as well as a mouse. Decorative headline words stay out of the Tab sequence. Reduced motion still disables the motion paths and particle canvas.
 
 The build and strict TypeScript pass for all 20 static routes. Phone-profile checks pass for visible keyboard rotation/reduced motion, real touch headline press/release, native touch particle displacement/reformation, delayed keyboard loading without changing later section offsets, experience motion, and Life scroll travel/reversal/photo opening. The Life reversal test now focuses its pause control with preventScroll so browser focus scrolling cannot change the first sampled scroll position; the existing less-than-4px reversal assertion is retained. Mobile keyboard screenshot was visually inspected. These are emulated Android-browser checks, not physical-device certification.
+
+
+## Centered Life album without a side scrollbar
+
+The native Life photo dialog now has explicit viewport centering and a bounded flex/grid layout. Its full image uses contain sizing within the remaining space above the caption and navigation, so removing the scrollbar does not clip the controls. The background page is scroll-locked only while the album is open; Escape restores the opener focus and original scrolling. The same viewer serves the orbit and all 22 album images.
+
+Build and strict TypeScript pass for 20 routes. Desktop/mobile checks verify centering, loaded photos, no inner overflow, reachable Previous/Next controls, navigation, Escape/focus restoration and page scroll restoration at 1280x900, 844x390, 360x480 and 360x800. The desktop viewer screenshot was visually inspected. Evidence is outside Git.

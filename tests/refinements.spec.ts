@@ -157,3 +157,66 @@ test("header appears only at scroll idle and the keyboard footer stays removed",
     .locator(".keyboard-panel")
     .screenshot({ path: info.outputPath("clean-keyboard-controls.png") });
 });
+
+test("Life album is centered with a fitted photo and reachable controls", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const original = await page.evaluate(() => document.documentElement.style.overflow);
+  const sizes =
+    info.project.name === "desktop"
+      ? [
+          { width: 1280, height: 900 },
+          { width: 844, height: 390 },
+          { width: 360, height: 480 },
+        ]
+      : [page.viewportSize()!];
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    const opener = page.getByRole("button", { name: "Open photo album", exact: true });
+    await opener.click();
+    const viewer = page.getByRole("dialog", { name: "Photo viewer", exact: true });
+    await expect(viewer).toBeVisible();
+    await expect
+      .poll(() =>
+        viewer
+          .locator("figure img")
+          .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+      )
+      .toBe(true);
+    const fit = () =>
+      viewer.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const controls = el.querySelector(".lightbox-controls")!.getBoundingClientRect();
+        return {
+          center: Math.max(
+            Math.abs(r.x + r.width / 2 - innerWidth / 2),
+            Math.abs(r.y + r.height / 2 - innerHeight / 2),
+          ),
+          overflow: el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1,
+          controlsVisible: controls.bottom <= r.bottom && controls.top >= r.top,
+        };
+      });
+    await expect.poll(async () => (await fit()).center).toBeLessThan(2);
+    expect((await fit()).overflow).toBe(false);
+    expect((await fit()).controlsVisible).toBe(true);
+    const initialCaption = (await viewer.locator("figcaption").textContent())!;
+    await page.getByRole("button", { name: "Next photo", exact: true }).click();
+    await expect(viewer.locator("figcaption")).not.toHaveText(initialCaption);
+    await page.getByRole("button", { name: "Previous photo", exact: true }).click();
+    await expect(viewer.locator("figcaption")).toHaveText(initialCaption);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.style.overflow))
+      .toBe("hidden");
+    await page.screenshot({
+      path: info.outputPath("centered-life-album-" + size.width + "x" + size.height + ".png"),
+    });
+    await page.keyboard.press("Escape");
+    await expect(viewer).not.toBeVisible();
+    await expect(opener).toBeFocused();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.style.overflow))
+      .toBe(original);
+  }
+});
