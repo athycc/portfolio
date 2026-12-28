@@ -134,11 +134,14 @@ export function SkillsKeyboard(props: Props) {
     host.current?.querySelectorAll<HTMLButtonElement>("[data-key-name]")[next]?.focus();
   }
   const webgl = mode === "webgl" && !textControls;
+  const loading = mode === "loading" && !textControls;
   return (
     <div
       ref={host}
       className={
-        "keyboard-3d" + (webgl ? " is-webgl" : " is-fallback") + (expanded ? " is-expanded" : "")
+        "keyboard-3d" +
+        (webgl ? " is-webgl" : loading ? " is-loading" : " is-fallback") +
+        (expanded ? " is-expanded" : "")
       }
       role={expanded ? "dialog" : undefined}
       aria-modal={expanded ? true : undefined}

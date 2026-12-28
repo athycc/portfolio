@@ -32,7 +32,9 @@ function HeroWords({
     <span key={word + index}>
       <motion.span
         className="hero-word-mask"
+        tabIndex={-1}
         whileHover={reduced ? undefined : { y: -5, scale: 1.035 }}
+        whileTap={reduced ? undefined : { y: -5, scale: 1.035 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       >
         <motion.span
@@ -339,6 +341,8 @@ export function DeskHero() {
             <HeroWords text="Hi, I’m" reduced={reduced} />{" "}
             <motion.span
               className="marked-name"
+              tabIndex={-1}
+              whileTap={reduced ? undefined : { y: -5, scale: 1.035 }}
               whileHover={
                 reduced
                   ? undefined

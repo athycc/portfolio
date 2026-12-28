@@ -107,10 +107,28 @@ export function ParticleHeading() {
       invalidate();
     }
     const move = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
       const box = heading.getBoundingClientRect();
       pointer = { x: event.clientX - box.left, y: event.clientY - box.top };
       invalidate();
+    };
+    const touch = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") return;
+      move(event);
+      // A short tap needs an impulse even when down/up occur between rendered frames.
+      for (const dot of dots) {
+        const dx = dot.x - pointer.x,
+          dy = dot.y - pointer.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance < 70) {
+          const force = (1 - distance / 70) * 12;
+          dot.vx += (dx / Math.max(distance, 1)) * force;
+          dot.vy += (dy / Math.max(distance, 1)) * force;
+        }
+      }
+      invalidate();
+    };
+    const release = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") leave();
     };
     const leave = () => {
       pointer = { x: -1000, y: -1000 };
@@ -134,6 +152,9 @@ export function ParticleHeading() {
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     heading.addEventListener("pointermove", move, { passive: true });
     heading.addEventListener("pointerleave", leave);
+    heading.addEventListener("pointerdown", touch, { passive: true });
+    heading.addEventListener("pointerup", release);
+    heading.addEventListener("pointercancel", release);
     void document.fonts.ready.then(() => {
       if (!destroyed) rebuild();
     });
@@ -145,6 +166,9 @@ export function ParticleHeading() {
       theme.disconnect();
       heading.removeEventListener("pointermove", move);
       heading.removeEventListener("pointerleave", leave);
+      heading.removeEventListener("pointerdown", touch);
+      heading.removeEventListener("pointerup", release);
+      heading.removeEventListener("pointercancel", release);
     };
   }, [reduced]);
   return (

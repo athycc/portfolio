@@ -21,7 +21,6 @@ export function DeskFooter() {
       return;
     }
     function move(event: PointerEvent) {
-      if (event.pointerType !== "mouse") return;
       const box = character.current?.getBoundingClientRect();
       if (!box) return;
       const dx = (event.clientX - box.left - box.width * 0.49) / 180;
@@ -31,8 +30,10 @@ export function DeskFooter() {
       targetY.set((dy / length) * 16);
     }
     window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerdown", move, { passive: true });
     return () => {
       window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerdown", move);
       targetX.set(0);
       targetY.set(0);
     };

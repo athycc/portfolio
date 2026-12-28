@@ -190,3 +190,102 @@ test("3D keycaps remain unobscured in both themes and RGB stays beneath the hove
   expect(veil).toBe("none");
   await page.screenshot({ path: info.outputPath("life-no-glow.png") });
 });
+
+test("mobile keyboard rotates while crossing the phone viewport", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile", "Phone layout");
+  test.setTimeout(60000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const panel = page.locator(".keyboard-3d");
+  await panel.scrollIntoViewIfNeeded();
+  await expect(panel).toHaveAttribute("data-renderer", "webgl", { timeout: 20000 });
+  const range = await panel.evaluate((el) => ({
+    top: el.getBoundingClientRect().top + scrollY,
+    height: el.clientHeight,
+  }));
+  const canvas = page.locator(".keyboard-canvas canvas");
+  const yaw = async () =>
+    JSON.parse((await canvas.getAttribute("data-rotation")) || '{"y":0}').y as number;
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), range.top - 500);
+  await expect.poll(yaw).toBeLessThan(0);
+  const first = await yaw();
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), range.top - 40);
+  await expect.poll(async () => Math.abs((await yaw()) - first)).toBeGreaterThan(0.1);
+  await panel.screenshot({ path: info.outputPath("mobile-rotated-keyboard.png") });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(yaw).toBe(0);
+});
+
+test("mobile footer particles respond to touch and settle again", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile", "Touch interaction");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const heading = page.locator(".particle-heading");
+  await heading.scrollIntoViewIfNeeded();
+  await expect(heading).toHaveAttribute("data-ready", "true");
+  const canvas = heading.locator("canvas");
+  await expect.poll(() => canvas.getAttribute("data-displaced")).toBe("0");
+  const box = (await heading.boundingBox())!;
+  await page.touchscreen.tap(box.x + box.width * 0.35, box.y + box.height * 0.3);
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-displaced")), {
+      intervals: [20, 40, 60],
+    })
+    .toBeGreaterThan(0);
+  await expect.poll(() => canvas.getAttribute("data-displaced")).toBe("0");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(heading).toHaveAttribute("data-ready", "false");
+});
+
+test("mobile headline responds to a real touch press without needing hover", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "mobile", "Touch interaction");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const word = page.locator(".hero-word-mask").first();
+  await word.scrollIntoViewIfNeeded();
+  await expect(word.locator(".hero-word")).toHaveCSS("opacity", "1");
+  const box = (await word.boundingBox())!;
+  const session = await page.context().newCDPSession(page);
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+  });
+  await expect
+    .poll(() => word.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42))
+    .toBeLessThan(-2);
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await session.detach();
+  await expect
+    .poll(() => word.evaluate((el) => Math.abs(new DOMMatrix(getComputedStyle(el).transform).m42)))
+    .toBeLessThan(0.2);
+});
+
+test("mobile keyboard loading preserves the scroll geometry", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile", "Phone loading layout");
+  test.setTimeout(60000);
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/desk/icons/ink/**", async (route) => {
+    await blocked;
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const keyboard = page.locator(".keyboard-3d");
+  await keyboard.scrollIntoViewIfNeeded();
+  await expect(keyboard).toHaveAttribute("data-renderer", "loading");
+  const dimensions = () =>
+    page.evaluate(() => ({
+      height: document.querySelector(".keyboard-scene")!.getBoundingClientRect().height,
+      lifeTop: document.querySelector(".life-scroll")!.getBoundingClientRect().top + scrollY,
+    }));
+  const before = await dimensions();
+  release();
+  await expect(keyboard).toHaveAttribute("data-renderer", "webgl", { timeout: 20000 });
+  const after = await dimensions();
+  expect(Math.abs(after.height - before.height)).toBeLessThan(2);
+  expect(Math.abs(after.lifeTop - before.lifeTop)).toBeLessThan(2);
+});

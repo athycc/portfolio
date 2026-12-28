@@ -3993,3 +3993,9 @@ body::-webkit-scrollbar {
     transition: none;
   }
 }
+
+/* Reserve the final 3D viewport while loading; do not lay out the taller text fallback. */
+.keyboard-3d.is-loading .key-hit-layer {
+  visibility: hidden;
+  pointer-events: none;
+}

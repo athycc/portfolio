@@ -461,10 +461,16 @@ export async function createKeyboardScene(
   }
   function scrollPose() {
     scrollFrame = 0;
-    const layout = host.closest(".project-keyboard-layout")?.getBoundingClientRect();
+    const phone = innerWidth < 800;
+    const layout = phone
+      ? host.getBoundingClientRect()
+      : host.closest(".project-keyboard-layout")?.getBoundingClientRect();
     if (!layout) return;
+    // On phones the keyboard follows the projects, so animate its own visible crossing.
     const progress = THREE.MathUtils.clamp(
-      (innerHeight * 0.3 - layout.top) / Math.max(1, layout.height - innerHeight),
+      phone
+        ? (innerHeight - layout.top) / (innerHeight + layout.height)
+        : (innerHeight * 0.3 - layout.top) / Math.max(1, layout.height - innerHeight),
       0,
       1,
     );

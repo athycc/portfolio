@@ -385,7 +385,9 @@ test("Life photo cloud follows scroll in both directions and opens real photos",
     travel: e.clientHeight - innerHeight,
   }));
   const first = page.locator(".cluster-photo").first();
-  await page.getByRole("button", { name: "Open photo album", exact: true }).focus();
+  await page
+    .getByRole("button", { name: "Open photo album", exact: true })
+    .evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
   await page.evaluate(
     (y) => scrollTo({ top: y, behavior: "instant" }),
     range.top + range.travel * 0.2,
