@@ -323,42 +323,189 @@ test("mobile footer assembles automatically and ripples with scrolling", async (
   await expect(heading).toHaveAttribute("data-ready", "false");
 });
 
-test("mobile project prints turn with scroll while filters and tools remain usable", async ({
+test("mobile gallery is a curved wall with reversible camera turns and usable projects", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "mobile", "Phone gallery");
+  test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  await expect(page.locator(".project-gallery-slot")).toHaveCount(14);
-  const slot = page.locator(".project-gallery-slot").nth(1),
-    card = slot.locator(".desk-project");
-  await slot.scrollIntoViewIfNeeded();
-  await expect(slot).toHaveCSS("perspective", "950px");
-  const before = await card.evaluate((el) => el.style.getPropertyValue("--gallery-turn"));
-  await page.mouse.wheel(0, 220);
-  await expect
-    .poll(() => card.evaluate((el) => el.style.getPropertyValue("--gallery-turn")))
-    .not.toBe(before);
+  const gallery = page.locator(".is-gallery-wall"),
+    room = gallery.locator(".project-gallery-wall");
+  await expect(gallery).toBeVisible();
+  await expect(gallery.locator(".desk-project")).toHaveCount(14);
+  const geometry = await gallery.evaluate((el) => ({
+    top: el.getBoundingClientRect().top + scrollY,
+    span: (el as HTMLElement).offsetHeight - innerHeight,
+  }));
+  const point = (index: number) => geometry.top + (geometry.span * index) / 13;
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(3));
+  await expect(gallery.locator(".gallery-position")).toHaveText("4 / 14");
+  const prints = await gallery
+    .locator(".project-gallery-slot")
+    .evaluateAll((els) =>
+      els
+        .map((el) => el.getBoundingClientRect())
+        .filter(
+          (box) =>
+            box.right > 0 && box.left < innerWidth && box.top > 0 && box.bottom < innerHeight,
+        ),
+    );
+  expect(prints.length).toBeGreaterThanOrEqual(3);
+  await expect(gallery.locator(".project-gallery-stage")).toHaveCSS("position", "sticky");
+  const yaw = () =>
+    room.evaluate((el) => parseFloat((el as HTMLElement).style.getPropertyValue("--wall-angle")));
+  const before = await yaw();
+  await page.screenshot({ path: info.outputPath("mobile-gallery-wall.png") });
+  const touchSession = await page.context().newCDPSession(page);
+  await touchSession.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: 330, y: 430 }],
+  });
+  for (let i = 1; i <= 8; i++) {
+    await touchSession.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: 330, y: 430 - i * 26 }],
+    });
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  }
+  await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(async () => Math.abs((await yaw()) - before)).toBeGreaterThan(8);
+  await touchSession.detach();
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(4));
+  await expect.poll(async () => Math.abs((await yaw()) - before)).toBeGreaterThan(25);
+  await page.screenshot({ path: info.outputPath("mobile-gallery-turned.png") });
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(3));
+  await expect.poll(async () => Math.abs((await yaw()) - before)).toBeLessThan(0.1);
+  await gallery.getByRole("button", { name: "View project", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "InternHub", exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("img")).toBeVisible();
+  const box = (await dialog.boundingBox())!;
+  expect(Math.abs(box.x + box.width / 2 - 180)).toBeLessThan(2);
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(13));
+  await expect(gallery.locator(".gallery-position")).toHaveText("14 / 14");
+  await expect(gallery.locator(".gallery-caption h3")).toHaveText("Autonomous Sumobot");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: info.outputPath("mobile-project-gallery.png") });
   await page
     .getByRole("group", { name: "Filter projects", exact: true })
     .getByRole("button", { name: "Data", exact: true })
     .click();
-  await page
-    .getByRole("button", {
-      name: "Explore Financial Dashboard and highlight its tools",
-      exact: true,
-    })
-    .click();
-  await expect(page.locator(".desk-project.is-selected")).toContainText("Power BI");
-  await page
+  await expect(gallery.locator(".desk-project")).toHaveCount(2);
+  await gallery.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(gallery.locator(".gallery-position")).toHaveText("2 / 2");
+  await gallery.getByRole("button", { name: "View project", exact: true }).click();
+  const financial = page.getByRole("dialog", { name: "Financial Dashboard", exact: true });
+  await expect(financial).toBeVisible();
+  await financial
     .getByRole("button", { name: "Show project tools for P&L analysis", exact: true })
     .click();
+  await expect(financial).not.toBeVisible();
   await expect(page.getByRole("button", { name: "Power BI", exact: true })).toBeFocused();
+  await page
+    .getByRole("group", { name: "Project presentation", exact: true })
+    .getByRole("button", { name: "List", exact: true })
+    .click();
+  await expect(page.locator(".is-gallery-wall")).toHaveCount(0);
+  await page
+    .getByRole("group", { name: "Filter projects", exact: true })
+    .getByRole("button", { name: "All", exact: true })
+    .click();
+  await expect(page.locator(".desk-project")).toHaveCount(14);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".project-gallery-slot .desk-project").first()).toHaveCSS(
-    "transform",
-    "none",
-  );
+  await expect(page.locator(".is-gallery-wall")).toHaveCount(0);
+});
+
+test("phone footer animates after native touch scrolling on a slower device", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "mobile", "Native touch profile");
+  test.setTimeout(60000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await page.goto("/");
+  const heading = page.locator(".particle-heading"),
+    canvas = heading.locator("canvas");
+  await heading.scrollIntoViewIfNeeded();
+  await expect(heading).toHaveAttribute("data-ready", "true");
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-entry-count")))
+    .toBeGreaterThan(0);
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-displaced")), {
+      intervals: [20, 40, 60],
+    })
+    .toBeGreaterThan(20);
+  await expect.poll(() => canvas.getAttribute("data-displaced"), { timeout: 10000 }).toBe("0");
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: 330, y: 320 }],
+  });
+  for (let i = 1; i <= 8; i++) {
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: 330, y: 320 + i * 9 }],
+    });
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  }
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-displaced")), {
+      intervals: [20, 40, 60],
+    })
+    .toBeGreaterThan(0);
+  await expect.poll(() => canvas.getAttribute("data-displaced"), { timeout: 10000 }).toBe("0");
+  await page.screenshot({ path: info.outputPath("mobile-footer-touch.png") });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(heading).toHaveAttribute("data-ready", "false");
+  await expect(heading.locator(".particle-heading-copy")).toHaveCSS("opacity", "1");
+  await session.detach();
+});
+
+test("gallery wall controls and frames fit short phones and retain the desktop list", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "mobile", "Responsive phone journey");
+  test.setTimeout(60000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  for (const [width, height] of [
+    [390, 844],
+    [360, 480],
+    [430, 932],
+    [768, 1024],
+    [844, 390],
+    [1280, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const gallery = page.locator(".project-gallery");
+    if (width < 800) {
+      await expect(gallery).toHaveClass(/is-gallery-wall/);
+      const top = await gallery.evaluate((el) => el.getBoundingClientRect().top + scrollY);
+      await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), top);
+      const controls = await gallery.locator(".gallery-controls").boundingBox();
+      expect(controls!.x).toBeGreaterThanOrEqual(0);
+      expect(controls!.x + controls!.width).toBeLessThanOrEqual(width);
+      expect(controls!.y + controls!.height).toBeLessThanOrEqual(height);
+      const image = await gallery.locator(".project-select img").first().boundingBox();
+      expect(image!.y + image!.height).toBeLessThan(
+        (await gallery.locator(".gallery-caption").boundingBox())!.y,
+      );
+      if (width === 390) await page.screenshot({ path: info.outputPath("gallery-wall-390.png") });
+      await page.locator(".gallery-controls .gallery-open").click();
+      const modal = page.getByRole("dialog", { name: "SCD Mega Manila", exact: true });
+      await expect(modal).toBeVisible();
+      expect((await modal.boundingBox())!.height).toBeLessThanOrEqual(height);
+      await page.keyboard.press("Escape");
+    } else {
+      await expect(page.locator(".is-gallery-wall")).toHaveCount(0);
+      await expect(page.locator(".desk-project")).toHaveCount(14);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
 });

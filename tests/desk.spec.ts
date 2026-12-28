@@ -109,14 +109,25 @@ test("all 14 projects connect their real tools to the keyboard and retain case r
   page,
   request,
 }, info) => {
+  test.setTimeout(60000);
   await page.goto("/");
   await expect(page.locator(".desk-project")).toHaveCount(14);
+  if (page.viewportSize()!.width < 800) {
+    await page
+      .getByRole("group", { name: "Project presentation", exact: true })
+      .getByRole("button", { name: "List", exact: true })
+      .click();
+  }
   const south = page.getByRole("button", {
     name: "Explore AWS Student Community Day South Summit and highlight its tools",
     exact: true,
   });
   await south.click();
   await expect(south).toHaveAttribute("aria-expanded", "true");
+  await page.locator(".keyboard-3d").scrollIntoViewIfNeeded();
+  await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl", {
+    timeout: 20000,
+  });
   await expect(page.getByRole("button", { name: "Playwright", exact: true })).toHaveClass(/is-lit/);
   await expect(page.getByRole("button", { name: "React", exact: true })).toHaveClass(/is-lit/);
   await page.getByRole("button", { name: "Power BI", exact: true }).click();

@@ -88,3 +88,8 @@ Catherine supplied codex-clipboard-44f854d3-b597-4b74-ba72-3c0b96008414.png on D
 ## Mobile print-gallery motion reference
 
 Catherine supplied https://motionsites.ai/design/print-gallery and an HTML gallery template (Pasted text.txt). The live gallery was inspected at desktop and phone widths for curved spatial composition, framed prints and camera movement. The portfolio uses original CSS perspective and its existing passive scroll loop to turn its own project cards on phones. No reference source, print artwork, embedded images, embedded fonts or store text was copied. The footer continues to sample the portfolio's own existing heading and serif font; its phone entry and scroll impulses are original code.
+
+
+## Curved gallery wall follow-up
+
+The supplied MotionSites print-gallery preview was viewed again at desktop and 390px for its curved exhibition wall and camera movement. The mobile portfolio now implements an original segmented CSS 3D wall, scroll-driven camera rotation and native project dialog using its existing 14 project records and local artwork. No reference source, fonts, prints, branding or images were copied.

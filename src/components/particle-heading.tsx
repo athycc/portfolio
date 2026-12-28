@@ -21,7 +21,8 @@ export function ParticleHeading() {
       visible = false,
       destroyed = false,
       width = 0,
-      height = 0;
+      height = 0,
+      entryPending = true;
     let pointer = { x: -1000, y: -1000 };
     let scrollEnergy = 0,
       lastScroll = scrollY;
@@ -31,7 +32,7 @@ export function ParticleHeading() {
       if (!visible || destroyed) return;
       ctx!.clearRect(0, 0, width, height);
       ctx!.fillStyle = getComputedStyle(heading).color;
-      scrollEnergy *= 0.9;
+      scrollEnergy *= phone() ? 0.95 : 0.9;
       let moving = scrollEnergy > 0.003,
         displaced = 0;
       for (const dot of dots) {
@@ -73,6 +74,7 @@ export function ParticleHeading() {
       invalidate();
     }
     function scroll() {
+      if (phone()) pointer = { x: -1000, y: -1000 };
       const distance = Math.abs(scrollY - lastScroll);
       lastScroll = scrollY;
       if (visible && phone() && distance > 1) {
@@ -128,7 +130,10 @@ export function ParticleHeading() {
         }
       surface.dataset.particleCount = String(dots.length);
       setReady(true);
-      if (visible) enter();
+      if (visible && heading.getBoundingClientRect().bottom <= innerHeight) {
+        enter();
+        entryPending = false;
+      }
       invalidate();
     }
     const move = (event: PointerEvent) => {
@@ -166,14 +171,18 @@ export function ParticleHeading() {
         const wasVisible = visible;
         visible = entry.isIntersecting;
         if (visible) {
-          if (!wasVisible) enter();
+          if (!wasVisible) entryPending = true;
+          if (entryPending && entry.intersectionRatio >= 0.55) {
+            enter();
+            entryPending = false;
+          }
           invalidate();
         } else {
           cancelAnimationFrame(frame);
           frame = 0;
         }
       },
-      { threshold: 0.05 },
+      { threshold: [0, 0.55] },
     );
     view.observe(heading);
     const theme = new MutationObserver(invalidate);

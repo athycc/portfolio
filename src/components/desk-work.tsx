@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ExperienceTimeline } from "./experience-timeline";
 import { SkillsKeyboard } from "./skills-keyboard";
 import { deskProjects, skillMatches, keyboardGroups, deskWriting } from "@/data/desk-content";
-import { portfolio } from "@/data/portfolio";
+import { portfolio, type Project } from "@/data/portfolio";
+import { ProjectGallery } from "./project-gallery";
 
 export function DeskWork() {
   const [selected, setSelected] = useState<string | null>(null),
@@ -37,6 +38,7 @@ export function DeskWork() {
     };
   }, []);
   const keyboard = useRef<HTMLElement>(null);
+  const [galleryProject, setGalleryProject] = useState<Project | null>(null);
   const [toolFilter, setToolFilter] = useState("");
   const active = deskProjects.find((p) => p.id === (hovered || selected));
   const visible = deskProjects.filter(
@@ -101,6 +103,7 @@ export function DeskWork() {
     } catch {}
   }
   function selectProjectTool(name: string | undefined, projectId: string) {
+    setGalleryProject(null);
     const project = deskProjects.find((p) => p.id === projectId)!;
     const keyName =
       name ||
@@ -130,6 +133,52 @@ export function DeskWork() {
   const matches = feedbackSkill
     ? deskProjects.filter((p) => skillMatches(feedbackSkill, p.tech))
     : [];
+  function projectDetails(p: Project, modal = false) {
+    return (
+      <div
+        className="project-detail"
+        id={(modal ? "gallery-detail-" : "project-detail-") + p.id}
+        hidden={!modal && selected !== p.id}
+      >
+        <p className="eyebrow">TOOLS I USED</p>
+        <ul className="tool-tags">
+          {p.tech.map((t) => {
+            const name = keyboardGroups
+              .flatMap((group) => group.keys.map(([name]) => name))
+              .find((name) => skillMatches(name, [t]));
+            return (
+              <li key={t}>
+                <button
+                  onClick={() => selectProjectTool(name, p.id)}
+                  aria-label={
+                    name ? "Filter projects using " + name : "Show project tools for " + t
+                  }
+                >
+                  {t}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p>{p.caseStudy.goal}</p>
+        <div className="project-detail-links">
+          <Link prefetch={false} href={"/projects/" + p.id}>
+            Read project notes
+          </Link>
+          {p.url && (
+            <a href={p.url} target="_blank" rel="noreferrer">
+              {p.url.includes("github") ? "Repository" : "Visit project"}
+            </a>
+          )}
+          {p.archive && (
+            <a href={p.archive} target="_blank" rel="noreferrer">
+              Original materials
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  }
   return (
     <section id="work" className="desk-work section-wrap" aria-labelledby="work-title">
       <div className="section-heading">
@@ -198,93 +247,70 @@ export function DeskWork() {
               No projects listed with {toolFilter}. Select another key or clear the filter.
             </p>
           )}
-          {visible.map((p) => (
-            <div className="project-gallery-slot" key={p.id}>
-              <article
-                className={"desk-project" + (selected === p.id ? " is-selected" : "")}
-                key={p.id}
-                data-project-id={p.id}
-                onMouseEnter={() => setHovered(p.id)}
-                onMouseLeave={() => setHovered(null)}
-                onFocus={() => setHovered(p.id)}
-                onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget)) setHovered(null);
-                }}
-              >
-                <button
-                  className="project-select"
-                  onClick={() => setSelected(selected === p.id ? null : p.id)}
-                  aria-expanded={selected === p.id}
-                  aria-controls={"project-detail-" + p.id}
-                  aria-label={"Explore " + p.title + " and highlight its tools"}
+          <ProjectGallery
+            projects={visible}
+            openProject={galleryProject}
+            onClose={() => setGalleryProject(null)}
+            onOpen={(p) => {
+              setSelected(p.id);
+              setGalleryProject(p);
+            }}
+            detail={galleryProject ? projectDetails(galleryProject, true) : null}
+            renderProject={(p, inWall) => (
+              <div className="project-gallery-slot" key={p.id}>
+                <article
+                  className={"desk-project" + (selected === p.id ? " is-selected" : "")}
+                  key={p.id}
+                  data-project-id={p.id}
+                  onMouseEnter={() => {
+                    if (matchMedia("(hover: hover)").matches) setHovered(p.id);
+                  }}
+                  onMouseLeave={() => setHovered(null)}
+                  onFocus={() => setHovered(p.id)}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) setHovered(null);
+                  }}
                 >
-                  {p.safeImage ? (
-                    <img
-                      src={p.safeImage}
-                      alt={p.imageAlt || p.title}
-                      width="120"
-                      height="90"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className="project-letter" aria-hidden="true">
-                      {p.id === "community" ? "α" : "IH"}
+                  <button
+                    className="project-select"
+                    onClick={() => {
+                      if (inWall) {
+                        setSelected(p.id);
+                        setGalleryProject(p);
+                      } else setSelected(selected === p.id ? null : p.id);
+                    }}
+                    aria-expanded={inWall ? galleryProject?.id === p.id : selected === p.id}
+                    aria-haspopup={inWall ? "dialog" : undefined}
+                    aria-controls={inWall ? "gallery-project-modal" : "project-detail-" + p.id}
+                    aria-label={"Explore " + p.title + " and highlight its tools"}
+                  >
+                    {p.safeImage ? (
+                      <img
+                        src={p.safeImage}
+                        alt={p.imageAlt || p.title}
+                        width="120"
+                        height="90"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="project-letter" aria-hidden="true">
+                        {p.id === "community" ? "α" : "IH"}
+                      </span>
+                    )}
+                    <span className="project-title-block">
+                      <span className="eyebrow">{p.role}</span>
+                      <strong>{p.title}</strong>
+                      <span className="project-outcome">{p.summary}</span>
                     </span>
-                  )}
-                  <span className="project-title-block">
-                    <span className="eyebrow">{p.role}</span>
-                    <strong>{p.title}</strong>
-                    <span className="project-outcome">{p.summary}</span>
-                  </span>
-                  <span className="project-plus" aria-hidden="true">
-                    {selected === p.id ? "−" : "+"}
-                  </span>
-                </button>
-                <div
-                  className="project-detail"
-                  id={"project-detail-" + p.id}
-                  hidden={selected !== p.id}
-                >
-                  <p className="eyebrow">TOOLS I USED</p>
-                  <ul className="tool-tags">
-                    {p.tech.map((t) => {
-                      const name = keyboardGroups
-                        .flatMap((group) => group.keys.map(([name]) => name))
-                        .find((name) => skillMatches(name, [t]));
-                      return (
-                        <li key={t}>
-                          <button
-                            onClick={() => selectProjectTool(name, p.id)}
-                            aria-label={
-                              name ? "Filter projects using " + name : "Show project tools for " + t
-                            }
-                          >
-                            {t}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <p>{p.caseStudy.goal}</p>
-                  <div className="project-detail-links">
-                    <Link prefetch={false} href={"/projects/" + p.id}>
-                      Read project notes
-                    </Link>
-                    {p.url && (
-                      <a href={p.url} target="_blank" rel="noreferrer">
-                        {p.url.includes("github") ? "Repository" : "Visit project"}
-                      </a>
-                    )}
-                    {p.archive && (
-                      <a href={p.archive} target="_blank" rel="noreferrer">
-                        Original materials
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </article>
-            </div>
-          ))}
+                    <span className="project-plus" aria-hidden="true">
+                      {selected === p.id ? "−" : "+"}
+                    </span>
+                  </button>
+                  {projectDetails(p)}
+                </article>
+              </div>
+            )}
+          />
           <a
             className="archive-link"
             href="https://drive.google.com/drive/folders/122VPxokv9yFkh3wk8OUBiZoyVhNaEWN4"
