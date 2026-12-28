@@ -113,3 +113,11 @@ The build and strict TypeScript pass for all 20 static routes. Phone-profile che
 The native Life photo dialog now has explicit viewport centering and a bounded flex/grid layout. Its full image uses contain sizing within the remaining space above the caption and navigation, so removing the scrollbar does not clip the controls. The background page is scroll-locked only while the album is open; Escape restores the opener focus and original scrolling. The same viewer serves the orbit and all 22 album images.
 
 Build and strict TypeScript pass for 20 routes. Desktop/mobile checks verify centering, loaded photos, no inner overflow, reachable Previous/Next controls, navigation, Escape/focus restoration and page scroll restoration at 1280x900, 844x390, 360x480 and 360x800. The desktop viewer screenshot was visually inspected. Evidence is outside Git.
+
+## Mobile project gallery and automatic footer motion
+
+Phone project cards now use larger framed previews and alternating shallow 3D turns driven by native scroll position. All 14 projects, original images, links, filters and tool-to-keyboard selection remain. Open details stay level; reduced motion removes the perspective animation. Desktop layout is unchanged. The existing passive scroll/requestAnimationFrame loop measures stable wrapper slots to avoid transform feedback.
+
+The mobile footer assembles its existing particle heading on entry and ripples with actual scrolling, without requiring hover or a tap. Touch and desktop pointer interaction remain. Rendering settles and pauses offscreen; reduced motion keeps readable static text. Mobile typography fits on two lines.
+
+Build and strict TypeScript pass for all 20 static routes. Both new mobile journeys pass: automatic particle displacement/reformation and scroll response; gallery turns, 14 projects, filtering, Financial Dashboard tool selection, no page overflow and reduced motion. Desktop particle-pointer and all-14-project/link regression journeys pass. The existing sound expectation was corrected to the approved enabled default and still verifies muting. Final phone screenshots were visually inspected and remain outside Git. These are browser-emulation checks, not physical-device or new Lighthouse certification.

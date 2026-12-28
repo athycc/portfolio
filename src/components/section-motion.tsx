@@ -39,10 +39,50 @@ export function SectionMotion() {
       last: 0,
       depth: element.classList.contains("desk-object") ? (index % 2 ? -22 : 26) : 44,
     }));
-    let frame = 0;
+    let frame = 0,
+      galleryActive = false;
     function parallax() {
       frame = 0;
       const viewport = innerHeight;
+      const phone = innerWidth < 800;
+      const gallery =
+        phone || galleryActive
+          ? [...document.querySelectorAll<HTMLElement>(".project-gallery-slot")]
+          : [];
+      galleryActive = phone;
+      // Measure untransformed slots, so card perspective cannot feed back into scroll progress.
+      const poses = gallery.map((slot, index) => {
+        const box = slot.getBoundingClientRect();
+        const progress = Math.max(
+          -1,
+          Math.min(1, (viewport / 2 - box.top - box.height / 2) / (viewport / 2 + box.height / 2)),
+        );
+        return {
+          card: slot.querySelector<HTMLElement>(".desk-project")!,
+          progress,
+          side: index % 2 ? -1 : 1,
+        };
+      });
+      for (const { card, progress, side } of poses) {
+        const active = phone && !card.classList.contains("is-selected");
+        card.style.setProperty("--gallery-y", (active ? progress * -22 : 0).toFixed(2) + "px");
+        card.style.setProperty(
+          "--gallery-z",
+          (active ? -Math.abs(progress) * 85 : 0).toFixed(2) + "px",
+        );
+        card.style.setProperty(
+          "--gallery-turn",
+          (active ? progress * side * 20 : 0).toFixed(2) + "deg",
+        );
+        card.style.setProperty(
+          "--gallery-scale",
+          (active ? 1 - Math.abs(progress) * 0.075 : 1).toFixed(4),
+        );
+        card.style.setProperty(
+          "--gallery-opacity",
+          (active ? 1 - Math.abs(progress) * 0.18 : 1).toFixed(4),
+        );
+      }
       for (const layer of layers) {
         const box = layer.element.getBoundingClientRect(),
           top = box.top - layer.last;
@@ -61,9 +101,22 @@ export function SectionMotion() {
     layers.forEach((layer) => layer.element.classList.add("scroll-parallax"));
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("resize", scroll);
+    const changes = new MutationObserver(scroll);
+    const list = document.querySelector(".desk-project-list");
+    if (list) changes.observe(list, { childList: true, subtree: true });
     scroll();
     return () => {
       observer.disconnect();
+      changes.disconnect();
+      document.querySelectorAll<HTMLElement>(".desk-project").forEach((card) => {
+        [
+          "--gallery-y",
+          "--gallery-z",
+          "--gallery-turn",
+          "--gallery-scale",
+          "--gallery-opacity",
+        ].forEach((name) => card.style.removeProperty(name));
+      });
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", scroll);
       window.removeEventListener("resize", scroll);

@@ -122,10 +122,10 @@ test("all 14 projects connect their real tools to the keyboard and retain case r
   await page.getByRole("button", { name: "Power BI", exact: true }).click();
   await expect(page.locator(".skill-feedback")).toContainText("Product Backlog Dashboard");
   await expect(page.locator(".skill-feedback")).toContainText("Financial Dashboard");
-  await expect(page.getByRole("button", { name: "Enable keyboard sound" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
+  const sound = page.getByRole("button", { name: "Enable keyboard sound" });
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
   if (info.project.name === "desktop") {
     for (const p of portfolio.projects)
       expect((await request.get("/projects/" + p.id)).status()).toBe(200);

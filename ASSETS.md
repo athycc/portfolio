@@ -84,3 +84,7 @@ Catherine supplied Recording 2026-12-07 151411.mp4 (8.77 seconds). Sampled frame
 ## Character favicon
 
 Catherine supplied codex-clipboard-44f854d3-b597-4b74-ba72-3c0b96008414.png on December 7, 2026. public/icon.png and public/apple-touch-icon.png are 48px and 180px resizes of that exact transparent artwork. No character design was changed. Both assets are explicitly retained by the static-export allowlist.
+
+## Mobile print-gallery motion reference
+
+Catherine supplied https://motionsites.ai/design/print-gallery and an HTML gallery template (Pasted text.txt). The live gallery was inspected at desktop and phone widths for curved spatial composition, framed prints and camera movement. The portfolio uses original CSS perspective and its existing passive scroll loop to turn its own project cards on phones. No reference source, print artwork, embedded images, embedded fonts or store text was copied. The footer continues to sample the portfolio's own existing heading and serif font; its phone entry and scroll impulses are original code.

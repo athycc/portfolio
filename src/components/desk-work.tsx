@@ -199,89 +199,91 @@ export function DeskWork() {
             </p>
           )}
           {visible.map((p) => (
-            <article
-              className={"desk-project" + (selected === p.id ? " is-selected" : "")}
-              key={p.id}
-              data-project-id={p.id}
-              onMouseEnter={() => setHovered(p.id)}
-              onMouseLeave={() => setHovered(null)}
-              onFocus={() => setHovered(p.id)}
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) setHovered(null);
-              }}
-            >
-              <button
-                className="project-select"
-                onClick={() => setSelected(selected === p.id ? null : p.id)}
-                aria-expanded={selected === p.id}
-                aria-controls={"project-detail-" + p.id}
-                aria-label={"Explore " + p.title + " and highlight its tools"}
+            <div className="project-gallery-slot" key={p.id}>
+              <article
+                className={"desk-project" + (selected === p.id ? " is-selected" : "")}
+                key={p.id}
+                data-project-id={p.id}
+                onMouseEnter={() => setHovered(p.id)}
+                onMouseLeave={() => setHovered(null)}
+                onFocus={() => setHovered(p.id)}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setHovered(null);
+                }}
               >
-                {p.safeImage ? (
-                  <img
-                    src={p.safeImage}
-                    alt={p.imageAlt || p.title}
-                    width="120"
-                    height="90"
-                    loading="lazy"
-                  />
-                ) : (
-                  <span className="project-letter" aria-hidden="true">
-                    {p.id === "community" ? "α" : "IH"}
+                <button
+                  className="project-select"
+                  onClick={() => setSelected(selected === p.id ? null : p.id)}
+                  aria-expanded={selected === p.id}
+                  aria-controls={"project-detail-" + p.id}
+                  aria-label={"Explore " + p.title + " and highlight its tools"}
+                >
+                  {p.safeImage ? (
+                    <img
+                      src={p.safeImage}
+                      alt={p.imageAlt || p.title}
+                      width="120"
+                      height="90"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span className="project-letter" aria-hidden="true">
+                      {p.id === "community" ? "α" : "IH"}
+                    </span>
+                  )}
+                  <span className="project-title-block">
+                    <span className="eyebrow">{p.role}</span>
+                    <strong>{p.title}</strong>
+                    <span className="project-outcome">{p.summary}</span>
                   </span>
-                )}
-                <span className="project-title-block">
-                  <span className="eyebrow">{p.role}</span>
-                  <strong>{p.title}</strong>
-                  <span className="project-outcome">{p.summary}</span>
-                </span>
-                <span className="project-plus" aria-hidden="true">
-                  {selected === p.id ? "−" : "+"}
-                </span>
-              </button>
-              <div
-                className="project-detail"
-                id={"project-detail-" + p.id}
-                hidden={selected !== p.id}
-              >
-                <p className="eyebrow">TOOLS I USED</p>
-                <ul className="tool-tags">
-                  {p.tech.map((t) => {
-                    const name = keyboardGroups
-                      .flatMap((group) => group.keys.map(([name]) => name))
-                      .find((name) => skillMatches(name, [t]));
-                    return (
-                      <li key={t}>
-                        <button
-                          onClick={() => selectProjectTool(name, p.id)}
-                          aria-label={
-                            name ? "Filter projects using " + name : "Show project tools for " + t
-                          }
-                        >
-                          {t}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <p>{p.caseStudy.goal}</p>
-                <div className="project-detail-links">
-                  <Link prefetch={false} href={"/projects/" + p.id}>
-                    Read project notes
-                  </Link>
-                  {p.url && (
-                    <a href={p.url} target="_blank" rel="noreferrer">
-                      {p.url.includes("github") ? "Repository" : "Visit project"}
-                    </a>
-                  )}
-                  {p.archive && (
-                    <a href={p.archive} target="_blank" rel="noreferrer">
-                      Original materials
-                    </a>
-                  )}
+                  <span className="project-plus" aria-hidden="true">
+                    {selected === p.id ? "−" : "+"}
+                  </span>
+                </button>
+                <div
+                  className="project-detail"
+                  id={"project-detail-" + p.id}
+                  hidden={selected !== p.id}
+                >
+                  <p className="eyebrow">TOOLS I USED</p>
+                  <ul className="tool-tags">
+                    {p.tech.map((t) => {
+                      const name = keyboardGroups
+                        .flatMap((group) => group.keys.map(([name]) => name))
+                        .find((name) => skillMatches(name, [t]));
+                      return (
+                        <li key={t}>
+                          <button
+                            onClick={() => selectProjectTool(name, p.id)}
+                            aria-label={
+                              name ? "Filter projects using " + name : "Show project tools for " + t
+                            }
+                          >
+                            {t}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p>{p.caseStudy.goal}</p>
+                  <div className="project-detail-links">
+                    <Link prefetch={false} href={"/projects/" + p.id}>
+                      Read project notes
+                    </Link>
+                    {p.url && (
+                      <a href={p.url} target="_blank" rel="noreferrer">
+                        {p.url.includes("github") ? "Repository" : "Visit project"}
+                      </a>
+                    )}
+                    {p.archive && (
+                      <a href={p.archive} target="_blank" rel="noreferrer">
+                        Original materials
+                      </a>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </article>
+              </article>
+            </div>
           ))}
           <a
             className="archive-link"

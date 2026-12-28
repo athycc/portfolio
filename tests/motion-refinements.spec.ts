@@ -289,3 +289,76 @@ test("mobile keyboard loading preserves the scroll geometry", async ({ page }, i
   expect(Math.abs(after.height - before.height)).toBeLessThan(2);
   expect(Math.abs(after.lifeTop - before.lifeTop)).toBeLessThan(2);
 });
+
+test("mobile footer assembles automatically and ripples with scrolling", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile", "Phone behavior");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const heading = page.locator(".particle-heading"),
+    canvas = heading.locator("canvas");
+  await heading.scrollIntoViewIfNeeded();
+  await expect(heading).toHaveAttribute("data-ready", "true");
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-entry-count")))
+    .toBeGreaterThan(0);
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-displaced")), {
+      intervals: [20, 30, 50],
+    })
+    .toBeGreaterThan(20);
+  await expect.poll(() => canvas.getAttribute("data-displaced")).toBe("0");
+  await page.mouse.wheel(0, -90);
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-displaced")), {
+      intervals: [20, 30, 50],
+    })
+    .toBeGreaterThan(0);
+  await expect.poll(() => canvas.getAttribute("data-displaced")).toBe("0");
+  const lines = await heading.evaluate(
+    (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+  );
+  expect(lines).toBeLessThan(2.2);
+  await page.screenshot({ path: info.outputPath("mobile-footer.png") });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(heading).toHaveAttribute("data-ready", "false");
+});
+
+test("mobile project prints turn with scroll while filters and tools remain usable", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "mobile", "Phone gallery");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".project-gallery-slot")).toHaveCount(14);
+  const slot = page.locator(".project-gallery-slot").nth(1),
+    card = slot.locator(".desk-project");
+  await slot.scrollIntoViewIfNeeded();
+  await expect(slot).toHaveCSS("perspective", "950px");
+  const before = await card.evaluate((el) => el.style.getPropertyValue("--gallery-turn"));
+  await page.mouse.wheel(0, 220);
+  await expect
+    .poll(() => card.evaluate((el) => el.style.getPropertyValue("--gallery-turn")))
+    .not.toBe(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("mobile-project-gallery.png") });
+  await page
+    .getByRole("group", { name: "Filter projects", exact: true })
+    .getByRole("button", { name: "Data", exact: true })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Explore Financial Dashboard and highlight its tools",
+      exact: true,
+    })
+    .click();
+  await expect(page.locator(".desk-project.is-selected")).toContainText("Power BI");
+  await page
+    .getByRole("button", { name: "Show project tools for P&L analysis", exact: true })
+    .click();
+  await expect(page.getByRole("button", { name: "Power BI", exact: true })).toBeFocused();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".project-gallery-slot .desk-project").first()).toHaveCSS(
+    "transform",
+    "none",
+  );
+});

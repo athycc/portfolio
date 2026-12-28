@@ -23,12 +23,16 @@ export function ParticleHeading() {
       width = 0,
       height = 0;
     let pointer = { x: -1000, y: -1000 };
-    function render() {
+    let scrollEnergy = 0,
+      lastScroll = scrollY;
+    const phone = () => innerWidth < 800 || matchMedia("(pointer: coarse)").matches;
+    function render(now: number) {
       frame = 0;
       if (!visible || destroyed) return;
       ctx!.clearRect(0, 0, width, height);
       ctx!.fillStyle = getComputedStyle(heading).color;
-      let moving = false,
+      scrollEnergy *= 0.9;
+      let moving = scrollEnergy > 0.003,
         displaced = 0;
       for (const dot of dots) {
         const dx = dot.x - pointer.x,
@@ -39,15 +43,17 @@ export function ParticleHeading() {
           dot.vx += (dx / Math.max(distance, 1)) * force;
           dot.vy += (dy / Math.max(distance, 1)) * force;
         }
-        dot.vx = (dot.vx + (dot.homeX - dot.x) * 0.065) * 0.78;
-        dot.vy = (dot.vy + (dot.homeY - dot.y) * 0.065) * 0.78;
+        const rippleX = Math.sin(dot.homeY * 0.045 + now / 180) * scrollEnergy * 12;
+        const rippleY = Math.sin(dot.homeX * 0.045 + now / 220) * scrollEnergy * 18;
+        dot.vx = (dot.vx + (dot.homeX + rippleX - dot.x) * 0.065) * 0.78;
+        dot.vy = (dot.vy + (dot.homeY + rippleY - dot.y) * 0.065) * 0.78;
         dot.x += dot.vx;
         dot.y += dot.vy;
         const travel = Math.hypot(dot.x - dot.homeX, dot.y - dot.homeY);
         if (travel > 1) displaced++;
         if (travel > 0.08 || Math.abs(dot.vx) + Math.abs(dot.vy) > 0.05) moving = true;
         ctx!.beginPath();
-        ctx!.arc(dot.x, dot.y, 0.8, 0, Math.PI * 2);
+        ctx!.arc(dot.x, dot.y, width < 500 ? 1 : 0.8, 0, Math.PI * 2);
         ctx!.fill();
       }
       surface.dataset.displaced = String(displaced);
@@ -56,12 +62,30 @@ export function ParticleHeading() {
     function invalidate() {
       if (!frame && visible && !destroyed) frame = requestAnimationFrame(render);
     }
+    function enter() {
+      if (!phone()) return;
+      scrollEnergy = 1;
+      for (const dot of dots) {
+        dot.x = dot.homeX + (Math.random() - 0.5) * 70;
+        dot.y = dot.homeY + (Math.random() - 0.5) * 45;
+      }
+      surface.dataset.entryCount = String(Number(surface.dataset.entryCount || 0) + 1);
+      invalidate();
+    }
+    function scroll() {
+      const distance = Math.abs(scrollY - lastScroll);
+      lastScroll = scrollY;
+      if (visible && phone() && distance > 1) {
+        scrollEnergy = Math.max(scrollEnergy, Math.min(1, distance / 80 + 0.25));
+        invalidate();
+      }
+    }
     function rebuild() {
       const box = heading.getBoundingClientRect();
       width = Math.ceil(box.width);
       height = Math.ceil(box.height);
       if (!width || !height) return;
-      const dpr = Math.min(devicePixelRatio, 1.5);
+      const dpr = Math.min(devicePixelRatio, width < 500 ? 2 : 1.5);
       surface.width = Math.round(width * dpr);
       surface.height = Math.round(height * dpr);
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -104,6 +128,7 @@ export function ParticleHeading() {
         }
       surface.dataset.particleCount = String(dots.length);
       setReady(true);
+      if (visible) enter();
       invalidate();
     }
     const move = (event: PointerEvent) => {
@@ -138,9 +163,12 @@ export function ParticleHeading() {
     resize.observe(heading);
     const view = new IntersectionObserver(
       ([entry]) => {
+        const wasVisible = visible;
         visible = entry.isIntersecting;
-        if (visible) invalidate();
-        else {
+        if (visible) {
+          if (!wasVisible) enter();
+          invalidate();
+        } else {
           cancelAnimationFrame(frame);
           frame = 0;
         }
@@ -150,6 +178,7 @@ export function ParticleHeading() {
     view.observe(heading);
     const theme = new MutationObserver(invalidate);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    window.addEventListener("scroll", scroll, { passive: true });
     heading.addEventListener("pointermove", move, { passive: true });
     heading.addEventListener("pointerleave", leave);
     heading.addEventListener("pointerdown", touch, { passive: true });
@@ -162,6 +191,7 @@ export function ParticleHeading() {
       destroyed = true;
       cancelAnimationFrame(frame);
       resize.disconnect();
+      window.removeEventListener("scroll", scroll);
       view.disconnect();
       theme.disconnect();
       heading.removeEventListener("pointermove", move);
