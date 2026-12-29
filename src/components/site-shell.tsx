@@ -1,5 +1,6 @@
 import { DeskHeader } from "./desk-header";
 import { DeskFooter } from "./desk-footer";
+import { SectionMotion } from "./section-motion";
 export function SiteHeader() {
   return <DeskHeader />;
 }
@@ -9,6 +10,7 @@ export function SiteFooter(_props: { home?: boolean }) {
 export function PageShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="desk-site">
+      <SectionMotion />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>

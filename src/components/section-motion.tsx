@@ -1,13 +1,15 @@
 "use client";
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { useMotionPreference } from "./use-reduced-motion";
 
 export function SectionMotion() {
   const reduced = useMotionPreference();
+  const pathname = usePathname();
   useEffect(() => {
     const elements = [
       ...document.querySelectorAll<HTMLElement>(
-        ".section-heading,.experience-context,.projects-intro,.desk-filters,.desk-writing,.life-intro,.life-title,.background-notes > details,.footer-contact,.footer-avatar,.keyboard-panel,.desk-project",
+        ".section-heading,.experience-context,.projects-intro,.desk-filters,.desk-writing,.life-intro,.life-title,.background-notes > details,.footer-contact,.footer-avatar,.keyboard-panel,.desk-project,.page-heading,.case-heading,.case-sections > section",
       ),
     ];
     if (reduced) {
@@ -76,6 +78,6 @@ export function SectionMotion() {
         layer.element.style.removeProperty("--parallax-y");
       });
     };
-  }, [reduced]);
+  }, [reduced, pathname]);
   return null;
 }

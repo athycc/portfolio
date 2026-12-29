@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./desk.css";
+import { PageTransitions } from "@/components/page-transitions";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -28,7 +29,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <PageTransitions />
+        {children}
+      </body>
     </html>
   );
 }

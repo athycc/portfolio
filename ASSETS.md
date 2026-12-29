@@ -93,3 +93,8 @@ Catherine supplied https://motionsites.ai/design/print-gallery and an HTML galle
 ## Curved gallery wall follow-up
 
 The supplied MotionSites print-gallery preview was viewed again at desktop and 390px for its curved exhibition wall and camera movement. The mobile portfolio now implements an original segmented CSS 3D wall, scroll-driven camera rotation and native project dialog using its existing 14 project records and local artwork. No reference source, fonts, prints, branding or images were copied.
+
+
+## Motion curtain direction
+
+Catherine supplied https://motion.dev/ui/page-transitions. The public descriptions and curtain preview were reviewed; the interactive demo at https://examples.motion.dev/ui/sections/page-curtains?chrome=hidden required Motion+ membership. No members-only source or assets were accessed or copied. The portfolio's slanted wipe, route/section handoff and staggered reveals are original code using the existing Framer Motion dependency, portfolio typography and theme colors. The gallery's larger frames and camera path use the same existing project images and data.

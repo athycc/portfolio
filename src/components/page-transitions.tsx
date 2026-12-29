@@ -1,0 +1,150 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { motion, useAnimationControls } from "framer-motion";
+import { usePathname, useRouter } from "next/navigation";
+import { useMotionPreference } from "./use-reduced-motion";
+
+const ease = [0.22, 1, 0.36, 1] as const;
+const normalize = (path: string) => path.replace(/\/$/, "") || "/";
+
+export function PageTransitions() {
+  const pathname = usePathname(),
+    router = useRouter(),
+    reduced = useMotionPreference();
+  const controls = useAnimationControls();
+  const busy = useRef(false),
+    pending = useRef<{ path: string; hash: string } | null>(null);
+  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [phase, setPhase] = useState("idle"),
+    [label, setLabel] = useState("");
+
+  const reveal = useCallback(async () => {
+    if (timeout.current) clearTimeout(timeout.current);
+    timeout.current = null;
+    pending.current = null;
+    setPhase("reveal");
+    await controls.start({ x: "110%", transition: { duration: 0.42, ease } });
+    busy.current = false;
+    setPhase("idle");
+  }, [controls]);
+
+  useEffect(() => {
+    const destination = pending.current;
+    if (destination?.path !== normalize(pathname)) return;
+    let frame = 0;
+    // Wait for the incoming section to mount before uncovering or moving focus.
+    const ready = () => {
+      if (pending.current !== destination) return;
+      const target = destination.hash
+        ? document.getElementById(decodeURIComponent(destination.hash.slice(1)))
+        : document.getElementById("main-content");
+      if (!target) {
+        frame = requestAnimationFrame(ready);
+        return;
+      }
+      frame = requestAnimationFrame(() => {
+        if (destination.hash) target.scrollIntoView({ behavior: "instant", block: "start" });
+        const heading = target.querySelector<HTMLElement>("h1,h2") || target;
+        heading.setAttribute("tabindex", "-1");
+        heading.focus({ preventScroll: true });
+        frame = requestAnimationFrame(() => void reveal());
+      });
+    };
+    frame = requestAnimationFrame(ready);
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, reveal]);
+
+  useEffect(() => {
+    if (reduced) {
+      controls.stop();
+      controls.set({ x: "110%" });
+      if (timeout.current) clearTimeout(timeout.current);
+      pending.current = null;
+      busy.current = false;
+      setPhase("idle");
+      return;
+    }
+    function click(event: MouseEvent) {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        return;
+      const link = (event.target as Element)?.closest<HTMLAnchorElement>("a[href]");
+      if (
+        !link ||
+        link.target === "_blank" ||
+        link.hasAttribute("download") ||
+        link.classList.contains("skip-link")
+      )
+        return;
+      const url = new URL(link.href, location.href);
+      if (
+        url.origin !== location.origin ||
+        !["http:", "https:"].includes(url.protocol) ||
+        /\.[a-z0-9]+$/i.test(url.pathname)
+      )
+        return;
+      const samePage = normalize(url.pathname) === normalize(location.pathname);
+      const target =
+        samePage && url.hash
+          ? document.getElementById(decodeURIComponent(url.hash.slice(1)))
+          : null;
+      if (samePage && !target) return;
+      event.preventDefault();
+      if (busy.current) return;
+      busy.current = true;
+      setLabel(
+        target
+          ? { about: "About", work: "Work", life: "Life", contact: "Let’s talk" }[target.id] ||
+              "Cath"
+          : url.pathname.startsWith("/projects/")
+            ? "Project notes"
+            : url.pathname === "/projects"
+              ? "Projects"
+              : "Cath",
+      );
+      setPhase("cover");
+      controls.set({ x: "-110%" });
+      void controls.start({ x: "0%", transition: { duration: 0.3, ease } }).then(() => {
+        if (!busy.current) return;
+        // A native dialog occupies the top layer; close it once the curtain covers the page.
+        document
+          .querySelectorAll<HTMLDialogElement>("dialog[open]")
+          .forEach((dialog) => dialog.close());
+        if (target) {
+          history.pushState(null, "", url.pathname + url.search + url.hash);
+          target.scrollIntoView({ behavior: "instant", block: "start" });
+          const heading = target.querySelector<HTMLElement>("h1,h2") || target;
+          heading.setAttribute("tabindex", "-1");
+          heading.focus({ preventScroll: true });
+          void reveal();
+        } else {
+          pending.current = { path: normalize(url.pathname), hash: url.hash };
+          setPhase("covered");
+          timeout.current = setTimeout(() => void reveal(), 5000);
+          router.push(url.pathname + url.search + url.hash);
+        }
+      });
+    }
+    document.addEventListener("click", click, true);
+    return () => document.removeEventListener("click", click, true);
+  }, [reduced, controls, reveal, router]);
+
+  useEffect(
+    () => () => {
+      if (timeout.current) clearTimeout(timeout.current);
+      controls.stop();
+    },
+    [controls],
+  );
+  return (
+    <div className="page-curtain-stage" data-phase={phase} aria-hidden="true">
+      <motion.div
+        className="page-curtain"
+        initial={{ x: "110%" }}
+        animate={controls}
+        style={{ skewX: -8 }}
+      >
+        <span>{label}</span>
+      </motion.div>
+    </div>
+  );
+}

@@ -51,12 +51,14 @@ export function ProjectGallery({
     if (!host.current) return;
     const next = Math.max(0, Math.min(projects.length - 1, index));
     const box = host.current.getBoundingClientRect();
+    const stage = host.current.querySelector<HTMLElement>(".project-gallery-stage")!;
+    const inset = parseFloat(getComputedStyle(stage).top) || 0;
     const range =
       host.current.offsetHeight -
       (host.current.querySelector<HTMLElement>(".project-gallery-stage")?.offsetHeight ||
         innerHeight);
     window.scrollTo({
-      top: scrollY + box.top + (range * next) / Math.max(1, projects.length - 1),
+      top: scrollY + box.top - inset + (range * next) / Math.max(1, projects.length - 1),
       behavior: reduced ? "instant" : "smooth",
     });
   }
@@ -78,16 +80,24 @@ export function ProjectGallery({
         0,
         Math.min(
           projects.length - 1,
-          (-element.getBoundingClientRect().top / span) * (projects.length - 1),
+          ((parseFloat(getComputedStyle(element.querySelector(".project-gallery-stage")!).top) -
+            element.getBoundingClientRect().top) /
+            span) *
+            (projects.length - 1),
         ),
       );
-      room.style.setProperty("--wall-angle", (-progress * 28).toFixed(3) + "deg");
+      room.style.setProperty("--wall-angle", (-progress * 36).toFixed(3) + "deg");
+      // A reversible dolly and lateral stride make the camera travel past each print.
+      const stride = progress * Math.PI * 2;
+      room.style.setProperty("--walk-x", (Math.sin(stride) * 18).toFixed(2) + "px");
+      room.style.setProperty("--walk-y", (Math.sin(stride * 2) * 3).toFixed(2) + "px");
+      room.style.setProperty("--walk-z", (Math.cos(stride) * 24).toFixed(2) + "px");
       element.dataset.position = progress.toFixed(3);
       const nearest = Math.round(progress);
       setActive((previous) => (previous === nearest ? previous : nearest));
       room.querySelectorAll<HTMLElement>(".project-gallery-slot").forEach((slot, index) => {
         const distance = Math.abs(index - progress);
-        slot.style.setProperty("--print-angle", index * 28 + "deg");
+        slot.style.setProperty("--print-angle", index * 36 + "deg");
         slot.style.opacity = distance < 2.6 ? "1" : "0";
         slot.style.pointerEvents = distance < 1.2 ? "auto" : "none";
         const button = slot.querySelector<HTMLButtonElement>(".project-select");
@@ -104,7 +114,9 @@ export function ProjectGallery({
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", queue);
       window.removeEventListener("resize", queue);
-      room.style.removeProperty("--wall-angle");
+      ["--wall-angle", "--walk-x", "--walk-y", "--walk-z"].forEach((name) =>
+        room.style.removeProperty(name),
+      );
       room.querySelectorAll<HTMLElement>(".project-gallery-slot").forEach((slot) => {
         slot.style.removeProperty("--print-angle");
         slot.style.removeProperty("opacity");
@@ -213,6 +225,7 @@ export function ProjectGallery({
         id="gallery-project-modal"
         aria-labelledby="gallery-project-title"
         onCancel={onClose}
+        onClose={onClose}
         onClick={(event) => {
           if (event.target === event.currentTarget) onClose();
         }}

@@ -4177,13 +4177,16 @@ body::-webkit-scrollbar {
   }
   .is-gallery-wall {
     position: relative;
-    height: calc(100svh + (var(--print-count) - 1) * 44svh);
+    --gallery-height: min(680px, 100svh);
+    height: calc(var(--gallery-height) + (var(--print-count) - 1) * 44svh);
     margin-inline: -22px;
   }
   .is-gallery-wall .project-gallery-stage {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
     position: sticky;
-    top: 0;
-    height: 100svh;
+    top: max(0px, calc((100svh - 680px) / 2));
+    height: var(--gallery-height);
     min-height: 0;
     isolation: isolate;
     overflow: clip;
@@ -4194,7 +4197,7 @@ body::-webkit-scrollbar {
     top: 18px;
     left: 22px;
     margin: 0;
-    z-index: 2;
+    z-index: 3;
   }
   .is-gallery-wall .project-view-switch button {
     font-size: 10px;
@@ -4208,13 +4211,17 @@ body::-webkit-scrollbar {
   }
   .is-gallery-wall .gallery-floor {
     position: absolute;
-    inset: 47% 0 0;
+    inset: 42% -10% 0;
     background: var(--soft);
-    clip-path: polygon(0 0, 50% 16%, 100% 0, 100% 100%, 0 100%);
+    border-radius: 50% 50% 0 0 / 12% 12% 0 0;
   }
   .is-gallery-wall .project-gallery-camera {
-    position: absolute;
-    inset: 5% 0 35%;
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
+    grid-row: 1;
+    min-height: 0;
+    width: 100%;
     perspective: 600px;
     perspective-origin: 50% 45%;
     overflow: clip;
@@ -4222,30 +4229,36 @@ body::-webkit-scrollbar {
   .is-gallery-wall .project-gallery-wall {
     position: absolute;
     left: 50%;
-    top: 45%;
+    top: calc(100% - 124px);
     width: 0;
     height: 0;
     transform-style: preserve-3d;
-    transform: translateZ(245px) rotateY(var(--wall-angle, 0deg));
+    --camera-distance: 330px;
+    transform: translate3d(
+        var(--walk-x, 0px),
+        var(--walk-y, 0px),
+        calc(var(--camera-distance) + var(--walk-z, 24px))
+      )
+      rotateY(var(--wall-angle, 0deg));
   }
   .is-gallery-wall .project-gallery-slot {
     display: block;
     position: absolute;
-    width: 164px;
-    height: 180px;
-    left: -82px;
-    top: -90px;
+    width: 300px;
+    height: 228px;
+    left: -150px;
+    top: -114px;
     margin: 0;
     transform-style: preserve-3d;
-    transform: rotateY(var(--print-angle, 0deg)) translateZ(-360px);
+    transform: rotateY(var(--print-angle, 0deg)) translateZ(-480px);
     backface-visibility: hidden;
   }
   .is-gallery-wall .project-gallery-slot::before {
     content: "";
     position: absolute;
-    width: 180px;
-    height: 900px;
-    left: -8px;
+    width: 313px;
+    height: 1000px;
+    left: -6.5px;
     top: -700px;
     background: var(--surface);
     transform: translateZ(-10px);
@@ -4268,13 +4281,13 @@ body::-webkit-scrollbar {
   }
   .is-gallery-wall .project-select > img,
   .is-gallery-wall .project-letter {
-    width: 164px;
+    width: 300px;
     min-width: 0;
-    height: 114px;
-    padding: 6px;
+    height: 194px;
+    padding: 5px;
     object-fit: contain;
     background: var(--bg);
-    border: 5px solid var(--text);
+    border: 4px solid var(--text);
     border-radius: 0;
     box-shadow: 3px 5px 0 color-mix(in srgb, var(--text) 25%, transparent);
   }
@@ -4294,17 +4307,18 @@ body::-webkit-scrollbar {
     display: none;
   }
   .gallery-caption {
-    position: absolute;
-    left: 22px;
-    right: 22px;
-    bottom: max(22px, env(safe-area-inset-bottom));
+    position: relative;
+    z-index: 2;
+    background: var(--soft);
+    grid-row: 2;
+    padding: 0 22px max(18px, env(safe-area-inset-bottom));
   }
   .gallery-position {
-    margin: 0 0 12px;
+    margin: 0 0 8px;
     font: 11px var(--mono);
   }
   .gallery-caption h3 {
-    margin: 0 0 12px;
+    margin: 0 0 8px;
     font: 400 clamp(25px, 7.5vw, 36px)/1.08 var(--display);
     letter-spacing: -0.04em;
     max-width: 98%;
@@ -4317,7 +4331,7 @@ body::-webkit-scrollbar {
   .gallery-summary {
     font-size: 12px;
     line-height: 1.6;
-    margin: 0 0 18px;
+    margin: 0 0 12px;
   }
   .gallery-controls {
     display: flex;
@@ -4351,17 +4365,81 @@ body::-webkit-scrollbar {
     min-height: 0;
   }
   .is-gallery-wall .project-gallery-camera {
-    inset: 0 0 30%;
     perspective: 850px;
   }
   .is-gallery-wall .project-gallery-wall {
-    transform: translateZ(-40px) rotateY(var(--wall-angle, 0deg));
-    top: 45%;
+    --camera-distance: 240px;
+    top: calc(100% - 118px);
   }
   .gallery-summary {
     display: none;
   }
   .gallery-caption h3 {
     font-size: 24px;
+  }
+}
+
+/* Original transform-only curtain wipe, shared by route and section navigation. */
+.page-curtain-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  overflow: clip;
+  pointer-events: none;
+  visibility: hidden;
+}
+.page-curtain-stage:not([data-phase="idle"]) {
+  visibility: visible;
+  pointer-events: auto;
+}
+.page-curtain {
+  position: absolute;
+  inset: 0 -30%;
+  background: var(--text);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+}
+.page-curtain > span {
+  font: 400 clamp(52px, 12vw, 150px)/1 var(--display);
+  letter-spacing: -0.06em;
+  transform: skewX(8deg);
+}
+.section-heading.section-reveal h2,
+.projects-intro.section-reveal h2,
+.page-heading.section-reveal h1,
+.case-heading.section-reveal h1,
+.case-sections > .section-reveal h2 {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    transform 650ms var(--ease),
+    opacity 650ms var(--ease);
+}
+.section-heading.section-reveal > p,
+.projects-intro.section-reveal > p,
+.page-heading.section-reveal > p,
+.case-sections > .section-reveal > p {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    transform 650ms var(--ease) 80ms,
+    opacity 650ms var(--ease) 80ms;
+}
+.section-heading.is-revealed h2,
+.projects-intro.is-revealed h2,
+.page-heading.is-revealed h1,
+.case-heading.is-revealed h1,
+.case-sections > .is-revealed h2,
+.section-heading.is-revealed > p,
+.projects-intro.is-revealed > p,
+.page-heading.is-revealed > p,
+.case-sections > .is-revealed > p {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-curtain-stage {
+    display: none;
   }
 }
