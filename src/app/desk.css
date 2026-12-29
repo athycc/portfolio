@@ -4209,11 +4209,30 @@ body::-webkit-scrollbar {
     inset: 0;
     background: var(--surface);
   }
-  .is-gallery-wall .gallery-floor {
+  .is-gallery-wall .gallery-room > span {
     position: absolute;
-    inset: 42% -10% 0;
+    inset: 0;
+    pointer-events: none;
+  }
+  .is-gallery-wall .gallery-left-wall {
+    background: color-mix(in srgb, var(--surface) 94%, var(--text));
+    clip-path: polygon(0 0, 45% 35%, 45% 65%, 0 100%);
+  }
+  .is-gallery-wall .gallery-right-wall {
+    background: color-mix(in srgb, var(--surface) 88%, var(--text));
+    clip-path: polygon(100% 0, 55% 35%, 55% 65%, 100% 100%);
+  }
+  .is-gallery-wall .gallery-floor {
     background: var(--soft);
-    border-radius: 50% 50% 0 0 / 12% 12% 0 0;
+    clip-path: polygon(0 100%, 45% 65%, 55% 65%, 100% 100%);
+  }
+  .is-gallery-wall .gallery-ceiling {
+    background: var(--bg);
+    clip-path: polygon(0 0, 100% 0, 55% 35%, 45% 35%);
+  }
+  .is-gallery-wall .gallery-end-wall {
+    background: var(--surface);
+    clip-path: polygon(45% 35%, 55% 35%, 55% 65%, 45% 65%);
   }
   .is-gallery-wall .project-gallery-camera {
     position: relative;
@@ -4223,45 +4242,29 @@ body::-webkit-scrollbar {
     min-height: 0;
     width: 100%;
     perspective: 600px;
-    perspective-origin: 50% 45%;
+    perspective-origin: 50% 50%;
     overflow: clip;
   }
   .is-gallery-wall .project-gallery-wall {
     position: absolute;
     left: 50%;
-    top: calc(100% - 124px);
+    top: 50%;
     width: 0;
     height: 0;
     transform-style: preserve-3d;
-    --camera-distance: 330px;
-    transform: translate3d(
-        var(--walk-x, 0px),
-        var(--walk-y, 0px),
-        calc(var(--camera-distance) + var(--walk-z, 24px))
-      )
-      rotateY(var(--wall-angle, 0deg));
+    transform: translate3d(var(--walk-x, 0px), var(--walk-y, 0px), var(--walk-z, -460px));
   }
   .is-gallery-wall .project-gallery-slot {
     display: block;
     position: absolute;
-    width: 300px;
-    height: 228px;
-    left: -150px;
-    top: -114px;
+    width: 580px;
+    height: 380px;
+    left: -290px;
+    top: -190px;
     margin: 0;
     transform-style: preserve-3d;
-    transform: rotateY(var(--print-angle, 0deg)) translateZ(-480px);
-    backface-visibility: hidden;
-  }
-  .is-gallery-wall .project-gallery-slot::before {
-    content: "";
-    position: absolute;
-    width: 313px;
-    height: 1000px;
-    left: -6.5px;
-    top: -700px;
-    background: var(--surface);
-    transform: translateZ(-10px);
+    transform: translate3d(var(--print-x, 0px), 0, var(--print-z, 0px))
+      rotateY(var(--print-angle, 70deg)) scale(var(--print-scale, 1));
     backface-visibility: hidden;
   }
   .is-gallery-wall .desk-project,
@@ -4281,9 +4284,9 @@ body::-webkit-scrollbar {
   }
   .is-gallery-wall .project-select > img,
   .is-gallery-wall .project-letter {
-    width: 300px;
+    width: 580px;
     min-width: 0;
-    height: 194px;
+    height: 340px;
     padding: 5px;
     object-fit: contain;
     background: var(--bg);
@@ -4297,7 +4300,7 @@ body::-webkit-scrollbar {
   }
   .is-gallery-wall .project-title-block strong {
     display: block;
-    font: 400 15px/1.15 var(--display);
+    font: 400 22px/1.15 var(--display);
     letter-spacing: -0.025em;
   }
   .is-gallery-wall .project-title-block .eyebrow,
@@ -4368,8 +4371,8 @@ body::-webkit-scrollbar {
     perspective: 850px;
   }
   .is-gallery-wall .project-gallery-wall {
-    --camera-distance: 240px;
-    top: calc(100% - 118px);
+    --print-scale: 0.62;
+    top: 50%;
   }
   .gallery-summary {
     display: none;

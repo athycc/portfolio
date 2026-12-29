@@ -86,22 +86,28 @@ export function ProjectGallery({
             (projects.length - 1),
         ),
       );
-      room.style.setProperty("--wall-angle", (-progress * 36).toFixed(3) + "deg");
-      // A reversible dolly and lateral stride make the camera travel past each print.
-      const stride = progress * Math.PI * 2;
-      room.style.setProperty("--walk-x", (Math.sin(stride) * 18).toFixed(2) + "px");
-      room.style.setProperty("--walk-y", (Math.sin(stride * 2) * 3).toFixed(2) + "px");
-      room.style.setProperty("--walk-z", (Math.cos(stride) * 24).toFixed(2) + "px");
+      // The camera moves down a straight corridor; each painting stays on its own side wall.
+      room.style.setProperty("--walk-x", (Math.cos(progress * Math.PI) * 8).toFixed(2) + "px");
+      room.style.setProperty("--walk-y", (Math.sin(progress * Math.PI * 2) * 2).toFixed(2) + "px");
+      room.style.setProperty("--walk-z", (progress * 300 - 460).toFixed(2) + "px");
       element.dataset.position = progress.toFixed(3);
       const nearest = Math.round(progress);
       setActive((previous) => (previous === nearest ? previous : nearest));
       room.querySelectorAll<HTMLElement>(".project-gallery-slot").forEach((slot, index) => {
-        const distance = Math.abs(index - progress);
-        slot.style.setProperty("--print-angle", index * 36 + "deg");
-        slot.style.opacity = distance < 2.6 ? "1" : "0";
-        slot.style.pointerEvents = distance < 1.2 ? "auto" : "none";
+        const side = index % 2 === 0 ? -1 : 1;
+        const distance = index - progress;
+        const opacity = Math.max(0, Math.min(1, (distance + 0.85) / 0.4, (5 - distance) / 0.8));
+        slot.dataset.wall = side < 0 ? "left" : "right";
+        slot.style.setProperty(
+          "--print-x",
+          (side * Math.max(200, innerWidth * 0.55)).toFixed(2) + "px",
+        );
+        slot.style.setProperty("--print-z", -index * 300 + "px");
+        slot.style.setProperty("--print-angle", -side * 70 + "deg");
+        slot.style.opacity = String(opacity);
+        slot.style.pointerEvents = opacity > 0 ? "auto" : "none";
         const button = slot.querySelector<HTMLButtonElement>(".project-select");
-        if (button) button.tabIndex = index === nearest ? 0 : -1;
+        if (button) button.tabIndex = index === nearest || index === nearest + 1 ? 0 : -1;
       });
     }
     const queue = () => {
@@ -114,11 +120,12 @@ export function ProjectGallery({
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", queue);
       window.removeEventListener("resize", queue);
-      ["--wall-angle", "--walk-x", "--walk-y", "--walk-z"].forEach((name) =>
-        room.style.removeProperty(name),
-      );
+      ["--walk-x", "--walk-y", "--walk-z"].forEach((name) => room.style.removeProperty(name));
       room.querySelectorAll<HTMLElement>(".project-gallery-slot").forEach((slot) => {
-        slot.style.removeProperty("--print-angle");
+        ["--print-angle", "--print-x", "--print-z"].forEach((name) =>
+          slot.style.removeProperty(name),
+        );
+        delete slot.dataset.wall;
         slot.style.removeProperty("opacity");
         slot.style.removeProperty("pointer-events");
         slot.querySelector<HTMLButtonElement>(".project-select")?.removeAttribute("tabindex");
@@ -130,11 +137,19 @@ export function ProjectGallery({
     if (!inWall || !openProject || !dialog.current) return;
     const modal = dialog.current;
     const overflow = document.body.style.overflow;
+    const opener = document.activeElement as HTMLElement | null;
+    const scrollPosition = scrollY,
+      path = location.pathname;
     document.body.style.overflow = "hidden";
     modal.showModal();
     return () => {
       modal.close();
       document.body.style.overflow = overflow;
+      // Browsers can scroll a transformed wall button into view when restoring modal focus.
+      if (location.pathname === path && opener?.isConnected) {
+        window.scrollTo({ top: scrollPosition, behavior: "instant" });
+        opener.focus({ preventScroll: true });
+      }
     };
   }, [inWall, openProject]);
 
@@ -143,12 +158,13 @@ export function ProjectGallery({
       <div
         ref={host}
         className={"project-gallery" + (inWall ? " is-gallery-wall" : "")}
+        data-gallery-kind={inWall ? "corridor" : "list"}
         style={{ "--print-count": projects.length } as CSSProperties}
       >
         <div
           className="project-gallery-stage"
           role={inWall ? "region" : undefined}
-          aria-label={inWall ? "Project gallery wall" : undefined}
+          aria-label={inWall ? "Walk-through project gallery" : undefined}
           onKeyDown={(event) => {
             if (!inWall || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
             event.preventDefault();
@@ -183,10 +199,14 @@ export function ProjectGallery({
               </button>
             </div>
           )}
-          <div className="gallery-room" aria-hidden="true">
-            <span className="gallery-floor" />
-          </div>
           <div className="project-gallery-camera">
+            <div className="gallery-room" aria-hidden="true">
+              <span className="gallery-floor" />
+              <span className="gallery-ceiling" />
+              <span className="gallery-left-wall" />
+              <span className="gallery-right-wall" />
+              <span className="gallery-end-wall" />
+            </div>
             <div className="project-gallery-wall" ref={wall}>
               {projects.map((project) => renderProject(project, inWall))}
             </div>

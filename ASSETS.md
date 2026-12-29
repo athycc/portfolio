@@ -98,3 +98,8 @@ The supplied MotionSites print-gallery preview was viewed again at desktop and 3
 ## Motion curtain direction
 
 Catherine supplied https://motion.dev/ui/page-transitions. The public descriptions and curtain preview were reviewed; the interactive demo at https://examples.motion.dev/ui/sections/page-curtains?chrome=hidden required Motion+ membership. No members-only source or assets were accessed or copied. The portfolio's slanted wipe, route/section handoff and staggered reveals are original code using the existing Framer Motion dependency, portfolio typography and theme colors. The gallery's larger frames and camera path use the same existing project images and data.
+
+
+## Side-wall corridor gallery
+
+The straight walking corridor, side-wall placements, depth progression and architectural surfaces are original CSS 3D and browser scroll code. All paintings use the same existing portfolio project images. No external room model, gallery artwork, font or source code was introduced.
