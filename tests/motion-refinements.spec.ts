@@ -133,6 +133,7 @@ test("real keyboard rotates with scroll and keeps its projected controls usable"
 test("3D keycaps remain unobscured in both themes and RGB stays beneath the hovered cap", async ({
   page,
 }, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
   test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -191,29 +192,18 @@ test("3D keycaps remain unobscured in both themes and RGB stays beneath the hove
   await page.screenshot({ path: info.outputPath("life-no-glow.png") });
 });
 
-test("mobile keyboard rotates while crossing the phone viewport", async ({ page }, info) => {
+test("mobile omits the keyboard and does not request its logo textures", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "Phone layout");
-  test.setTimeout(60000);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const textures: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/desk/icons/ink/")) textures.push(request.url());
+  });
   await page.goto("/");
-  const panel = page.locator(".keyboard-3d");
-  await panel.scrollIntoViewIfNeeded();
-  await expect(panel).toHaveAttribute("data-renderer", "webgl", { timeout: 20000 });
-  const range = await panel.evaluate((el) => ({
-    top: el.getBoundingClientRect().top + scrollY,
-    height: el.clientHeight,
-  }));
-  const canvas = page.locator(".keyboard-canvas canvas");
-  const yaw = async () =>
-    JSON.parse((await canvas.getAttribute("data-rotation")) || '{"y":0}').y as number;
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), range.top - 500);
-  await expect.poll(yaw).toBeLessThan(0);
-  const first = await yaw();
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), range.top - 40);
-  await expect.poll(async () => Math.abs((await yaw()) - first)).toBeGreaterThan(0.1);
-  await panel.screenshot({ path: info.outputPath("mobile-rotated-keyboard.png") });
+  await page.locator(".life-stage").scrollIntoViewIfNeeded();
+  await expect(page.locator(".keyboard-panel,.keyboard-3d,.keyboard-canvas")).toHaveCount(0);
+  expect(textures).toEqual([]);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect.poll(yaw).toBe(0);
+  await expect(page.locator(".keyboard-panel")).toHaveCount(0);
 });
 
 test("mobile footer particles respond to touch and settle again", async ({ page }, info) => {
@@ -260,34 +250,6 @@ test("mobile headline responds to a real touch press without needing hover", asy
   await expect
     .poll(() => word.evaluate((el) => Math.abs(new DOMMatrix(getComputedStyle(el).transform).m42)))
     .toBeLessThan(0.2);
-});
-
-test("mobile keyboard loading preserves the scroll geometry", async ({ page }, info) => {
-  test.skip(info.project.name !== "mobile", "Phone loading layout");
-  test.setTimeout(60000);
-  let release!: () => void;
-  const blocked = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route("**/desk/icons/ink/**", async (route) => {
-    await blocked;
-    await route.continue();
-  });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  const keyboard = page.locator(".keyboard-3d");
-  await keyboard.scrollIntoViewIfNeeded();
-  await expect(keyboard).toHaveAttribute("data-renderer", "loading");
-  const dimensions = () =>
-    page.evaluate(() => ({
-      height: document.querySelector(".keyboard-scene")!.getBoundingClientRect().height,
-      lifeTop: document.querySelector(".life-scroll")!.getBoundingClientRect().top + scrollY,
-    }));
-  const before = await dimensions();
-  release();
-  await expect(keyboard).toHaveAttribute("data-renderer", "webgl", { timeout: 20000 });
-  const after = await dimensions();
-  expect(Math.abs(after.height - before.height)).toBeLessThan(2);
-  expect(Math.abs(after.lifeTop - before.lifeTop)).toBeLessThan(2);
 });
 
 test("mobile footer assembles automatically and ripples with scrolling", async ({ page }, info) => {
@@ -412,7 +374,7 @@ test("mobile gallery walks forward between clickable left and right project wall
   await page.screenshot({ path: info.outputPath("mobile-gallery-turned.png") });
   await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(3));
   await expect.poll(async () => Math.abs((await travel()) - before)).toBeLessThan(0.1);
-  await gallery.getByRole("button", { name: "View project", exact: true }).click();
+  await tapImage(rightImage);
   const dialog = page.getByRole("dialog", { name: "InternHub", exact: true });
   await expect(dialog).toBeVisible();
   await expect(dialog.locator("img")).toBeVisible();
@@ -422,7 +384,9 @@ test("mobile gallery walks forward between clickable left and right project wall
   await expect(dialog).not.toBeVisible();
   await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(13));
   await expect(gallery.locator(".gallery-position")).toHaveText("14 / 14");
-  await expect(gallery.locator(".gallery-caption h3")).toHaveText("Autonomous Sumobot");
+  await expect(gallery.locator(".gallery-caption")).toHaveCount(0);
+  await expect(gallery.locator(".project-outcome").first()).not.toBeVisible();
+  await expect(page.locator(".keyboard-panel")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page
     .getByRole("group", { name: "Filter projects", exact: true })
@@ -431,14 +395,15 @@ test("mobile gallery walks forward between clickable left and right project wall
   await expect(gallery.locator(".desk-project")).toHaveCount(2);
   await gallery.getByRole("button", { name: "Next", exact: true }).click();
   await expect(gallery.locator(".gallery-position")).toHaveText("2 / 2");
-  await gallery.getByRole("button", { name: "View project", exact: true }).click();
+  await tapImage(gallery.locator('[data-project-id="looker"] .project-select img'));
   const financial = page.getByRole("dialog", { name: "Financial Dashboard", exact: true });
   await expect(financial).toBeVisible();
   await financial
-    .getByRole("button", { name: "Show project tools for P&L analysis", exact: true })
+    .getByRole("button", { name: "Filter projects using Power BI", exact: true })
     .click();
   await expect(financial).not.toBeVisible();
-  await expect(page.getByRole("button", { name: "Power BI", exact: true })).toBeFocused();
+  await expect(page.locator(".keyboard-panel")).toHaveCount(0);
+  await expect(page.locator(".technology-filter")).toContainText("Power BI");
   await page
     .getByRole("group", { name: "Project presentation", exact: true })
     .getByRole("button", { name: "List", exact: true })
@@ -526,16 +491,26 @@ test("gallery wall controls and frames fit short phones and retain the desktop l
           parseFloat(getComputedStyle(el.querySelector(".project-gallery-stage")!).top),
       );
       await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), top);
-      const controls = await gallery.locator(".gallery-controls").boundingBox();
-      expect(controls!.x).toBeGreaterThanOrEqual(0);
-      expect(controls!.x + controls!.width).toBeLessThanOrEqual(width);
-      expect(controls!.y + controls!.height).toBeLessThanOrEqual(height);
-      const image = await gallery.locator(".project-select img").first().boundingBox();
-      expect(image!.y + image!.height).toBeLessThan(
-        (await gallery.locator(".gallery-caption").boundingBox())!.y,
+      const stage = (await gallery.locator(".project-gallery-stage").boundingBox())!;
+      const camera = (await gallery.locator(".project-gallery-camera").boundingBox())!;
+      expect(Math.abs(stage.y)).toBeLessThan(2);
+      expect(stage.height).toBe(height);
+      expect(camera.height).toBe(height);
+      expect(stage.width).toBe(width);
+      await expect(gallery.locator(".gallery-caption")).toHaveCount(0);
+      const controls = (await gallery.locator(".gallery-navigation").boundingBox())!;
+      expect(controls.x).toBeGreaterThanOrEqual(0);
+      expect(controls.x + controls.width).toBeLessThanOrEqual(width);
+      expect(controls.y + controls.height).toBeLessThanOrEqual(height);
+      const image = (await gallery.locator(".project-select img").first().boundingBox())!;
+      expect(image.y).toBeGreaterThanOrEqual(0);
+      expect(image.y + image.height).toBeLessThan(height);
+      if (width === 390)
+        await page.screenshot({ path: info.outputPath("fullscreen-walking-gallery.png") });
+      await page.touchscreen.tap(
+        (Math.max(0, image.x) + Math.min(width, image.x + image.width)) / 2,
+        image.y + image.height / 2,
       );
-      if (width === 390) await page.screenshot({ path: info.outputPath("gallery-wall-390.png") });
-      await page.locator(".gallery-controls .gallery-open").click();
       const modal = page.getByRole("dialog", { name: "SCD Mega Manila", exact: true });
       await expect(modal).toBeVisible();
       expect((await modal.boundingBox())!.height).toBeLessThanOrEqual(height);
@@ -544,6 +519,7 @@ test("gallery wall controls and frames fit short phones and retain the desktop l
       await expect(page.locator(".is-gallery-wall")).toHaveCount(0);
       await expect(page.locator(".desk-project")).toHaveCount(14);
     }
+    await expect(page.locator(".keyboard-panel")).toHaveCount(width < 1024 ? 0 : 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -626,7 +602,11 @@ test("gallery project notes transition closes the dialog and restores page scrol
       parseFloat(getComputedStyle(el.querySelector(".project-gallery-stage")!).top),
   );
   await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), start);
-  await gallery.getByRole("button", { name: "View project", exact: true }).click();
+  const image = (await gallery.locator(".project-select img").first().boundingBox())!;
+  await page.touchscreen.tap(
+    (Math.max(0, image.x) + Math.min(360, image.x + image.width)) / 2,
+    image.y + image.height / 2,
+  );
   const dialog = page.getByRole("dialog", { name: "SCD Mega Manila", exact: true });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("link", { name: "Read project notes", exact: true }).click();

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ExperienceTimeline } from "./experience-timeline";
 import { SkillsKeyboard } from "./skills-keyboard";
@@ -7,7 +7,18 @@ import { deskProjects, skillMatches, keyboardGroups, deskWriting } from "@/data/
 import { portfolio, type Project } from "@/data/portfolio";
 import { ProjectGallery } from "./project-gallery";
 
+const desktopKeyboardQuery = "(min-width: 1024px)";
+function subscribeDesktopKeyboard(callback: () => void) {
+  const media = matchMedia(desktopKeyboardQuery);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
 export function DeskWork() {
+  const desktopKeyboard = useSyncExternalStore(
+    subscribeDesktopKeyboard,
+    () => matchMedia(desktopKeyboardQuery).matches,
+    () => false,
+  );
   const [selected, setSelected] = useState<string | null>(null),
     [hovered, setHovered] = useState<string | null>(null),
     [skill, setSkill] = useState(""),
@@ -29,6 +40,7 @@ export function DeskWork() {
     } catch {}
   }
   useEffect(() => {
+    if (!desktopKeyboard) return;
     const unlock = () => unlockAudio();
     window.addEventListener("pointerdown", unlock, { once: true });
     window.addEventListener("keydown", unlock, { once: true });
@@ -36,7 +48,7 @@ export function DeskWork() {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
     };
-  }, []);
+  }, [desktopKeyboard]);
   const keyboard = useRef<HTMLElement>(null);
   const [galleryProject, setGalleryProject] = useState<Project | null>(null);
   const [toolFilter, setToolFilter] = useState("");
@@ -118,10 +130,12 @@ export function DeskWork() {
       setHovered(null);
     }
     setSelected(projectId);
+    if (!desktopKeyboard) return;
     requestAnimationFrame(() => {
-      const key = [
-        ...keyboard.current!.querySelectorAll<HTMLButtonElement>("[data-key-name]"),
-      ].find((button) => button.dataset.keyName === keyName);
+      if (!keyboard.current) return;
+      const key = [...keyboard.current.querySelectorAll<HTMLButtonElement>("[data-key-name]")].find(
+        (button) => button.dataset.keyName === keyName,
+      );
       keyboard.current?.scrollIntoView({
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
         block: "center",
@@ -201,7 +215,11 @@ export function DeskWork() {
           <br />
           <em>One curious mind.</em>
         </h2>
-        <p>Choose a project. See the tools behind it light up.</p>
+        <p>
+          {desktopKeyboard
+            ? "Choose a project. See the tools behind it light up."
+            : "Explore the projects and the ideas behind them."}
+        </p>
       </div>
       <div className="project-keyboard-layout">
         <div className="desk-project-list">
@@ -251,10 +269,6 @@ export function DeskWork() {
             projects={visible}
             openProject={galleryProject}
             onClose={() => setGalleryProject(null)}
-            onOpen={(p) => {
-              setSelected(p.id);
-              setGalleryProject(p);
-            }}
             detail={galleryProject ? projectDetails(galleryProject, true) : null}
             renderProject={(p, inWall) => (
               <div className="project-gallery-slot" key={p.id}>
@@ -320,57 +334,59 @@ export function DeskWork() {
             The original project archive
           </a>
         </div>
-        <aside ref={keyboard} className="keyboard-panel" aria-label="Interactive skills keyboard">
-          <SkillsKeyboard
-            tools={active?.tech || []}
-            skill={skill}
-            selectedSkill={toolFilter}
-            sound={sound}
-            audioReady={audioReady}
-            onHoverSound={() => playClick(true)}
-            onPress={press}
-            onHover={setSkill}
-            onSound={() => {
-              if (sound && !audioReady) {
-                unlockAudio();
-                return;
-              }
-              setSound(!sound);
-              if (!sound) unlockAudio();
-            }}
-            onClear={() => {
-              playClick();
-              setSelected(null);
-              setHovered(null);
-              setSkill("");
-              setToolFilter("");
-              setFilter("all");
-            }}
-          />
-          <div className="sr-only" aria-live="polite">
-            <p>
-              {active ? (
-                <>
-                  <span className="feedback-dot" /> Tools behind <strong>{active.title}</strong>
-                </>
-              ) : (
-                "Select a project to see its tools."
-              )}
-            </p>
-            <p className="skill-feedback">
-              {feedbackSkill ? (
-                <>
-                  <strong>{feedbackSkill}</strong>
-                  {matches.length
-                    ? " · " + matches.map((p) => p.title).join(", ")
-                    : " · Listed in my résumé toolkit"}
-                </>
-              ) : (
-                "Select a technology to see related projects."
-              )}
-            </p>
-          </div>
-        </aside>
+        {desktopKeyboard && (
+          <aside ref={keyboard} className="keyboard-panel" aria-label="Interactive skills keyboard">
+            <SkillsKeyboard
+              tools={active?.tech || []}
+              skill={skill}
+              selectedSkill={toolFilter}
+              sound={sound}
+              audioReady={audioReady}
+              onHoverSound={() => playClick(true)}
+              onPress={press}
+              onHover={setSkill}
+              onSound={() => {
+                if (sound && !audioReady) {
+                  unlockAudio();
+                  return;
+                }
+                setSound(!sound);
+                if (!sound) unlockAudio();
+              }}
+              onClear={() => {
+                playClick();
+                setSelected(null);
+                setHovered(null);
+                setSkill("");
+                setToolFilter("");
+                setFilter("all");
+              }}
+            />
+            <div className="sr-only" aria-live="polite">
+              <p>
+                {active ? (
+                  <>
+                    <span className="feedback-dot" /> Tools behind <strong>{active.title}</strong>
+                  </>
+                ) : (
+                  "Select a project to see its tools."
+                )}
+              </p>
+              <p className="skill-feedback">
+                {feedbackSkill ? (
+                  <>
+                    <strong>{feedbackSkill}</strong>
+                    {matches.length
+                      ? " · " + matches.map((p) => p.title).join(", ")
+                      : " · Listed in my résumé toolkit"}
+                  </>
+                ) : (
+                  "Select a technology to see related projects."
+                )}
+              </p>
+            </div>
+          </aside>
+        )}
       </div>
       <section className="desk-writing" aria-labelledby="writing-title">
         <h3 id="writing-title">Writing</h3>

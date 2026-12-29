@@ -62,7 +62,8 @@ test("mobile navigation stays behind a hamburger while scrolling", async ({ page
   await expect(nav).not.toBeVisible();
 });
 
-test("mechanical click sound starts on a key gesture and respects mute", async ({ page }) => {
+test("mechanical click sound starts on a key gesture and respects mute", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
   await page.addInitScript(() => {
     (window as Window & { clickSources: number }).clickSources = 0;
     const create = AudioContext.prototype.createBufferSource;
@@ -145,6 +146,10 @@ test("header appears only at scroll idle and the keyboard footer stays removed",
     await page.keyboard.press("Escape");
   }
   await expect(page.locator(".keyboard-bottom,.keyboard-feedback")).toHaveCount(0);
+  if (page.viewportSize()!.width < 1024) {
+    await expect(page.locator(".keyboard-panel")).toHaveCount(0);
+    return;
+  }
   const status = await page.locator(".skill-feedback").evaluate((el) => {
     const rect = el.closest(".sr-only")!.getBoundingClientRect();
     return { width: rect.width, height: rect.height };

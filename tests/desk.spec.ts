@@ -124,6 +124,11 @@ test("all 14 projects connect their real tools to the keyboard and retain case r
   });
   await south.click();
   await expect(south).toHaveAttribute("aria-expanded", "true");
+  if (page.viewportSize()!.width < 1024) {
+    await expect(page.locator(".keyboard-panel")).toHaveCount(0);
+    await expect(page.locator("#project-detail-south")).toContainText("Playwright");
+    return;
+  }
   await page.locator(".keyboard-3d").scrollIntoViewIfNeeded();
   await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl", {
     timeout: 20000,
@@ -274,6 +279,7 @@ test("contact form validates input and opens a draft without sending", async ({
 test("real 3D keycaps load technology artwork and keep the keyboard inside the page", async ({
   page,
 }, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
   await page.goto("/");
   await page
     .getByRole("button", {
@@ -449,7 +455,10 @@ test("Life photo cloud follows scroll in both directions and opens real photos",
   await expect.poll(() => first.evaluate((e) => getComputedStyle(e).transform)).toBe(still);
 });
 
-test("unsupported WebGL keeps every technology and project connection usable", async ({ page }) => {
+test("unsupported WebGL keeps every technology and project connection usable", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
@@ -469,7 +478,8 @@ test("unsupported WebGL keeps every technology and project connection usable", a
 
 test("technology keys filter projects and project tools reveal their matching keys", async ({
   page,
-}) => {
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
   await page.goto("/");
   await page
     .getByRole("button", {

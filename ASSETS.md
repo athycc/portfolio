@@ -103,3 +103,8 @@ Catherine supplied https://motion.dev/ui/page-transitions. The public descriptio
 ## Side-wall corridor gallery
 
 The straight walking corridor, side-wall placements, depth progression and architectural surfaces are original CSS 3D and browser scroll code. All paintings use the same existing portfolio project images. No external room model, gallery artwork, font or source code was introduced.
+
+
+## Full-screen mobile gallery refinement
+
+The corridor uses the same existing project artwork, data and original CSS perspective scene. The full-viewport framing and image-only detail triggers add no third-party assets or dependencies. The existing keyboard is retained for desktop layouts.

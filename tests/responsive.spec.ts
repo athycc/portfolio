@@ -60,25 +60,29 @@ test("portfolio and raised keys fit common phone, tablet, landscape and desktop 
     expect(overlaps, String(width) + "px headline overlap").toEqual([]);
     if ([360, 768, 1280].includes(width))
       await page.screenshot({ path: info.outputPath("hero-" + width + ".png") });
-    await page.locator(".keyboard-panel").scrollIntoViewIfNeeded();
-    await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-    );
-    const clipped = await page.locator(".key-hit").evaluateAll((keys) => {
-      const stage = document.querySelector(".keyboard-scene")!.getBoundingClientRect();
-      return keys
-        .filter((key) => {
-          const r = key.getBoundingClientRect();
-          return (
-            r.left < stage.left - 1 ||
-            r.right > stage.right + 1 ||
-            r.top < stage.top - 1 ||
-            r.bottom > stage.bottom + 1
-          );
-        })
-        .map((key) => key.getAttribute("data-key-name"));
-    });
-    expect(clipped, String(width) + "px keyboard key clipping").toEqual([]);
+    if (width >= 1024) {
+      await page.locator(".keyboard-panel").scrollIntoViewIfNeeded();
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      const clipped = await page.locator(".key-hit").evaluateAll((keys) => {
+        const stage = document.querySelector(".keyboard-scene")!.getBoundingClientRect();
+        return keys
+          .filter((key) => {
+            const r = key.getBoundingClientRect();
+            return (
+              r.left < stage.left - 1 ||
+              r.right > stage.right + 1 ||
+              r.top < stage.top - 1 ||
+              r.bottom > stage.bottom + 1
+            );
+          })
+          .map((key) => key.getAttribute("data-key-name"));
+      });
+      expect(clipped, String(width) + "px keyboard key clipping").toEqual([]);
+    } else {
+      await expect(page.locator(".keyboard-panel,.keyboard-3d")).toHaveCount(0);
+    }
     for (const selector of [".life-stage", ".desk-footer"]) {
       await page.locator(selector).scrollIntoViewIfNeeded();
       expect(

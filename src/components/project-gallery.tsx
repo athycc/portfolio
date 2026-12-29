@@ -22,14 +22,12 @@ export function ProjectGallery({
   renderProject,
   openProject,
   detail,
-  onOpen,
   onClose,
 }: {
   projects: Project[];
   renderProject: (project: Project, inWall: boolean) => ReactNode;
   openProject: Project | null;
   detail: ReactNode;
-  onOpen: (project: Project) => void;
   onClose: () => void;
 }) {
   const phone = useSyncExternalStore(
@@ -44,7 +42,6 @@ export function ProjectGallery({
     wall = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const inWall = phone && !list && !reduced && projects.length > 0;
-  const current = projects[Math.min(active, projects.length - 1)];
   const signature = projects.map((p) => p.id).join("|");
 
   function move(index: number) {
@@ -211,30 +208,18 @@ export function ProjectGallery({
               {projects.map((project) => renderProject(project, inWall))}
             </div>
           </div>
-          {inWall && current && (
-            <div className="gallery-caption">
-              <p className="gallery-position" aria-live="polite">
+
+          {inWall && (
+            <div className="gallery-navigation" aria-label="Gallery navigation">
+              <button onClick={() => move(active - 1)} disabled={active === 0}>
+                Previous
+              </button>
+              <span className="gallery-position" aria-live="polite">
                 {active + 1} / {projects.length}
-              </p>
-              <h3>{current.title}</h3>
-              <p className="gallery-role">{current.role}</p>
-              <p className="gallery-summary">{current.summary}</p>
-              <div className="gallery-controls">
-                <button onClick={() => move(active - 1)} disabled={active === 0}>
-                  Previous
-                </button>
-                <button
-                  className="gallery-open"
-                  aria-haspopup="dialog"
-                  aria-controls="gallery-project-modal"
-                  onClick={() => onOpen(current)}
-                >
-                  View project
-                </button>
-                <button onClick={() => move(active + 1)} disabled={active === projects.length - 1}>
-                  Next
-                </button>
-              </div>
+              </span>
+              <button onClick={() => move(active + 1)} disabled={active === projects.length - 1}>
+                Next
+              </button>
             </div>
           )}
         </div>
