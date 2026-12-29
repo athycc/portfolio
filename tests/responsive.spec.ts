@@ -37,7 +37,7 @@ test("portfolio and raised keys fit common phone, tablet, landscape and desktop 
   ]) {
     await page.setViewportSize({ width, height });
     const menu = page.getByRole("button", { name: "Open navigation", exact: true });
-    if (await menu.isVisible()) await menu.click();
+    if (width < 800) await menu.click();
     await page.getByRole("link", { name: "About", exact: true }).click();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
