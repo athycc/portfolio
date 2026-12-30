@@ -51,7 +51,8 @@ export function PhotoStory({
         card.style.setProperty("--story-y", `${normalized * 72}px`);
         card.style.setProperty("--story-angle", `${normalized * 9}deg`);
         card.style.setProperty("--story-scale", String(1 - Math.abs(normalized) * 0.07));
-        card.style.opacity = String(Math.max(0, 1 - Math.abs(distance) * 0.74));
+        // Keep the foreground photograph opaque while the surrounding stack recedes.
+        card.style.opacity = String(Math.max(0, 1 - Math.max(0, Math.abs(distance) - 0.55) * 2));
         card.style.zIndex = String(10 - Math.round(Math.abs(distance) * 3));
       });
     };
