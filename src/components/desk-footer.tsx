@@ -5,6 +5,7 @@ import { motion, useMotionValue, useSpring, useInView } from "framer-motion";
 import { ParticleHeading } from "./particle-heading";
 import { email } from "@/data/portfolio";
 import { SectionWipe } from "./section-wipe";
+import { RevealWords } from "./reveal-words";
 
 export function DeskFooter() {
   const character = useRef<HTMLDivElement>(null);
@@ -108,7 +109,9 @@ export function DeskFooter() {
           <ParticleHeading />
           <div className="footer-contact-list">
             <div>
-              <a href={"mailto:" + email}>{email}</a>
+              <a href={"mailto:" + email}>
+                <RevealWords text={email} />
+              </a>
               <button className="copy-email" onClick={copy} aria-label="Copy email address">
                 COPY
               </button>
@@ -118,13 +121,13 @@ export function DeskFooter() {
               target="_blank"
               rel="noreferrer"
             >
-              LinkedIn
+              <RevealWords text="LinkedIn" />
             </a>
             <a href="https://github.com/athycc" target="_blank" rel="noreferrer">
-              GitHub
+              <RevealWords text="GitHub" />
             </a>
             <a href="/resume/catherine-notado.pdf" target="_blank" rel="noreferrer">
-              Résumé
+              <RevealWords text="Résumé" />
             </a>
           </div>
           <p className="copy-status" role="status">

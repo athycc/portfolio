@@ -31,9 +31,15 @@ function ExperienceStep({ entry }: { entry: Experience }) {
         }}
       >
         <p className="experience-period">{entry.period}</p>
-        <h3>{entry.role}</h3>
-        <p className="experience-org">{entry.org}</p>
-        <p className="experience-summary">{entry.summary}</p>
+        <h3>
+          <RevealWords text={entry.role} />
+        </h3>
+        <p className="experience-org">
+          <RevealWords text={entry.org} />
+        </p>
+        <p className="experience-summary">
+          <RevealWords text={entry.summary} />
+        </p>
         {entry.bullets.length > 0 && (
           <details>
             <summary>

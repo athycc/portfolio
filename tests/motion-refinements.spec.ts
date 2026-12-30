@@ -21,7 +21,9 @@ test("complete motion motifs animate, pause, preserve text and fit both themes",
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
     "What if, into what works.",
   );
-  await expect.poll(() => word.textContent(), { intervals: [20, 30, 50] }).toBe("What");
+  await expect
+    .poll(() => word.locator(".pixel-text-ink").textContent(), { intervals: [20, 30, 50] })
+    .toBe("What");
   expect(
     Math.abs((await word.evaluate((el) => (el as HTMLElement).offsetWidth)) - width),
   ).toBeLessThan(1);

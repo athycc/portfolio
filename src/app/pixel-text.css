@@ -1,0 +1,123 @@
+/* A moving dither window resolves to solid ink. Glyphs retain their original font. */
+.pixel-text.section-reveal {
+  transform: none;
+  opacity: 1;
+}
+.decoded-text > .pixel-text-window {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 25%;
+  display: block;
+  overflow: clip;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-100%);
+}
+.pixel-text-grain {
+  display: block;
+  position: relative;
+  width: 400%;
+  white-space: pre;
+  transform: translateX(25%);
+  mask-image: radial-gradient(circle, #000 0.65px, transparent 0.95px);
+  mask-size: 2px 2px;
+  color: inherit;
+}
+.pixel-text.is-revealed > .pixel-text-ink {
+  animation: pixel-ink-resolve var(--motion-reveal) var(--ease) both;
+  animation-delay: calc(min(var(--word-index, 0), 8) * var(--motion-stagger));
+}
+.pixel-text.is-revealed > .pixel-text-window {
+  animation: pixel-window-pass var(--motion-reveal) linear both;
+  animation-delay: calc(min(var(--word-index, 0), 8) * var(--motion-stagger));
+}
+.pixel-text.is-revealed .pixel-text-grain {
+  animation: pixel-grain-pass var(--motion-reveal) linear both;
+  animation-delay: calc(min(var(--word-index, 0), 8) * var(--motion-stagger));
+}
+@keyframes pixel-ink-resolve {
+  0%,
+  15% {
+    opacity: 0.16;
+  }
+  65% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes pixel-window-pass {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  8%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(400%);
+    opacity: 0;
+  }
+}
+@keyframes pixel-grain-pass {
+  from {
+    transform: translateX(25%);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+@media (hover: hover) {
+  .pixel-text:hover > .pixel-text-window,
+  a:focus-visible .pixel-text > .pixel-text-window,
+  button:focus-visible .pixel-text > .pixel-text-window {
+    animation-name: pixel-window-hover;
+    animation-delay: 0s;
+  }
+  .pixel-text:hover .pixel-text-grain,
+  a:focus-visible .pixel-text .pixel-text-grain,
+  button:focus-visible .pixel-text .pixel-text-grain {
+    animation-name: pixel-grain-hover;
+    animation-delay: 0s;
+  }
+}
+@keyframes pixel-window-hover {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  8%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(400%);
+    opacity: 0;
+  }
+}
+@keyframes pixel-grain-hover {
+  from {
+    transform: translateX(25%);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-text > .pixel-text-ink {
+    animation: none !important;
+    opacity: 1;
+  }
+  .pixel-text > .pixel-text-window {
+    display: none !important;
+  }
+}
+html[data-motion-paused="true"] .pixel-text > .pixel-text-ink {
+  animation: none;
+  opacity: 1;
+}
+html[data-motion-paused="true"] .pixel-text > .pixel-text-window {
+  display: none;
+}

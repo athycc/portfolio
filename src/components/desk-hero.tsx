@@ -22,6 +22,7 @@ import { deskCopy } from "@/data/desk-content";
 import { PixelField } from "./pixel-field";
 import { ImageShutter } from "./image-shutter";
 import { DecodedText } from "./decoded-text";
+import { RevealWords } from "./reveal-words";
 import { captureImageOrigin, animateDialogImage } from "./dialog-image-motion";
 
 function HeroWords({
@@ -364,13 +365,13 @@ export function DeskHero() {
             </em>
           </h1>
           <p className="hero-intro-copy">
-            <span>{deskCopy.intro}</span>
+            <RevealWords text={deskCopy.intro} />
           </p>
           <p className="hero-disciplines">
             <span>{deskCopy.disciplines}</span>
           </p>
           <p className="hero-bio">
-            <span>{deskCopy.bio}</span>
+            <RevealWords text={deskCopy.bio} />
           </p>
         </motion.div>
         {items.map((item) => (

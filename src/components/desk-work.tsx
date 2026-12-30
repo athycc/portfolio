@@ -221,8 +221,7 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
               <RevealWords text="is the interesting part." />
             </h2>
             <p>
-              Business technology, data, software, and the people behind it. Here’s where I’ve been
-              putting them into practice.
+              <RevealWords text="Business technology, data, software, and the people behind it. Here’s where I’ve been putting them into practice." />
             </p>
           </div>
           <ExperienceTimeline />
@@ -246,9 +245,13 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
               </em>
             </h2>
             <p>
-              {desktopKeyboard
-                ? "Choose a project. See the tools behind it light up."
-                : "Explore the projects and the ideas behind them."}
+              <RevealWords
+                text={
+                  desktopKeyboard
+                    ? "Choose a project. See the tools behind it light up."
+                    : "Explore the projects and the ideas behind them."
+                }
+              />
             </p>
           </div>
           <div className="project-keyboard-layout" data-layout={galleryOnly ? "paired" : undefined}>
@@ -347,7 +350,9 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
                         )}
                         <span className="project-title-block">
                           <span className="eyebrow">{p.role}</span>
-                          <strong>{p.title}</strong>
+                          <strong>
+                            <RevealWords text={p.title} />
+                          </strong>
                           <span className="project-outcome">{p.summary}</span>
                         </span>
                         {viewed === p.id && <ImageShutter />}
@@ -434,10 +439,14 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
         <>
           <section className="desk-writing motion-scene" aria-labelledby="writing-title">
             <SectionWipe />
-            <h3 id="writing-title">Writing</h3>
+            <h3 id="writing-title">
+              <RevealWords text="Writing" />
+            </h3>
             {deskWriting.map((article) => (
               <a key={article.url} href={article.url} target="_blank" rel="noreferrer">
-                <strong>{article.title}</strong>
+                <strong>
+                  <RevealWords text={article.title} />
+                </strong>
                 <span>
                   {article.platform} · {article.date}
                 </span>
@@ -449,7 +458,9 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
               <summary>Community, leadership & volunteering</summary>
               <div className="background-columns">
                 <div>
-                  <h3>Building community</h3>
+                  <h3>
+                    <RevealWords text="Building community" />
+                  </h3>
                   <p>
                     Founder & CEO · AWS Student Builder Group Alpha
                     <br />
@@ -470,10 +481,14 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
                   </p>
                 </div>
                 <div>
-                  <h3>Showing up</h3>
+                  <h3>
+                    <RevealWords text="Showing up" />
+                  </h3>
                   {portfolio.volunteering.map(([role, period, ...bullets]) => (
                     <article className="volunteer-role" key={role}>
-                      <h4>{role}</h4>
+                      <h4>
+                        <RevealWords text={role} />
+                      </h4>
                       <small>{period}</small>
                       <ul>
                         {bullets.map((bullet) => (
@@ -488,7 +503,9 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
             <details>
               <summary>Education</summary>
               <div className="background-content">
-                <h3>Rizal Technological University</h3>
+                <h3>
+                  <RevealWords text="Rizal Technological University" />
+                </h3>
                 <p>BS Information Technology · 2023–Present</p>
                 <p>Academic Achiever · Cumulative GWA 1.46</p>
               </div>
@@ -498,7 +515,9 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
               <div className="background-content credential-list">
                 {portfolio.scholarships.map(([name, date]) => (
                   <article key={name}>
-                    <h3>{name}</h3>
+                    <h3>
+                      <RevealWords text={name} />
+                    </h3>
                     {date && <small>{date}</small>}
                   </article>
                 ))}
@@ -509,7 +528,9 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
               <div className="background-content credential-list">
                 {portfolio.certifications.map(([name, date]) => (
                   <article key={name}>
-                    <h3>{name}</h3>
+                    <h3>
+                      <RevealWords text={name} />
+                    </h3>
                     <small>{date}</small>
                   </article>
                 ))}

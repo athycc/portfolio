@@ -200,3 +200,128 @@ test("desktop sequence eases in depth and keeps project tool highlighting", asyn
   await expect(gallery).toHaveAttribute("data-current", "south");
   await expect(gallery.locator('[data-current="true"] .desk-project')).toHaveCount(1);
 });
+
+test("completed gallery unfolds into all projects and reverses without losing its desktop pairing", async ({
+  page,
+}, info) => {
+  test.setTimeout(60000);
+  await openPortfolio(page, "/projects");
+  const gallery = page.locator(".project-gallery");
+  const kind = info.project.name === "desktop" ? "sequence" : "spatial";
+  await expect(gallery).toHaveAttribute("data-gallery-kind", kind);
+  await expect(gallery).toHaveAttribute("data-finale-boundary", /\d/);
+  const boundary = await gallery.evaluate((el) => ({
+    top: scrollY + el.getBoundingClientRect().top,
+    end: Number((el as HTMLElement).dataset.finaleBoundary),
+    inset: Number((el as HTMLElement).dataset.finaleInset),
+  }));
+  await page.evaluate(
+    (y) => scrollTo({ top: y, behavior: "instant" }),
+    boundary.top - boundary.inset + boundary.end + 2,
+  );
+  await expect(gallery).toHaveAttribute("data-gallery-finale", "list");
+  await expect(gallery).toHaveAttribute("data-gallery-kind", "list");
+  await expect(gallery.locator(".project-select:visible")).toHaveCount(14);
+  await expect(gallery.locator(".project-gallery-slot[inert]")).toHaveCount(0);
+  await expect(gallery.locator(".project-gallery-slot[aria-hidden=true]")).toHaveCount(0);
+  const first = gallery.locator(".project-select").first();
+  await expect.poll(async () => (await first.boundingBox())!.y).toBeGreaterThan(40);
+  expect((await first.boundingBox())!.y).toBeLessThan(400);
+  const atEnd = await page.evaluate(() => scrollY);
+  expect(Math.abs(atEnd - (boundary.top - boundary.inset + boundary.end + 2))).toBeLessThan(3);
+  if (info.project.name === "desktop") {
+    const keyboard = await page.locator(".keyboard-panel").boundingBox();
+    expect(keyboard!.x).toBeGreaterThan(
+      (await first.boundingBox())!.x + (await first.boundingBox())!.width,
+    );
+  } else await expect(page.locator(".keyboard-panel")).toHaveCount(0);
+  if (info.project.name === "mobile") await first.tap();
+  else await first.click();
+  await expect(first).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".project-detail").first()).toBeVisible();
+  if (info.project.name === "mobile") await first.tap();
+  else await first.click();
+  await page.screenshot({ path: info.outputPath("gallery-finale-list.png") });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.evaluate(
+    (y) => scrollTo({ top: y, behavior: "instant" }),
+    boundary.top - boundary.inset + boundary.end - 100,
+  );
+  await expect(gallery).toHaveAttribute("data-gallery-kind", kind);
+  await expect(gallery).toHaveAttribute("data-gallery-finale", "gallery");
+  await expect(gallery.locator(".project-select")).toHaveCount(14);
+  // Both the manual list and the motion-free presentation remain available.
+  await gallery.getByRole("button", { name: "List", exact: true }).click();
+  await expect(gallery).toHaveAttribute("data-gallery-kind", "list");
+  await expect(gallery).not.toHaveClass(/is-gallery-overview/);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(gallery.locator(".project-select:visible")).toHaveCount(14);
+});
+
+test("tiles physically open around the pointer and pixel text resolves legibly", async ({
+  page,
+}, info) => {
+  test.setTimeout(45000);
+  await openPortfolio(page);
+  const field = page.locator(".pixel-field-hero");
+  await expect(field).toHaveAttribute("data-displaced", "0");
+  const word = page.locator('.hero-word .decoded-text[data-original="What"]');
+  await expect(word).toHaveClass(/is-revealed/);
+  await expect(word.locator(".pixel-text-ink")).toHaveCSS("animation-name", "pixel-ink-resolve");
+  await expect(word.locator(".pixel-text-ink")).toHaveCSS("opacity", "1");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+    "What if, into what works.",
+  );
+  expect(await page.locator(".hero-intro-copy .pixel-text").count()).toBeGreaterThan(12);
+  const original = await word.locator(".pixel-text-ink").innerText();
+  if (info.project.name === "desktop") {
+    const box = (await field.boundingBox())!;
+    const x = box.x + box.width * 0.52,
+      y = box.y + box.height * 0.4;
+    const transparent = () =>
+      field.evaluate(
+        (el, point) => {
+          const canvas = el as HTMLCanvasElement,
+            rect = canvas.getBoundingClientRect();
+          const scale = canvas.width / rect.width;
+          const pixels = canvas
+            .getContext("2d")!
+            .getImageData(
+              Math.round(point.x * scale),
+              Math.round(point.y * scale),
+              Math.round(90 * scale),
+              Math.round(90 * scale),
+            ).data;
+          let empty = 0;
+          for (let i = 3; i < pixels.length; i += 4) if (pixels[i] < 50) empty++;
+          return empty;
+        },
+        { x: x - box.x - 45, y: y - box.y - 45 },
+      );
+    const before = await transparent();
+    await page.mouse.move(x, y);
+    await expect
+      .poll(async () => Number(await field.getAttribute("data-displacement")))
+      .toBeGreaterThan(45);
+    expect(await transparent()).toBeGreaterThan(before * 1.4);
+    await page.screenshot({ path: info.outputPath("tiles-pointer-opening.png") });
+    await page.mouse.move(0, 0);
+    await expect
+      .poll(async () => Number(await field.getAttribute("data-displacement")))
+      .toBeLessThan(0.2);
+    await word.hover();
+    await expect(word.locator(".pixel-text-window")).toHaveCSS(
+      "animation-name",
+      "pixel-window-hover",
+    );
+  } else await word.tap();
+  await expect(word.locator(".pixel-text-ink")).toHaveText(original);
+  await page.locator(".life-intro").scrollIntoViewIfNeeded();
+  await expect(page.locator(".life-paragraph .pixel-text").first()).toHaveClass(/is-revealed/);
+  await page.screenshot({ path: info.outputPath("pixel-copy-life.png") });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(field).toHaveAttribute("data-paused", "true");
+  await expect(word.locator(".pixel-text-window")).toHaveCSS("display", "none");
+  await expect(word.locator(".pixel-text-ink")).toHaveCSS("opacity", "1");
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+});

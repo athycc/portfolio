@@ -211,7 +211,9 @@ export function DeskLife({
     >
       <div className="life-intro section-wrap motion-scene">
         <SectionWipe />
-        <p className="life-paragraph">{deskCopy.life}</p>
+        <p className="life-paragraph">
+          <RevealWords text={deskCopy.life} />
+        </p>
       </div>
       <div
         id={standalone ? "photo-gallery" : undefined}

@@ -5,6 +5,7 @@ import "./desk.css";
 import "./motion.css";
 import "./reference-motion.css";
 import "./interface-motion.css";
+import "./pixel-text.css";
 import { PageTransitions } from "@/components/page-transitions";
 import { VisitLoader } from "@/components/visit-loader";
 

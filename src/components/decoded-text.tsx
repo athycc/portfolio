@@ -52,14 +52,17 @@ export function DecodedText({ text }: { text: string }) {
   return (
     <span
       ref={root}
-      className="decoded-text"
+      className="decoded-text pixel-text"
       data-original={text}
       onPointerEnter={play}
       onPointerDown={(event) => {
         if (event.pointerType !== "mouse") play();
       }}
     >
-      <span>{copy}</span>
+      <span className="pixel-text-ink">{copy}</span>
+      <span className="pixel-text-window" aria-hidden="true">
+        <span className="pixel-text-grain">{text}</span>
+      </span>
     </span>
   );
 }

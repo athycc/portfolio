@@ -27,3 +27,11 @@ The image field now advances 440 depth units per project instead of 300, with a 
 Key textures are 512px instead of 256px (2048px for the spacebar). Printed names are larger and bolder, with controlled wrapping. Rendering supersamples ordinary desktop displays and supports up to 2x density. The key faces have less glare, and an HTML hover/focus name gives a readable full technology name. The key layout, official logos and technology data are unchanged. Shadow maps update when geometry changes, and springs consume elapsed time in stable substeps to avoid lingering motion on slower GPUs. WebGL initialization waits until the intro finishes.
 
 The About album link goes to `/life#photo-album`. Life opens its native photo-list disclosure and scrolls to all 22 photographs. Header navigation to `/life` keeps the circular presentation first and the list closed. List images open the existing centered viewer.
+
+## Cursor tiles, pixel typography and the gallery finale
+
+The bounded 2D tile field now displaces individual tiles away from the pointer, rotates their faces slightly and eases them back into their original cells. Its existing monochrome lighting, offscreen suspension, cell limits and reduced-motion/ambient-pause behavior remain. Dragging desk objects still uses the same native pointer path.
+
+Original pixel typography uses a masked dither band that crosses each word as its ink resolves to solid text. It extends the existing heading/hover reveals to the intro, experience copy, project titles, writing, community and credential headings, Life introduction and contact links. The font, words and palette remain unchanged; decorative glyph copies are hidden from assistive technology. Without scripts or with reduced motion, the text remains solid and readable.
+
+At the end of either project journey, the same 14 project nodes settle into the full List presentation. Completed gallery travel is reserved above the list so there is no scroll jump. Scrolling back across the boundary restores the original sequence or spatial gallery. The list enters with opacity only: translating the whole list produced an unwanted focus-scroll on touch browsers. Explicit List selection, project expanders, filtering, keyboard pairing and reduced-motion fallback remain available.
