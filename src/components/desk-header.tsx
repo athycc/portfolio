@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { MotionToggle } from "./ambient-motion";
+import { DecodedText } from "./decoded-text";
 
 export function DeskHeader() {
   const [theme, setTheme] = useState("system");
@@ -161,12 +163,13 @@ export function DeskHeader() {
               className="nav-label"
               data-label={id[0].toUpperCase() + id.slice(1)}
             >
-              {id[0].toUpperCase() + id.slice(1)}
+              <DecodedText text={id[0].toUpperCase() + id.slice(1)} />
             </span>
           </a>
         ))}
       </nav>
       <div className="topbar-right">
+        <MotionToggle />
         <time
           className="manila-clock"
           aria-label={clock + " · Philippine Standard Time, UTC plus eight"}

@@ -1,5 +1,7 @@
 "use client";
 import { RevealWords } from "./reveal-words";
+import { PhotoStory } from "./photo-story";
+import { MotionToggle, useAmbientPaused } from "./ambient-motion";
 import { useMotionPreference } from "./use-reduced-motion";
 import { useRef, useState, useEffect } from "react";
 import {
@@ -27,6 +29,10 @@ const featured = [
   "designing",
   "samsung-event",
 ];
+const storyPhotos = ["bouldering", "designing", "aws-scd", "art"].map(
+  (id) => lifePhotos.find((photo) => photo.id === id)!,
+);
+
 function ClusterPhoto({
   photo,
   index,
@@ -89,6 +95,7 @@ function ClusterPhoto({
 }
 
 export function DeskLife() {
+  const ambientPaused = useAmbientPaused();
   const section = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0),
@@ -132,7 +139,7 @@ export function DeskLife() {
   const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end end"] });
   const reduced = useMotionPreference();
   useEffect(() => {
-    if (reduced || !visible || preview || open || focused) return;
+    if (reduced || ambientPaused || !visible || preview || open || focused) return;
     let frame = 0,
       previous = 0;
     const tick = (now: number) => {
@@ -147,7 +154,7 @@ export function DeskLife() {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [reduced, visible, preview, open, focused, orbit]);
+  }, [reduced, ambientPaused, visible, preview, open, focused, orbit]);
   const photo = lifePhotos[index];
   const gallery = lifePhotos.filter((p) => filter === "All" || p.theme === filter);
   function show(id: string) {
@@ -164,6 +171,7 @@ export function DeskLife() {
       <div className="life-intro section-wrap">
         <p className="life-paragraph">{deskCopy.life}</p>
       </div>
+      <PhotoStory photos={storyPhotos} onOpen={show} />
       <div className={"life-scroll" + (reduced ? " is-still" : "")} ref={section}>
         <div
           className="life-stage"
@@ -184,6 +192,7 @@ export function DeskLife() {
           <button className="life-album-open" onClick={() => show(featured[0])}>
             Open photo album
           </button>
+          <MotionToggle className="life-motion-toggle" />
           {featured.slice(0, compact ? 8 : 12).map((id, i) => (
             <ClusterPhoto
               key={id}

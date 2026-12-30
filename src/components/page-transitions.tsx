@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { motion, useAnimationControls } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { useMotionPreference } from "./use-reduced-motion";
@@ -164,6 +164,19 @@ export function PageTransitions() {
           <i />
           <i />
           <i />
+        </div>
+        <div className="curtain-pixels">
+          {Array.from({ length: 96 }, (_, index) => (
+            <i
+              key={index}
+              style={
+                {
+                  "--pixel-index": (index % 12) + Math.floor(index / 12),
+                  "--pixel-row": Math.floor(index / 12),
+                } as CSSProperties
+              }
+            />
+          ))}
         </div>
         <span>{label}</span>
       </motion.div>

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { DecodedText } from "./decoded-text";
 
 /** Original, accessible word masks; the unenhanced text is always visible. */
 export function RevealWords({ text }: { text: string }) {
@@ -9,7 +10,7 @@ export function RevealWords({ text }: { text: string }) {
         <span key={index} aria-hidden="true">
           <span className="reveal-word-mask">
             <span className="reveal-word" style={{ "--word-index": index } as CSSProperties}>
-              {word}
+              <DecodedText text={word} />
             </span>
           </span>{" "}
         </span>

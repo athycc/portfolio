@@ -4,6 +4,7 @@ import { DeskWork } from "./desk-work";
 import { DeskLife } from "./desk-life";
 import { DeskFooter } from "./desk-footer";
 import { SectionMotion } from "./section-motion";
+import { MotionDivider, MotionRibbon } from "./motion-motifs";
 
 export function DeskHome() {
   return (
@@ -15,8 +16,10 @@ export function DeskHome() {
       <DeskHeader />
       <main id="main-content" tabIndex={-1}>
         <DeskHero />
+        <MotionDivider />
         <DeskWork />
         <DeskLife />
+        <MotionRibbon words />
       </main>
       <DeskFooter />
     </div>

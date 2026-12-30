@@ -7,6 +7,8 @@ import { SkillsKeyboard } from "./skills-keyboard";
 import { deskProjects, skillMatches, keyboardGroups, deskWriting } from "@/data/desk-content";
 import { portfolio, type Project } from "@/data/portfolio";
 import { ProjectGallery } from "./project-gallery";
+import { ImageShutter } from "./image-shutter";
+import { MotionCounter } from "./motion-counter";
 
 const desktopKeyboardQuery = "(min-width: 1024px)";
 function subscribeDesktopKeyboard(callback: () => void) {
@@ -323,6 +325,7 @@ export function DeskWork() {
                       <strong>{p.title}</strong>
                       <span className="project-outcome">{p.summary}</span>
                     </span>
+                    {viewed === p.id && <ImageShutter />}
                     <span className="project-plus" aria-hidden="true">
                       {selected === p.id ? "−" : "+"}
                     </span>
@@ -425,7 +428,10 @@ export function DeskWork() {
               <p>
                 Event Head · SCD Mega Manila 2026
                 <br />
-                <small>390 attendees · 52 volunteers coordinated · 5 sponsors</small>
+                <small>
+                  <MotionCounter value={390} /> attendees · <MotionCounter value={52} /> volunteers
+                  coordinated · <MotionCounter value={5} /> sponsors
+                </small>
               </p>
             </div>
             <div>

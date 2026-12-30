@@ -1,6 +1,7 @@
 import { DeskHeader } from "./desk-header";
 import { DeskFooter } from "./desk-footer";
 import { SectionMotion } from "./section-motion";
+import { MotionRibbon } from "./motion-motifs";
 export function SiteHeader() {
   return <DeskHeader />;
 }
@@ -17,6 +18,7 @@ export function PageShell({ children }: { children: React.ReactNode }) {
       <DeskHeader />
       <main id="main-content" tabIndex={-1}>
         {children}
+        <MotionRibbon words />
       </main>
       <DeskFooter />
     </div>

@@ -19,6 +19,9 @@ import {
 } from "framer-motion";
 import { motionTiming } from "@/lib/motion";
 import { deskCopy } from "@/data/desk-content";
+import { PixelField } from "./pixel-field";
+import { ImageShutter } from "./image-shutter";
+import { DecodedText } from "./decoded-text";
 
 function HeroWords({
   text,
@@ -50,7 +53,7 @@ function HeroWords({
             ease: [0.22, 1, 0.36, 1],
           }}
         >
-          {word}
+          <DecodedText text={word} />
         </motion.span>
       </motion.span>
       {index < words.length - 1 ? " " : ""}
@@ -142,6 +145,7 @@ function Draggable({
       }}
     >
       {item.content}
+      {item.className.includes("photo-object") && <ImageShutter />}
     </motion.div>
   );
 }
@@ -339,8 +343,12 @@ export function DeskHero() {
   return (
     <section id="about" className="desk-hero" aria-labelledby="intro-heading">
       <div className="desk-canvas" ref={bounds}>
+        <div className="hero-pixels pixel-region">
+          <PixelField />
+        </div>
         <motion.div className="hero-statement" style={{ y: reduced ? 0 : statementY }}>
           <h1 id="intro-heading" aria-label="What if, into what works.">
+            <ImageShutter kind="bands" />
             <HeroWords text="What if," reduced={reduced} />
             <br />
             <em>

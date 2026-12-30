@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { portfolio } from "@/data/portfolio";
 import { PageShell } from "@/components/site-shell";
 import { ProjectImage } from "@/components/project-image";
+import { ImageShutter } from "@/components/image-shutter";
 
 export function generateStaticParams() {
   return portfolio.projects.map((project) => ({ slug: project.id }));
@@ -39,6 +40,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         </header>
         <div className="case-image">
           <ProjectImage project={p} priority />
+          <ImageShutter />
         </div>
         <div className="case-sections">
           <section>
