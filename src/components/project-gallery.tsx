@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { Project } from "@/data/portfolio";
 import { useMotionPreference } from "./use-reduced-motion";
+import { useSpatialGallery } from "./use-spatial-gallery";
 
 const phoneQuery = "(max-width: 799px)";
 function subscribePhone(callback: () => void) {
@@ -58,7 +59,24 @@ export function ProjectGallery({
   const inWall = phone && !list && !reduced && projects.length > 0;
   const inSequence = desktop && !list && !reduced && projects.length > 0;
   const previousSequence = useRef("");
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const signature = projects.map((p) => p.id).join("|");
+
+  function closeGallery() {
+    if (closeTimer.current) return;
+    if (reduced || !dialog.current?.open) return onClose();
+    dialog.current.dataset.closing = "true";
+    closeTimer.current = setTimeout(() => {
+      closeTimer.current = null;
+      onClose();
+    }, 250);
+  }
+  useEffect(
+    () => () => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+    },
+    [],
+  );
 
   function move(index: number) {
     if (!host.current) return;
@@ -76,75 +94,7 @@ export function ProjectGallery({
     });
   }
 
-  useEffect(() => {
-    if (!inWall || !host.current || !wall.current) return;
-    const element = host.current,
-      room = wall.current;
-    let frame = 0;
-    function update() {
-      frame = 0;
-      const span = Math.max(
-        1,
-        element.offsetHeight -
-          (element.querySelector<HTMLElement>(".project-gallery-stage")?.offsetHeight ||
-            innerHeight),
-      );
-      const progress = Math.max(
-        0,
-        Math.min(
-          projects.length - 1,
-          ((parseFloat(getComputedStyle(element.querySelector(".project-gallery-stage")!).top) -
-            element.getBoundingClientRect().top) /
-            span) *
-            (projects.length - 1),
-        ),
-      );
-      // The camera moves down a straight corridor; each painting stays on its own side wall.
-      room.style.setProperty("--walk-x", (Math.cos(progress * Math.PI) * 8).toFixed(2) + "px");
-      room.style.setProperty("--walk-y", (Math.sin(progress * Math.PI * 2) * 2).toFixed(2) + "px");
-      room.style.setProperty("--walk-z", (progress * 300 - 460).toFixed(2) + "px");
-      element.dataset.position = progress.toFixed(3);
-      const nearest = Math.round(progress);
-      setActive((previous) => (previous === nearest ? previous : nearest));
-      room.querySelectorAll<HTMLElement>(".project-gallery-slot").forEach((slot, index) => {
-        const side = index % 2 === 0 ? -1 : 1;
-        const distance = index - progress;
-        const opacity = Math.max(0, Math.min(1, (distance + 0.85) / 0.4, (5 - distance) / 0.8));
-        slot.dataset.wall = side < 0 ? "left" : "right";
-        slot.style.setProperty(
-          "--print-x",
-          (side * Math.max(200, innerWidth * 0.55)).toFixed(2) + "px",
-        );
-        slot.style.setProperty("--print-z", -index * 300 + "px");
-        slot.style.setProperty("--print-angle", -side * 70 + "deg");
-        slot.style.opacity = String(opacity);
-        slot.style.pointerEvents = opacity > 0 ? "auto" : "none";
-        const button = slot.querySelector<HTMLButtonElement>(".project-select");
-        if (button) button.tabIndex = index === nearest || index === nearest + 1 ? 0 : -1;
-      });
-    }
-    const queue = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    queue();
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-      ["--walk-x", "--walk-y", "--walk-z"].forEach((name) => room.style.removeProperty(name));
-      room.querySelectorAll<HTMLElement>(".project-gallery-slot").forEach((slot) => {
-        ["--print-angle", "--print-x", "--print-z"].forEach((name) =>
-          slot.style.removeProperty(name),
-        );
-        delete slot.dataset.wall;
-        slot.style.removeProperty("opacity");
-        slot.style.removeProperty("pointer-events");
-        slot.querySelector<HTMLButtonElement>(".project-select")?.removeAttribute("tabindex");
-      });
-    };
-  }, [inWall, signature, projects.length]);
+  useSpatialGallery(inWall, host, wall, signature, projects.length, setActive);
 
   useEffect(() => {
     if (!inSequence || !host.current || !wall.current) return;
@@ -226,13 +176,33 @@ export function ProjectGallery({
   useEffect(() => {
     if (!inWall || !openProject || !dialog.current) return;
     const modal = dialog.current;
+    delete modal.dataset.closing;
     const overflow = document.body.style.overflow;
     const opener = document.activeElement as HTMLElement | null;
     const scrollPosition = scrollY,
       path = location.pathname;
+    const imageBox = opener?.querySelector("img")?.getBoundingClientRect();
     document.body.style.overflow = "hidden";
     modal.showModal();
+    const expanded = modal.querySelector(".gallery-project-content > img")?.getBoundingClientRect();
+    if (imageBox && expanded) {
+      modal.style.setProperty(
+        "--gallery-from-x",
+        `${imageBox.x + imageBox.width / 2 - expanded.x - expanded.width / 2}px`,
+      );
+      modal.style.setProperty(
+        "--gallery-from-y",
+        `${imageBox.y + imageBox.height / 2 - expanded.y - expanded.height / 2}px`,
+      );
+      modal.style.setProperty(
+        "--gallery-from-scale",
+        String(Math.min(1, imageBox.width / expanded.width)),
+      );
+    }
     return () => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+      delete modal.dataset.closing;
       modal.close();
       document.body.style.overflow = overflow;
       // Browsers can scroll a transformed wall button into view when restoring modal focus.
@@ -251,7 +221,7 @@ export function ProjectGallery({
           "project-gallery" +
           (inWall ? " is-gallery-wall" : inSequence ? " is-project-sequence" : "")
         }
-        data-gallery-kind={inWall ? "corridor" : inSequence ? "sequence" : "list"}
+        data-gallery-kind={inWall ? "spatial" : inSequence ? "sequence" : "list"}
         style={{ "--print-count": projects.length } as CSSProperties}
       >
         <div
@@ -259,11 +229,7 @@ export function ProjectGallery({
           role={inWall || inSequence ? "region" : undefined}
           tabIndex={inSequence ? -1 : undefined}
           aria-label={
-            inWall
-              ? "Walk-through project gallery"
-              : inSequence
-                ? "Project scroll sequence"
-                : undefined
+            inWall ? "Spatial project gallery" : inSequence ? "Project scroll sequence" : undefined
           }
           onKeyDown={(event) => {
             if (
@@ -305,13 +271,6 @@ export function ProjectGallery({
             </div>
           )}
           <div className="project-gallery-camera">
-            <div className="gallery-room" aria-hidden="true">
-              <span className="gallery-floor" />
-              <span className="gallery-ceiling" />
-              <span className="gallery-left-wall" />
-              <span className="gallery-right-wall" />
-              <span className="gallery-end-wall" />
-            </div>
             <div className="project-gallery-wall" ref={wall}>
               {projects.map((project) => renderProject(project, inWall))}
             </div>
@@ -337,15 +296,22 @@ export function ProjectGallery({
         className="project-gallery-dialog"
         id="gallery-project-modal"
         aria-labelledby="gallery-project-title"
-        onCancel={onClose}
+        onCancel={(event) => {
+          event.preventDefault();
+          closeGallery();
+        }}
         onClose={onClose}
         onClick={(event) => {
-          if (event.target === event.currentTarget) onClose();
+          if (event.target === event.currentTarget) closeGallery();
         }}
       >
         {openProject && (
           <div className="gallery-project-content">
-            <button className="gallery-project-close" aria-label="Close project" onClick={onClose}>
+            <button
+              className="gallery-project-close"
+              aria-label="Close project"
+              onClick={closeGallery}
+            >
               ×
             </button>
             {openProject.safeImage && (

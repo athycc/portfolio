@@ -13,7 +13,7 @@
   pointer-events: none;
 }
 .pixel-field-hero {
-  opacity: 0.72;
+  opacity: 0.9;
 }
 .hero-statement {
   z-index: 1;
@@ -255,110 +255,6 @@ html[data-motion-paused="true"] .ref-ambient {
   animation-play-state: paused;
 }
 
-.photo-story {
-  width: min(1240px, calc(100% - 80px));
-  margin: 40px auto 70px;
-  overflow-x: clip;
-}
-.photo-story-stack {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-.story-photo {
-  padding: 14px;
-  text-align: left;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  min-width: 0;
-  box-shadow: 0 18px 40px #00000016;
-}
-.story-image {
-  height: 380px;
-  overflow: clip;
-  background: var(--soft);
-}
-.story-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.story-photo > span {
-  display: block;
-  padding: 14px 6px 3px;
-  font: 12px/1.5 var(--sans);
-}
-.story-photo > span small {
-  display: block;
-  font: 9px/1.8 var(--mono);
-  color: var(--muted);
-  margin-top: 3px;
-}
-.photo-story[data-enhanced="true"] {
-  height: calc(90svh + (var(--story-count) - 1) * 65svh);
-}
-.photo-story[data-enhanced="true"] .photo-story-stage {
-  height: min(780px, 84svh);
-  position: sticky;
-  top: 8svh;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-.photo-story[data-enhanced="true"] .photo-story-stack {
-  display: block;
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  perspective: 1400px;
-}
-.photo-story[data-enhanced="true"] .story-photo {
-  position: absolute;
-  inset: 2% 10%;
-  display: flex;
-  flex-direction: column;
-  transform: translate3d(var(--story-x, 0px), var(--story-y, 0px), 0)
-    rotate(var(--story-angle, 0deg)) scale(var(--story-scale, 1));
-  transform-origin: center;
-  pointer-events: none;
-}
-.photo-story[data-enhanced="true"] .story-photo[data-active="true"] {
-  pointer-events: auto;
-}
-.photo-story[data-enhanced="true"] .story-image {
-  flex: 1;
-  min-height: 0;
-  height: auto;
-}
-.photo-story-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  position: relative;
-  z-index: 20;
-  font: 10px/1.5 var(--mono);
-}
-.photo-story-controls > span {
-  text-align: center;
-}
-.photo-story-controls button {
-  padding: 10px 16px;
-  min-height: 44px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: 30px;
-  font: inherit;
-}
-.photo-story-controls button:disabled {
-  opacity: 0.3;
-}
-.photo-story-controls button:not(:disabled):hover {
-  background: var(--text);
-  color: var(--bg);
-}
 .life-motion-toggle {
   position: absolute;
   bottom: 24px;
@@ -417,7 +313,7 @@ html[data-motion-paused="true"] .ref-ambient {
 
 @media (max-width: 799px) {
   .pixel-field-hero {
-    opacity: 0.4;
+    opacity: 0.85;
   }
   .motion-divider {
     grid-template-columns: 0.42fr 0.58fr;
@@ -457,42 +353,6 @@ html[data-motion-paused="true"] .ref-ambient {
     top: 10px;
     right: 10px;
   }
-  .photo-story {
-    width: calc(100% - 32px);
-    margin-block: 20px 45px;
-  }
-  .photo-story-stack {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .story-image {
-    height: 260px;
-  }
-  .photo-story[data-enhanced="true"] {
-    height: calc(88svh + (var(--story-count) - 1) * 55svh);
-  }
-  .photo-story[data-enhanced="true"] .photo-story-stage {
-    top: 10svh;
-    height: 76svh;
-  }
-  .photo-story[data-enhanced="true"] .story-photo {
-    inset: 4% 4%;
-    padding: 9px;
-  }
-  .photo-story[data-enhanced="true"] .story-photo > span {
-    font-size: 11px;
-  }
-  .photo-story-controls {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .photo-story-controls > span {
-    order: -1;
-    flex-basis: 100%;
-  }
-  .photo-story-controls button {
-    font-size: 9px;
-    padding-inline: 10px;
-  }
   .life-motion-toggle {
     bottom: 14px;
     left: 14px;
@@ -511,5 +371,141 @@ html[data-motion-paused="true"] .ref-ambient {
   }
   .curtain-pixels {
     display: none;
+  }
+}
+
+/* Mobile project field: original images at staggered depths, not corridor walls. */
+@media (max-width: 799px) {
+  .is-gallery-wall .project-gallery-stage {
+    background: var(--bg);
+    animation: spatial-stage-enter var(--motion-content) var(--ease) both;
+  }
+  .is-gallery-wall .project-gallery-camera {
+    perspective: 900px;
+    perspective-origin: 50% 44%;
+    touch-action: pan-y pinch-zoom;
+    cursor: grab;
+  }
+  .is-gallery-wall .project-gallery-camera[data-dragging="true"] {
+    cursor: grabbing;
+  }
+  .is-gallery-wall .project-gallery-wall {
+    top: 44%;
+    transform: none;
+  }
+  .is-gallery-wall .project-gallery-slot {
+    left: 0;
+    top: 0;
+    height: auto;
+    transform: translate(-50%, -50%)
+      translate3d(var(--field-x, 0px), var(--field-y, 0px), var(--field-z, 0px))
+      rotateY(var(--field-turn, 0deg)) rotate(var(--field-rotate, 0deg));
+  }
+  .is-gallery-wall .project-select {
+    width: 100%;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .is-gallery-wall .project-select > img,
+  .is-gallery-wall .project-letter {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 34dvh;
+    min-height: 60px;
+    aspect-ratio: 1.5;
+    object-fit: contain;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--surface);
+    box-shadow: 0 5px 14px #0000001c;
+    -webkit-user-drag: none;
+    animation: spatial-frame-enter var(--motion-reveal) var(--ease) var(--field-entry, 0ms) both;
+  }
+  .is-gallery-wall .project-title-block {
+    display: none;
+  }
+  .is-gallery-wall .gallery-navigation {
+    z-index: 30;
+  }
+  .is-gallery-wall .project-view-switch {
+    z-index: 30;
+    padding: 4px;
+    margin: -4px;
+    border-radius: 30px;
+    background: var(--bg);
+  }
+  .project-gallery-dialog[open] {
+    animation: gallery-detail-enter var(--motion-content) var(--ease) both;
+  }
+  .project-gallery-dialog[open] .gallery-project-content > img {
+    animation: gallery-image-expand var(--motion-reveal) var(--ease) both;
+  }
+  .project-gallery-dialog[open] .gallery-project-content > h3,
+  .project-gallery-dialog[open] .gallery-project-content > p {
+    animation: copy-arrive var(--motion-content) var(--ease) 120ms both;
+  }
+  .project-gallery-dialog[data-closing="true"] {
+    animation: gallery-detail-leave var(--motion-control) var(--ease) both;
+  }
+  .project-gallery-dialog[data-closing="true"]::backdrop {
+    animation: spatial-stage-enter var(--motion-control) var(--ease) reverse both;
+  }
+  .project-gallery:not(.is-gallery-wall) .desk-project {
+    animation: copy-arrive var(--motion-content) var(--ease) both;
+  }
+  @keyframes gallery-detail-leave {
+    to {
+      opacity: 0;
+      transform: scale(0.94) translateY(12px);
+    }
+  }
+  @keyframes gallery-image-expand {
+    from {
+      opacity: 0.45;
+      transform: translate3d(var(--gallery-from-x, 0px), var(--gallery-from-y, 30px), 0)
+        scale(var(--gallery-from-scale, 0.8));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes spatial-frame-enter {
+    from {
+      opacity: 0;
+      transform: scale(0.84) translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes spatial-stage-enter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes gallery-detail-enter {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-gallery-dialog[open],
+  .project-gallery-dialog[open] .gallery-project-content > img,
+  .project-gallery-dialog[open] .gallery-project-content > h3,
+  .project-gallery-dialog[open] .gallery-project-content > p {
+    animation: none;
   }
 }

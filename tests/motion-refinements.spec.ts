@@ -58,48 +58,18 @@ test("complete motion motifs animate, pause, preserve text and fit both themes",
   await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
 });
 
-test("pinned photograph chapters reverse with scrolling and open the original album", async ({
+test("Life retains its photo cluster and album without the extra photo sequence", async ({
   page,
 }, info) => {
-  test.setTimeout(45000);
   await openPortfolio(page);
-  const story = page.getByRole("region", { name: "Life photograph sequence", exact: true });
-  await expect(story).toHaveAttribute("data-enhanced", "true");
-  const geometry = await story.evaluate((el) => {
-    const stage = el.querySelector<HTMLElement>(".photo-story-stage")!;
-    return {
-      top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top),
-      range: (el as HTMLElement).offsetHeight - stage.offsetHeight,
-    };
-  });
-  const point = (step: number) => geometry.top + (geometry.range * step) / 3;
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(1));
-  await expect
-    .poll(async () => Math.abs(Number(await story.getAttribute("data-position")) - 1))
-    .toBeLessThan(0.01);
-  const current = story.locator('.story-photo[data-active="true"]');
-  await expect(current).toHaveCount(1);
-  const name = await current.getAttribute("aria-label");
-  await current.click();
+  await expect(page.locator(".photo-story")).toHaveCount(0);
+  await expect(page.locator(".cluster-photo")).toHaveCount(info.project.name === "mobile" ? 8 : 12);
+  await page.getByRole("button", { name: "Open photo album", exact: true }).click();
   const viewer = page.getByRole("dialog", { name: "Photo viewer", exact: true });
   await expect(viewer).toBeVisible();
-  await expect(viewer.locator("figcaption")).toContainText(name!.replace("View photograph: ", ""));
-  await expect
-    .poll(() =>
-      viewer
-        .locator("img")
-        .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
-    )
-    .toBe(true);
+  await expect(viewer.locator("img")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(current).toBeFocused();
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0));
-  await expect.poll(async () => Number(await story.getAttribute("data-position"))).toBe(0);
-  await page.screenshot({ path: info.outputPath("pinned-photo-story.png") });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(story).toHaveAttribute("data-enhanced", "false");
-  await expect(story.locator(".story-photo:visible")).toHaveCount(4);
+  await expect(page.getByRole("button", { name: "Open photo album", exact: true })).toBeFocused();
   await page.locator(".life-archive summary").click();
   await expect(page.locator(".gallery-photo")).toHaveCount(22);
   await expect(page.locator(".desk-project")).toHaveCount(14);
@@ -418,17 +388,16 @@ test("mobile footer assembles automatically and ripples with scrolling", async (
   await expect(heading).toHaveAttribute("data-ready", "false");
 });
 
-test("mobile gallery walks forward between clickable left and right project walls", async ({
+test("mobile spatial gallery pans, reverses scroll and expands original project images", async ({
   page,
 }, info) => {
-  test.skip(info.project.name !== "mobile", "Phone gallery");
+  test.skip(info.project.name !== "mobile", "Phone spatial gallery");
   test.setTimeout(60000);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await openPortfolio(page);
-  const gallery = page.locator(".is-gallery-wall"),
-    room = gallery.locator(".project-gallery-wall");
-  await expect(gallery).toHaveAttribute("data-gallery-kind", "corridor");
+  const gallery = page.locator(".project-gallery");
+  await expect(gallery).toHaveAttribute("data-gallery-kind", "spatial");
   await expect(gallery.locator(".desk-project")).toHaveCount(14);
+  await expect(gallery.locator(".gallery-room")).toHaveCount(0);
   const geometry = await gallery.evaluate((el) => ({
     top:
       el.getBoundingClientRect().top +
@@ -438,89 +407,87 @@ test("mobile gallery walks forward between clickable left and right project wall
       (el as HTMLElement).offsetHeight -
       (el.querySelector(".project-gallery-stage") as HTMLElement).offsetHeight,
   }));
-  const point = (index: number) => geometry.top + (geometry.span * index) / 13;
+  const point = (step: number) => geometry.top + (geometry.span * step) / 13;
   await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(3));
   await expect(gallery.locator(".gallery-position")).toHaveText("4 / 14");
-  const left = gallery.locator('[data-project-id="sync"]'),
-    right = gallery.locator('[data-project-id="internhub"]');
-  await expect(left.locator("..")).toHaveAttribute("data-wall", "left");
-  await expect(right.locator("..")).toHaveAttribute("data-wall", "right");
-  const leftImage = left.locator(".project-select img"),
-    rightImage = right.locator(".project-select img");
-  const lb = (await leftImage.boundingBox())!,
-    rb = (await rightImage.boundingBox())!;
-  expect(lb.x + lb.width / 2).toBeLessThan(180);
-  expect(rb.x + rb.width / 2).toBeGreaterThan(180);
-  expect(rb.height).toBeGreaterThan(180);
-  await expect(rightImage).toHaveCSS("object-fit", "contain");
-  const fixedWall = await right.evaluate((el) => getComputedStyle(el.parentElement!).transform);
-  const travel = () =>
-    room.evaluate((el) => parseFloat((el as HTMLElement).style.getPropertyValue("--walk-z")));
-  const before = await travel();
-  const beforeScroll = await page.evaluate(() => scrollY);
-  await page.screenshot({ path: info.outputPath("mobile-walking-gallery.png") });
-  async function tapImage(image: typeof rightImage) {
-    const box = (await image.boundingBox())!;
-    const left = Math.max(0, box.x),
-      right = Math.min(360, box.x + box.width);
-    await page.touchscreen.tap((left + right) / 2, box.y + box.height / 2);
+  const card = gallery.locator('[data-project-id="internhub"]');
+  const image = card.locator(".project-select img");
+  await expect(image).toHaveCSS("object-fit", "contain");
+  expect((await image.boundingBox())!.width).toBeGreaterThan(200);
+  const field = gallery.locator(".project-gallery-wall");
+  const transform = () => card.locator("..").evaluate((el) => getComputedStyle(el).transform);
+  const before = await transform();
+  await page.screenshot({ path: info.outputPath("mobile-spatial-gallery.png") });
+  async function tapImage() {
+    const b = (await image.boundingBox())!;
+    await page.touchscreen.tap(
+      (Math.max(0, b.x) + Math.min(360, b.x + b.width)) / 2,
+      b.y + b.height / 2,
+    );
   }
-  await tapImage(rightImage);
-  await expect(page.getByRole("dialog", { name: "InternHub", exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("dialog", { name: "InternHub", exact: true }).locator("img"),
-  ).toBeVisible();
+  const scroll = await page.evaluate(() => scrollY);
+  await tapImage();
+  const modal = page.getByRole("dialog", { name: "InternHub", exact: true });
+  await expect(modal).toBeVisible();
+  await expect(modal.locator("img")).toBeVisible();
+  await expect(modal.locator("img")).toHaveCSS("animation-name", "gallery-image-expand");
+  const b = (await modal.boundingBox())!;
+  expect(Math.abs(b.x + b.width / 2 - 180)).toBeLessThan(2);
   await page.keyboard.press("Escape");
   await expect
-    .poll(async () => Math.abs((await page.evaluate(() => scrollY)) - beforeScroll))
+    .poll(async () => Math.abs((await page.evaluate(() => scrollY)) - scroll))
     .toBeLessThan(2);
-  await tapImage(leftImage);
-  await expect(
-    page.getByRole("dialog", { name: "SYNC Event Platform", exact: true }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(3.25));
-  await expect.poll(async () => (await travel()) - before).toBeGreaterThan(65);
-  expect(await right.evaluate((el) => getComputedStyle(el.parentElement!).transform)).toBe(
-    fixedWall,
-  );
-  await page.screenshot({ path: info.outputPath("mobile-walking-forward.png") });
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(3.4));
+  await expect.poll(transform).not.toBe(before);
+  await expect
+    .poll(async () => Number(await gallery.getAttribute("data-position")))
+    .toBeGreaterThan(3.35);
   await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(3));
-  await expect.poll(async () => Math.abs((await travel()) - before)).toBeLessThan(0.1);
-  const touchSession = await page.context().newCDPSession(page);
-  await touchSession.send("Input.dispatchTouchEvent", {
+  await expect
+    .poll(async () => Math.abs(Number(await gallery.getAttribute("data-position")) - 3))
+    .toBeLessThan(0.002);
+  const session = await page.context().newCDPSession(page);
+  await session.send("Input.dispatchTouchEvent", {
     type: "touchStart",
-    touchPoints: [{ x: 330, y: 430 }],
+    touchPoints: [{ x: 100, y: 560 }],
   });
   for (let i = 1; i <= 8; i++) {
-    await touchSession.send("Input.dispatchTouchEvent", {
+    await session.send("Input.dispatchTouchEvent", {
       type: "touchMove",
-      touchPoints: [{ x: 330, y: 430 - i * 26 }],
+      touchPoints: [{ x: 100 + i * 17, y: 560 }],
     });
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
   }
-  await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await expect.poll(async () => Math.abs((await travel()) - before)).toBeGreaterThan(50);
-  await touchSession.detach();
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(4));
-  await expect.poll(async () => Math.abs((await travel()) - before)).toBeGreaterThan(250);
-  await page.screenshot({ path: info.outputPath("mobile-gallery-turned.png") });
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(3));
-  await expect.poll(async () => Math.abs((await travel()) - before)).toBeLessThan(0.1);
-  await tapImage(rightImage);
-  const dialog = page.getByRole("dialog", { name: "InternHub", exact: true });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator("img")).toBeVisible();
-  const box = (await dialog.boundingBox())!;
-  expect(Math.abs(box.x + box.width / 2 - 180)).toBeLessThan(2);
-  await page.keyboard.press("Escape");
-  await expect(dialog).not.toBeVisible();
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(13));
-  await expect(gallery.locator(".gallery-position")).toHaveText("14 / 14");
-  await expect(gallery.locator(".gallery-caption")).toHaveCount(0);
-  await expect(gallery.locator(".project-outcome").first()).not.toBeVisible();
-  await expect(page.locator(".keyboard-panel")).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect
+    .poll(() =>
+      field.evaluate((el) => parseFloat((el as HTMLElement).style.getPropertyValue("--field-pan"))),
+    )
+    .toBeGreaterThan(80);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("mobile-spatial-pan.png") });
+  const beforeSwipe = await page.evaluate(() => scrollY);
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: 330, y: 540 }],
+  });
+  for (let i = 1; i <= 8; i++) {
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: 330, y: 540 - i * 20 }],
+    });
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  }
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect
+    .poll(async () => (await page.evaluate(() => scrollY)) - beforeSwipe)
+    .toBeGreaterThan(60);
+  await session.detach();
+  await gallery.getByRole("button", { name: "List", exact: true }).click();
+  await expect(page.locator(".is-gallery-wall")).toHaveCount(0);
+  await expect(page.locator(".desk-project")).toHaveCount(14);
+  await gallery.getByRole("button", { name: "Gallery", exact: true }).click();
+  await expect(gallery).toHaveAttribute("data-gallery-kind", "spatial");
   await page
     .getByRole("group", { name: "Filter projects", exact: true })
     .getByRole("button", { name: "Data", exact: true })
@@ -528,27 +495,14 @@ test("mobile gallery walks forward between clickable left and right project wall
   await expect(gallery.locator(".desk-project")).toHaveCount(2);
   await gallery.getByRole("button", { name: "Next", exact: true }).click();
   await expect(gallery.locator(".gallery-position")).toHaveText("2 / 2");
-  await tapImage(gallery.locator('[data-project-id="looker"] .project-select img'));
-  const financial = page.getByRole("dialog", { name: "Financial Dashboard", exact: true });
-  await expect(financial).toBeVisible();
-  await financial
-    .getByRole("button", { name: "Filter projects using Power BI", exact: true })
-    .click();
-  await expect(financial).not.toBeVisible();
   await expect(page.locator(".keyboard-panel")).toHaveCount(0);
-  await expect(page.locator(".technology-filter")).toContainText("Power BI");
-  await page
-    .getByRole("group", { name: "Project presentation", exact: true })
-    .getByRole("button", { name: "List", exact: true })
-    .click();
-  await expect(page.locator(".is-gallery-wall")).toHaveCount(0);
-  await page
-    .getByRole("group", { name: "Filter projects", exact: true })
-    .getByRole("button", { name: "All", exact: true })
-    .click();
-  await expect(page.locator(".desk-project")).toHaveCount(14);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".is-gallery-wall")).toHaveCount(0);
+  await expect(gallery.getByRole("button", { name: "List", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 test("phone footer animates after native touch scrolling on a slower device", async ({
