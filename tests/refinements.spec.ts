@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
+import { openPortfolio } from "./open-portfolio";
 
 test("desk identity, supplied volunteering and separate credentials are preserved", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await openPortfolio(page);
   await expect(page.locator('[data-object="id-card"] strong')).toHaveText("Cath");
   await expect(page.locator(".footer-prelude")).toHaveCount(0);
   const resume = page.getByRole("link", { name: "View résumé", exact: true });
@@ -45,7 +46,7 @@ test("desk identity, supplied volunteering and separate credentials are preserve
 
 test("mobile navigation stays behind a hamburger while scrolling", async ({ page }) => {
   test.skip(page.viewportSize()!.width >= 800, "Mobile behavior");
-  await page.goto("/");
+  await openPortfolio(page);
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   const open = page.getByRole("button", { name: "Open navigation", exact: true });
   await expect(nav).not.toBeVisible();
@@ -72,7 +73,7 @@ test("mechanical click sound starts on a key gesture and respects mute", async (
       return create.call(this);
     };
   });
-  await page.goto("/");
+  await openPortfolio(page);
   await page.getByRole("button", { name: "Use text controls", exact: true }).click();
   const sound = page.getByRole("button", { name: "Enable keyboard sound", exact: true });
   await expect(sound).toHaveAttribute("aria-pressed", "true");
@@ -99,7 +100,7 @@ test("particle footer responds to the cursor, reforms and respects reduced motio
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "Pointer behavior");
-  await page.goto("/");
+  await openPortfolio(page);
   const heading = page.locator(".particle-heading");
   await heading.scrollIntoViewIfNeeded();
   await expect(heading).toHaveAttribute("data-ready", "true");
@@ -126,7 +127,7 @@ test("header appears only at scroll idle and the keyboard footer stays removed",
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await openPortfolio(page);
   const header = page.locator(".desk-topbar");
   await expect(header).toHaveCSS("visibility", "visible");
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth)).toBe(
@@ -167,7 +168,7 @@ test("Life album is centered with a fitted photo and reachable controls", async 
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await openPortfolio(page);
   const original = await page.evaluate(() => document.documentElement.style.overflow);
   const sizes =
     info.project.name === "desktop"

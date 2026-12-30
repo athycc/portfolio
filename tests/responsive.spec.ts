@@ -1,11 +1,12 @@
 import { test, expect } from "@playwright/test";
+import { openPortfolio } from "./open-portfolio";
 
 test("portfolio and raised keys fit common phone, tablet, landscape and desktop widths", async ({
   page,
 }, info) => {
   test.setTimeout(120000);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await openPortfolio(page);
   const financial = page.getByRole("button", {
     name: "Explore Financial Dashboard and highlight its tools",
     exact: true,
@@ -105,7 +106,7 @@ test("AWS article is published in Writing and the related event notes", async ({
   page,
   request,
 }) => {
-  await page.goto("/");
+  await openPortfolio(page);
   const article = page.locator(".desk-writing a");
   await expect(article).toHaveAttribute("href", /3JdBMZVAgxteOstpyWiEaevAtxo/);
   await expect(article).toContainText("Building the Community We Wanted to See");

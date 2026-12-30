@@ -76,6 +76,8 @@ export function PageTransitions() {
       return;
     }
     function click(event: MouseEvent) {
+      // OS preference changes can precede React's effect cleanup by one frame.
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
         return;
       const link = (event.target as Element)?.closest<HTMLAnchorElement>("a[href]");

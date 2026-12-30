@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openPortfolio } from "./open-portfolio";
 import { portfolio } from "../src/data/portfolio";
 
 test("approved intro, original media and resting objects remain clear and responsive", async ({
@@ -7,7 +8,7 @@ test("approved intro, original media and resting objects remain clear and respon
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
+  await openPortfolio(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
     "What if, into what works.",
   );
@@ -54,7 +55,7 @@ test("approved intro, original media and resting objects remain clear and respon
 test("desk objects move with keyboard, stay in bounds and open accessible details", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openPortfolio(page);
   const object = page.locator('[data-object="laptop"]');
   await object.focus();
   const before = await object.boundingBox();
@@ -83,7 +84,7 @@ test("desk objects move with keyboard, stay in bounds and open accessible detail
 });
 
 test("pointer drag changes an object position without opening details", async ({ page }, info) => {
-  await page.goto("/");
+  await openPortfolio(page);
   await expect(page.locator(".visit-loader")).toHaveCount(0);
   const target = page.locator('[data-object="coffee"]');
   await expect(target).toHaveCSS("scale", "1");
@@ -115,7 +116,7 @@ test("all 14 projects connect their real tools to the keyboard and retain case r
   request,
 }, info) => {
   test.setTimeout(60000);
-  await page.goto("/");
+  await openPortfolio(page);
   await expect(page.locator(".desk-project")).toHaveCount(14);
   if (page.viewportSize()!.width < 800 || page.viewportSize()!.width >= 1024) {
     await page
@@ -157,7 +158,7 @@ test("all 14 projects connect their real tools to the keyboard and retain case r
 test("project filters remain keyboard accessible and restore the complete collection", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openPortfolio(page);
   const group = page.getByRole("group", { name: "Filter projects" });
   await group.getByRole("button", { name: "Data", exact: true }).press("Enter");
   await expect(page.locator(".desk-project")).toHaveCount(2);
@@ -173,7 +174,7 @@ test("project filters remain keyboard accessible and restore the complete collec
 test("all Drive photos open in a keyboard-operable lightbox with restored focus", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await openPortfolio(page);
   await page.locator(".life-archive summary").click();
   await expect(page.locator(".gallery-photo")).toHaveCount(22);
   await page
@@ -199,7 +200,7 @@ test("all Drive photos open in a keyboard-operable lightbox with restored focus"
 
 test("theme follows system, persists a choice, and contact stays private", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
+  await openPortfolio(page);
   await expect
     .poll(() => page.locator("body").evaluate((e) => getComputedStyle(e).backgroundColor))
     .toBe("rgb(10, 10, 10)");
@@ -217,7 +218,7 @@ test("theme follows system, persists a choice, and contact stays private", async
 test("footer keeps its head still while only the pupils follow the cursor", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await openPortfolio(page);
   await page.locator(".footer-avatar").scrollIntoViewIfNeeded();
   await expect(page.locator(".avatar-head")).toBeVisible();
   await expect
@@ -285,7 +286,7 @@ test("real 3D keycaps load technology artwork and keep the keyboard inside the p
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
-  await page.goto("/");
+  await openPortfolio(page);
   await page
     .getByRole("group", { name: "Project presentation", exact: true })
     .getByRole("button", { name: "List", exact: true })
@@ -365,7 +366,7 @@ test("real 3D keycaps load technology artwork and keep the keyboard inside the p
 test("experience follows scroll and the context stays pinned on desktop", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await openPortfolio(page);
   await expect(page.locator(".work-timeline img")).toHaveCount(0);
   await expect(
     page.locator(".hero-scroll,.experience-scroll-note,.cluster-hint,.section-kicker"),
@@ -405,7 +406,7 @@ test("experience follows scroll and the context stays pinned on desktop", async 
 test("Life photo cloud follows scroll in both directions and opens real photos", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await openPortfolio(page);
   const range = await page.locator(".life-scroll").evaluate((e) => ({
     top: e.getBoundingClientRect().top + scrollY,
     travel: e.clientHeight - innerHeight,
@@ -475,7 +476,7 @@ test("unsupported WebGL keeps every technology and project connection usable", a
       return original.call(this, type as "2d", ...(args as []));
     } as typeof original;
   });
-  await page.goto("/");
+  await openPortfolio(page);
   await page.locator(".keyboard-panel").scrollIntoViewIfNeeded();
   await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "fallback");
   await expect(page.locator(".keyboard-fallback-note")).toBeVisible();
@@ -489,7 +490,7 @@ test("technology keys filter projects and project tools reveal their matching ke
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
-  await page.goto("/");
+  await openPortfolio(page);
   await page
     .getByRole("group", { name: "Project presentation", exact: true })
     .getByRole("button", { name: "List", exact: true })
@@ -519,7 +520,7 @@ test("technology keys filter projects and project tools reveal their matching ke
   await expect(page.locator(".desk-project")).toHaveCount(14);
 });
 test("Life photos revolve while idle and pause for keyboard interaction", async ({ page }) => {
-  await page.goto("/");
+  await openPortfolio(page);
   await page.locator(".life-stage").scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   const first = page.locator(".cluster-photo").first();
@@ -537,7 +538,7 @@ test("Life photos revolve while idle and pause for keyboard interaction", async 
 test("desk photo popup is centered, accurately captioned and has no nested scrollbars", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await openPortfolio(page);
   const originalOverflow = await page.evaluate(() => document.documentElement.style.overflow);
   const sizes =
     info.project.name === "desktop"

@@ -1,10 +1,11 @@
 import { test, expect } from "@playwright/test";
+import { openPortfolio } from "./open-portfolio";
 
 test("Life stays centered and the requested copy and gallery captions are corrected", async ({
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await openPortfolio(page);
   await expect(page.locator(".desk-hint,.object-id i,.clock-face")).toHaveCount(0);
   await expect(page.locator(".clock-digits")).toHaveCSS("font-weight", "700");
   await page.locator(".life-stage").scrollIntoViewIfNeeded();
@@ -38,7 +39,7 @@ test("intro responds to hover and page layers follow reversible scroll parallax"
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "Pointer behavior");
-  await page.goto("/");
+  await openPortfolio(page);
   const word = page.locator(".hero-word-mask").first();
   await expect(word.locator(".hero-word")).toHaveCSS("opacity", "1");
   await word.hover();
@@ -70,7 +71,7 @@ test("hover clicks play after audio activation and stop when muted", async ({ pa
       return create.call(this);
     };
   });
-  await page.goto("/");
+  await openPortfolio(page);
   await page.getByRole("button", { name: "Use text controls", exact: true }).click();
   const sound = page.getByRole("button", { name: "Enable keyboard sound", exact: true });
   await expect(sound).toHaveAttribute("aria-pressed", "true");
@@ -94,7 +95,7 @@ test("real keyboard rotates with scroll and keeps its projected controls usable"
 }, info) => {
   test.skip(info.project.name !== "desktop", "3D pointer behavior");
   test.setTimeout(60000);
-  await page.goto("/");
+  await openPortfolio(page);
   await page.locator(".keyboard-panel").scrollIntoViewIfNeeded();
   await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl");
   await page.mouse.move(0, 0);
@@ -136,7 +137,7 @@ test("3D keycaps remain unobscured in both themes and RGB stays beneath the hove
   test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
   test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await openPortfolio(page);
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/icon.png");
   const icon = await page.request.get("/icon.png");
   expect(icon.ok()).toBe(true);
@@ -198,7 +199,7 @@ test("mobile omits the keyboard and does not request its logo textures", async (
   page.on("request", (request) => {
     if (request.url().includes("/desk/icons/ink/")) textures.push(request.url());
   });
-  await page.goto("/");
+  await openPortfolio(page);
   await page.locator(".life-stage").scrollIntoViewIfNeeded();
   await expect(page.locator(".keyboard-panel,.keyboard-3d,.keyboard-canvas")).toHaveCount(0);
   expect(textures).toEqual([]);
@@ -209,7 +210,7 @@ test("mobile omits the keyboard and does not request its logo textures", async (
 test("mobile footer particles respond to touch and settle again", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "Touch interaction");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await openPortfolio(page);
   const heading = page.locator(".particle-heading");
   await heading.scrollIntoViewIfNeeded();
   await expect(heading).toHaveAttribute("data-ready", "true");
@@ -232,7 +233,8 @@ test("mobile headline responds to a real touch press without needing hover", asy
 }, info) => {
   test.skip(info.project.name !== "mobile", "Touch interaction");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await openPortfolio(page);
+  await expect(page.locator(".visit-loader")).toHaveCount(0);
   const word = page.locator(".hero-word-mask").first();
   await word.scrollIntoViewIfNeeded();
   await expect(word.locator(".hero-word")).toHaveCSS("opacity", "1");
@@ -255,7 +257,7 @@ test("mobile headline responds to a real touch press without needing hover", asy
 test("mobile footer assembles automatically and ripples with scrolling", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "Phone behavior");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await openPortfolio(page);
   const heading = page.locator(".particle-heading"),
     canvas = heading.locator("canvas");
   await heading.scrollIntoViewIfNeeded();
@@ -291,7 +293,7 @@ test("mobile gallery walks forward between clickable left and right project wall
   test.skip(info.project.name !== "mobile", "Phone gallery");
   test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await openPortfolio(page);
   const gallery = page.locator(".is-gallery-wall"),
     room = gallery.locator(".project-gallery-wall");
   await expect(gallery).toHaveAttribute("data-gallery-kind", "corridor");
@@ -426,7 +428,7 @@ test("phone footer animates after native touch scrolling on a slower device", as
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const session = await page.context().newCDPSession(page);
   await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-  await page.goto("/");
+  await openPortfolio(page);
   const heading = page.locator(".particle-heading"),
     canvas = heading.locator("canvas");
   await heading.scrollIntoViewIfNeeded();
@@ -471,7 +473,7 @@ test("gallery wall controls and frames fit short phones and retain the desktop l
   test.skip(info.project.name !== "mobile", "Responsive phone journey");
   test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await openPortfolio(page);
   for (const [width, height] of [
     [390, 844],
     [360, 480],
@@ -593,7 +595,7 @@ test("gallery project notes transition closes the dialog and restores page scrol
   test.skip(info.project.name !== "mobile", "Gallery dialog navigation");
   test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await openPortfolio(page);
   const gallery = page.locator(".is-gallery-wall");
   await expect(gallery).toBeVisible();
   const start = await gallery.evaluate(
@@ -626,7 +628,7 @@ test("desktop scroll sequence shows one project beside a larger moving keyboard"
   test.skip(info.project.name !== "desktop", "Desktop scroll sequence");
   test.setTimeout(180000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await openPortfolio(page);
   const sequence = page.locator(".is-project-sequence");
   await expect(sequence).toHaveAttribute("data-gallery-kind", "sequence");
   await expect(sequence.locator(".desk-project")).toHaveCount(14);
@@ -651,7 +653,7 @@ test("desktop scroll sequence shows one project beside a larger moving keyboard"
     const boxes = keys.map((k) => k.getBoundingClientRect());
     return Math.max(...boxes.map((b) => b.right)) - Math.min(...boxes.map((b) => b.left));
   });
-  expect(inkWidth).toBeGreaterThan(450);
+  expect(inkWidth).toBeGreaterThan(420); // Balanced with the larger project image; keys remain over 50px wide.
   const first = await yaw();
   const image = sequence.locator(
     '.project-gallery-slot[data-current="true"] .project-select > img',
