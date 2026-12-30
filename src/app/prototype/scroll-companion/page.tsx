@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageShell } from "@/components/site-shell";
+export const metadata = { robots: { index: false, follow: false } };
 export default function PreviousStudy() {
   return (
     <PageShell>

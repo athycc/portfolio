@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/site-shell";
 import { DeskWork } from "@/components/desk-work";
-export const metadata: Metadata = {
-  title: "Work",
-  description:
-    "All 14 projects: websites, QA, Power BI, automation, community platforms and original experiments.",
-};
+import { pageMetadata } from "@/lib/seo";
+export const metadata: Metadata = pageMetadata(
+  "Work",
+  "All 14 projects: websites, QA, Power BI, automation, community platforms and original experiments.",
+  "/projects",
+);
 export default function ProjectsPage() {
   return (
     <PageShell>

@@ -7,6 +7,7 @@ import { PageShell } from "@/components/site-shell";
 import { ProjectImage } from "@/components/project-image";
 import { ImageShutter } from "@/components/image-shutter";
 import { SectionWipe } from "@/components/section-wipe";
+import { pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return portfolio.projects.map((project) => ({ slug: project.id }));
@@ -18,7 +19,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const p = portfolio.projects.find((p) => p.id === slug);
-  return { title: p?.title || "Project", description: p?.summary };
+  return pageMetadata(
+    p?.title || "Project",
+    p?.summary || "Project notes by Cath Notado.",
+    "/projects/" + slug,
+  );
 }
 export default async function ProjectPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

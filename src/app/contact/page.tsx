@@ -4,7 +4,8 @@ import { PageShell } from "@/components/site-shell";
 import { ContactForm } from "@/components/contact-form";
 import { email } from "@/data/portfolio";
 import { SectionWipe } from "@/components/section-wipe";
-export const metadata: Metadata = { title: "Contact", description: "Say hello to Cath Notado." };
+import { pageMetadata } from "@/lib/seo";
+export const metadata: Metadata = pageMetadata("Contact", "Say hello to Cath Notado.", "/contact");
 export default function ContactPage() {
   return (
     <PageShell>

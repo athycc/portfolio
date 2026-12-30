@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/site-shell";
 import { DeskLife } from "@/components/desk-life";
-export const metadata: Metadata = {
-  title: "Life",
-  description: "Cath’s photographs of life, community events and volunteering.",
-};
+import { pageMetadata } from "@/lib/seo";
+export const metadata: Metadata = pageMetadata(
+  "Life",
+  "Cath’s photographs of life, community events and volunteering.",
+  "/life",
+);
 export default function LifePage() {
   return (
     <PageShell>
