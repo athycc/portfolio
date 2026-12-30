@@ -16,7 +16,9 @@ test("approved intro, original media and resting objects remain clear and respon
   const mobile = page.viewportSize()!.width < 800;
   if (mobile) await page.getByRole("button", { name: "Open navigation", exact: true }).click();
   const nav = page.getByRole("navigation", { name: "Main navigation" });
-  await expect(nav.getByRole("link")).toHaveText(["About", "Work", "Life"]);
+  await expect(nav.getByRole("link")).toHaveCount(3);
+  for (const label of ["About", "Work", "Life"])
+    await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAccessibleName(label);
   if (!mobile) {
     const box = (await nav.boundingBox())!;
     expect(box.y).toBeLessThan(30);

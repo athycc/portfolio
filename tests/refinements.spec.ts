@@ -1,6 +1,74 @@
 import { test, expect } from "@playwright/test";
 import { openPortfolio } from "./open-portfolio";
 
+test("keyboard setup cancels pending artwork and releases WebGL when leaving its view", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop-only keyboard lifecycle");
+  test.setTimeout(90000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    const contexts: WebGLRenderingContext[] = [];
+    Object.defineProperty(window, "__keyboardContexts", { value: contexts });
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value: function (this: HTMLCanvasElement, ...args: unknown[]) {
+        const context = Reflect.apply(getContext, this, args);
+        if (context && String(args[0]).startsWith("webgl")) contexts.push(context);
+        return context;
+      },
+    });
+  });
+  let releaseArt!: () => void;
+  const artworkReady = new Promise<void>((resolve) => {
+    releaseArt = resolve;
+  });
+  await page.route("**/desk/icons/ink/*.svg", async (route) => {
+    await artworkReady;
+    await route.continue();
+  });
+  const contextsReleased = () =>
+    page.evaluate(() => {
+      const contexts = (window as unknown as { __keyboardContexts: WebGLRenderingContext[] })
+        .__keyboardContexts;
+      return contexts.length > 0 && contexts.every((context) => context.isContextLost());
+    });
+  try {
+    await page.goto("/projects", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".clock-digits")).toHaveText(/\d{2}:\d{2}/);
+    await expect(page.locator(".visit-loader")).toBeHidden();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { __keyboardContexts: unknown[] }).__keyboardContexts.length,
+        ),
+      )
+      .toBeGreaterThan(0);
+    await page.getByRole("button", { name: "Use text controls", exact: true }).click();
+    await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "fallback");
+    // Cancellation must release the old GPU context even while downloads are blocked.
+    await expect.poll(contextsReleased).toBe(true);
+    releaseArt();
+    await page.getByRole("button", { name: "Use 3D view", exact: true }).click();
+    await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl", {
+      timeout: 25000,
+    });
+    await expect(page.locator(".keyboard-canvas canvas")).toHaveCount(1);
+    await page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "About", exact: true })
+      .click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+      "What if, into what works.",
+    );
+    await expect.poll(contextsReleased).toBe(true);
+    expect(errors).toEqual([]);
+  } finally {
+    releaseArt();
+  }
+});
+
 test("desk identity, supplied volunteering and separate credentials are preserved", async ({
   page,
 }, info) => {
@@ -151,6 +219,7 @@ test("header appears only at scroll idle and the keyboard footer stays removed",
     await expect(page.locator(".keyboard-panel")).toHaveCount(0);
     return;
   }
+  await openPortfolio(page, "/projects");
   const status = await page.locator(".skill-feedback").evaluate((el) => {
     const rect = el.closest(".sr-only")!.getBoundingClientRect();
     return { width: rect.width, height: rect.height };
