@@ -7,11 +7,9 @@ export function SectionMotion() {
   const reduced = useMotionPreference();
   const pathname = usePathname();
   useEffect(() => {
-    const elements = [
-      ...document.querySelectorAll<HTMLElement>(
-        ".section-heading,.experience-context,.projects-intro,.desk-filters,.desk-writing,.life-intro,.life-title,.background-notes > details,.footer-contact,.footer-avatar,.keyboard-panel,.desk-project,.page-heading,.case-heading,.case-sections > section",
-      ),
-    ];
+    const selector =
+      ".section-heading,.experience-context,.projects-intro,.desk-filters,.desk-writing,.life-intro,.life-title,.background-notes > details,.footer-contact,.footer-avatar,.keyboard-panel,.desk-project,.page-heading,.case-heading,.case-sections > section,.reveal-words,.contact-intro > div,.contact-form,.filters,.background-content > article,.background-columns > div > p,.volunteer-role,.experience-card details li,.work-item .project-role,.work-item h2,.work-item .project-summary,.project-archive";
+    const elements = new Set(document.querySelectorAll<HTMLElement>(selector));
     if (reduced) {
       elements.forEach((el) => el.classList.remove("section-reveal", "is-revealed"));
       return;
@@ -27,10 +25,29 @@ export function SectionMotion() {
       },
       { threshold: 0.08, rootMargin: "0px 0px -25px 0px" },
     );
-    elements.forEach((el, index) => {
-      el.style.setProperty("--reveal-delay", `${(index % 3) * 70}ms`);
+    let index = 0;
+    const observe = (el: HTMLElement) => {
+      el.style.setProperty("--reveal-delay", `${(index++ % 3) * 70}ms`);
       el.classList.add("section-reveal");
       observer.observe(el);
+    };
+    elements.forEach(observe);
+    const additions = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes) {
+          if (!(node instanceof HTMLElement)) continue;
+          const matches = [...node.querySelectorAll<HTMLElement>(selector)];
+          if (node.matches(selector)) matches.unshift(node);
+          for (const el of matches)
+            if (!elements.has(el)) {
+              elements.add(el);
+              observe(el);
+            }
+        }
+    });
+    additions.observe(document.querySelector("main") || document.body, {
+      childList: true,
+      subtree: true,
     });
     const layers = [
       ...document.querySelectorAll<HTMLElement>(
@@ -39,7 +56,9 @@ export function SectionMotion() {
     ].map((element, index) => ({
       element,
       last: 0,
-      depth: element.classList.contains("desk-object") ? (index % 2 ? -22 : 26) : 44,
+      depth:
+        (element.classList.contains("desk-object") ? (index % 2 ? -22 : 26) : 32) *
+        (innerWidth < 800 ? 0.5 : 1),
     }));
     let frame = 0;
     function parallax() {
@@ -69,10 +88,12 @@ export function SectionMotion() {
     scroll();
     return () => {
       observer.disconnect();
+      additions.disconnect();
       changes.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", scroll);
       window.removeEventListener("resize", scroll);
+      elements.forEach((el) => el.classList.remove("section-reveal", "is-revealed"));
       layers.forEach((layer) => {
         layer.element.classList.remove("scroll-parallax");
         layer.element.style.removeProperty("--parallax-y");

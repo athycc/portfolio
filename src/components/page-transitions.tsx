@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useAnimationControls } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
 import { useMotionPreference } from "./use-reduced-motion";
+import { motionTiming } from "@/lib/motion";
 
-const ease = [0.22, 1, 0.36, 1] as const;
+const { ease } = motionTiming;
 const normalize = (path: string) => path.replace(/\/$/, "") || "/";
 
 export function PageTransitions() {
@@ -23,10 +24,17 @@ export function PageTransitions() {
     timeout.current = null;
     pending.current = null;
     setPhase("reveal");
-    await controls.start({ x: "110%", transition: { duration: 0.42, ease } });
+    await controls.start({ x: "110%", transition: { duration: motionTiming.content, ease } });
     busy.current = false;
     setPhase("idle");
   }, [controls]);
+
+  useEffect(() => {
+    document.documentElement.dataset.navigationPhase = phase;
+    return () => {
+      delete document.documentElement.dataset.navigationPhase;
+    };
+  }, [phase]);
 
   useEffect(() => {
     const destination = pending.current;
@@ -103,7 +111,7 @@ export function PageTransitions() {
       );
       setPhase("cover");
       controls.set({ x: "-110%" });
-      void controls.start({ x: "0%", transition: { duration: 0.3, ease } }).then(() => {
+      void controls.start({ x: "0%", transition: { duration: 0.36, ease } }).then(() => {
         if (!busy.current) return;
         // A native dialog occupies the top layer; close it once the curtain covers the page.
         document
@@ -143,6 +151,12 @@ export function PageTransitions() {
         animate={controls}
         style={{ skewX: -8 }}
       >
+        <div className="curtain-bands">
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
         <span>{label}</span>
       </motion.div>
     </div>

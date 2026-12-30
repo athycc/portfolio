@@ -9,6 +9,33 @@ export function DeskHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [scrolling, setScrolling] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const navigation = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    const siblings = [...document.querySelectorAll<HTMLElement>("main,footer")];
+    const inert = siblings.map((element) => element.inert);
+    const closeOnResize = () => {
+      if (innerWidth >= 800) setMenuOpen(false);
+    };
+    root.style.overflow = "hidden";
+    siblings.forEach((element) => {
+      element.inert = true;
+    });
+    const frame = requestAnimationFrame(() =>
+      navigation.current?.querySelector<HTMLAnchorElement>("a")?.focus(),
+    );
+    window.addEventListener("resize", closeOnResize);
+    return () => {
+      root.style.overflow = overflow;
+      siblings.forEach((element, index) => {
+        element.inert = inert[index];
+      });
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", closeOnResize);
+    };
+  }, [menuOpen]);
   useEffect(() => {
     const update = () => {
       setClock(
@@ -79,6 +106,21 @@ export function DeskHeader() {
         (scrolling ? " is-scrolling" : "")
       }
       onKeyDown={(event) => {
+        if (menuOpen && event.key === "Tab") {
+          const controls = [
+            menuButton.current!,
+            ...navigation.current!.querySelectorAll<HTMLAnchorElement>("a"),
+          ];
+          const first = controls[0],
+            last = controls[controls.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
         if (event.key === "Escape") {
           setMenuOpen(false);
           menuButton.current?.focus();
@@ -100,15 +142,27 @@ export function DeskHeader() {
         <span aria-hidden="true" />
         <span aria-hidden="true" />
       </button>
-      <nav id="main-navigation" className="desk-pill top-navigation" aria-label="Main navigation">
+      <nav
+        ref={navigation}
+        id="main-navigation"
+        className="desk-pill top-navigation"
+        aria-label="Main navigation"
+      >
         {["about", "work", "life"].map((id) => (
           <a
             key={id}
             href={"/#" + id}
             onClick={() => setMenuOpen(false)}
             aria-current={active === id ? "location" : undefined}
+            aria-label={id[0].toUpperCase() + id.slice(1)}
           >
-            {id[0].toUpperCase() + id.slice(1)}
+            <span
+              aria-hidden="true"
+              className="nav-label"
+              data-label={id[0].toUpperCase() + id.slice(1)}
+            >
+              {id[0].toUpperCase() + id.slice(1)}
+            </span>
           </a>
         ))}
       </nav>

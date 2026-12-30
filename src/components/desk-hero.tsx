@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type CSSProperties,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -16,6 +17,7 @@ import {
   useTransform,
   type PanInfo,
 } from "framer-motion";
+import { motionTiming } from "@/lib/motion";
 import { deskCopy } from "@/data/desk-content";
 
 function HeroWords({
@@ -35,15 +37,16 @@ function HeroWords({
         tabIndex={-1}
         whileHover={reduced ? undefined : { y: -5, scale: 1.035 }}
         whileTap={reduced ? undefined : { y: -5, scale: 1.035 }}
-        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: motionTiming.control, ease: [0.22, 1, 0.36, 1] }}
       >
         <motion.span
           className="hero-word"
-          initial={reduced ? false : { y: "105%", opacity: 0 }}
+          initial={false}
+          style={{ "--word-index": start + index } as CSSProperties}
           animate={{ y: 0, opacity: 1 }}
           transition={{
-            duration: 0.65,
-            delay: reduced ? 0 : (start + index) * 0.045,
+            duration: motionTiming.reveal,
+            delay: reduced ? 0 : (start + index) * motionTiming.stagger,
             ease: [0.22, 1, 0.36, 1],
           }}
         >
@@ -337,43 +340,14 @@ export function DeskHero() {
     <section id="about" className="desk-hero" aria-labelledby="intro-heading">
       <div className="desk-canvas" ref={bounds}>
         <motion.div className="hero-statement" style={{ y: reduced ? 0 : statementY }}>
-          <h1 id="intro-heading" aria-label={deskCopy.intro}>
-            <HeroWords text="Hi, I’m" reduced={reduced} />{" "}
-            <motion.span
-              className="marked-name"
-              tabIndex={-1}
-              whileTap={reduced ? undefined : { y: -5, scale: 1.035 }}
-              whileHover={
-                reduced
-                  ? undefined
-                  : { y: -5, scale: 1.035, transition: { duration: 0.22, delay: 0 } }
-              }
-              initial={reduced ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: reduced ? 0 : 0.09, ease: [0.22, 1, 0.36, 1] }}
-            >
-              Cath
-              <svg viewBox="0 0 190 36" aria-hidden="true">
-                <motion.path
-                  initial={reduced ? false : { pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.75, delay: reduced ? 0 : 0.45 }}
-                  d="M4 20C53 2 123 2 184 13M14 28C69 15 126 16 175 22"
-                />
-              </svg>
-            </motion.span>
-            .
+          <h1 id="intro-heading" aria-label="What if, into what works.">
+            <HeroWords text="What if," reduced={reduced} />
             <br />
-            <HeroWords text="I connect the dots between" start={3} reduced={reduced} />{" "}
-            <span className="underlined">
-              <HeroWords text="business, data, and code" start={8} reduced={reduced} />
-            </span>
-            <HeroWords text="—turning" start={12} reduced={reduced} />{" "}
             <em>
-              <HeroWords text="“what if?”" start={13} reduced={reduced} />
-            </em>{" "}
-            <HeroWords text="into what works." start={15} reduced={reduced} />
+              <HeroWords text="into what works." start={2} reduced={reduced} />
+            </em>
           </h1>
+          <p className="hero-intro-copy">{deskCopy.intro}</p>
           <p className="hero-disciplines">{deskCopy.disciplines}</p>
           <p className="hero-bio">{deskCopy.bio}</p>
         </motion.div>

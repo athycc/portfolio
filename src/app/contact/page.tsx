@@ -1,3 +1,4 @@
+import { RevealWords } from "@/components/reveal-words";
 import type { Metadata } from "next";
 import { PageShell } from "@/components/site-shell";
 import { ContactForm } from "@/components/contact-form";
@@ -10,9 +11,11 @@ export default function ContactPage() {
         <div>
           <p className="eyebrow">GOT A WHAT-IF?</p>
           <h1>
-            Let’s make
+            <RevealWords text="Let’s make" />
             <br />
-            <em>something work.</em>
+            <em>
+              <RevealWords text="something work." />
+            </em>
           </h1>
           <a href={"mailto:" + email}>{email}</a>
           <div className="contact-socials">

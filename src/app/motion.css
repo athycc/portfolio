@@ -1,0 +1,497 @@
+/* Original motion language, shared by the existing desk, pages and controls. */
+.section-reveal {
+  transition-duration: var(--motion-reveal);
+  transition-timing-function: var(--ease);
+  transition-delay: var(--reveal-delay, 0s);
+}
+.reveal-words.section-reveal {
+  opacity: 1;
+  transform: none;
+}
+.reveal-word-mask {
+  display: inline-block;
+  overflow: clip;
+  vertical-align: bottom;
+  padding-block: 0.15em;
+  margin-block: -0.15em;
+}
+.reveal-word {
+  display: inline-block;
+  transition:
+    transform var(--motion-reveal) var(--ease),
+    opacity var(--motion-reveal) var(--ease);
+}
+.reveal-words.section-reveal:not(.is-revealed) .reveal-word {
+  transform: translateY(115%) rotate(3deg);
+  opacity: 0;
+}
+.reveal-words.is-revealed .reveal-word {
+  transition-delay: calc(min(var(--word-index), 8) * var(--motion-stagger));
+}
+@media (hover: hover) {
+  .reveal-words.is-revealed .reveal-word:hover {
+    transform: translateY(-0.08em);
+    transition-delay: 0s;
+    transition-duration: var(--motion-control);
+  }
+}
+.section-heading.section-reveal h2,
+.projects-intro.section-reveal h2,
+.page-heading.section-reveal h1,
+.case-heading.section-reveal h1,
+.case-sections > .section-reveal h2,
+.section-heading.section-reveal > p,
+.projects-intro.section-reveal > p,
+.page-heading.section-reveal > p {
+  transition-duration: var(--motion-reveal);
+  transition-timing-function: var(--ease);
+}
+.hero-statement h1 {
+  font-size: clamp(54px, 6.8vw, 98px);
+  line-height: 1.02;
+}
+.hero-word {
+  animation: hero-word-arrive var(--motion-reveal) var(--ease) both;
+  animation-delay: calc(var(--word-index) * var(--motion-stagger));
+}
+@keyframes hero-word-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(110%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-intro-copy {
+  max-width: 550px;
+  margin: 24px auto 0;
+  font: 400 clamp(15px, 1.45vw, 19px)/1.55 var(--sans);
+  letter-spacing: -0.025em;
+  text-wrap: pretty;
+  animation: copy-arrive var(--motion-reveal) var(--ease) 0.35s both;
+}
+.hero-disciplines {
+  animation: copy-arrive var(--motion-reveal) var(--ease) 0.45s both;
+}
+.hero-bio {
+  animation: copy-arrive var(--motion-reveal) var(--ease) 0.55s both;
+}
+.desk-object {
+  animation: object-arrive var(--motion-reveal) var(--ease) both;
+}
+.desk-object:nth-of-type(2n) {
+  animation-delay: var(--motion-stagger);
+}
+.desk-object:nth-of-type(3n) {
+  animation-delay: calc(var(--motion-stagger) * 2);
+}
+@keyframes object-arrive {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes copy-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Keep the current page readable while the next view arrives. */
+.desk-site {
+  transform-origin: 50% 15svh;
+  transition:
+    transform var(--motion-content) var(--ease),
+    opacity var(--motion-content) var(--ease);
+}
+html[data-navigation-phase="cover"] .desk-site,
+html[data-navigation-phase="covered"] .desk-site {
+  transform: scale(0.975) translateY(10px);
+  opacity: 0.6;
+}
+.page-curtain {
+  background: var(--text);
+  overflow: hidden;
+}
+.page-curtain > span {
+  position: relative;
+  z-index: 1;
+}
+.curtain-bands {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.curtain-bands i {
+  background: var(--bg);
+  opacity: 0.07;
+  transform-origin: bottom;
+}
+.curtain-bands i:nth-child(even) {
+  opacity: 0.02;
+}
+[data-phase="cover"] .curtain-bands i {
+  animation: curtain-rise var(--motion-content) var(--ease) both;
+}
+.curtain-bands i:nth-child(2) {
+  animation-delay: 40ms;
+}
+.curtain-bands i:nth-child(3) {
+  animation-delay: 80ms;
+}
+.curtain-bands i:nth-child(4) {
+  animation-delay: 120ms;
+}
+@keyframes curtain-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Rolling navigation text has the same response on focus as on hover. */
+.nav-label {
+  display: block;
+  position: relative;
+  transition: transform var(--motion-content) var(--ease);
+}
+.nav-label::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 0;
+  top: 150%;
+}
+.top-navigation a {
+  overflow: clip;
+}
+.top-navigation a:hover .nav-label,
+.top-navigation a:focus-visible .nav-label {
+  transform: translateY(-150%);
+}
+.desk-pill a {
+  transition:
+    background-color var(--motion-control),
+    color var(--motion-control);
+}
+button,
+a,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+.resume-button,
+.copy-button,
+.copy-email,
+.desk-filters button,
+.filters button,
+.tool-tags button,
+.gallery-navigation button,
+.lightbox-controls button,
+.life-album-open,
+.project-view-switch button,
+.contact-form button,
+.project-detail-links a {
+  transition:
+    transform var(--motion-control) var(--ease),
+    background-color var(--motion-control),
+    color var(--motion-control),
+    border-color var(--motion-control);
+}
+@media (hover: hover) {
+  .resume-button:hover,
+  .copy-button:hover,
+  .copy-email:hover,
+  .desk-filters button:hover,
+  .filters button:hover,
+  .tool-tags button:hover,
+  .life-album-open:hover,
+  .gallery-navigation button:not(:disabled):hover,
+  .lightbox-controls button:hover,
+  .contact-form button:hover {
+    transform: translateY(-3px);
+  }
+}
+.resume-button:active,
+.desk-filters button:active,
+.tool-tags button:active,
+.contact-form button:active,
+.life-album-open:active {
+  transform: translateY(1px) scale(0.98);
+}
+.footer-links > a,
+.email-row > a,
+.desk-writing a strong,
+.archive-link,
+.project-detail-links a,
+.contact-socials a {
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0 1px;
+  transition:
+    background-size var(--motion-content) var(--ease),
+    color var(--motion-control);
+}
+.footer-links > a:hover,
+.footer-links > a:focus-visible,
+.email-row > a:hover,
+.desk-writing a:hover strong,
+.archive-link:hover,
+.project-detail-links a:hover,
+.contact-socials a:hover {
+  background-size: 100% 1px;
+}
+summary {
+  cursor: pointer;
+  transition:
+    opacity var(--motion-control),
+    transform var(--motion-control) var(--ease);
+}
+summary:hover {
+  opacity: 0.7;
+}
+details[open] > :not(summary) {
+  animation: copy-arrive var(--motion-content) var(--ease) both;
+}
+.project-detail:not([hidden]) {
+  animation: copy-arrive var(--motion-content) var(--ease) both;
+}
+.contact-form input,
+.contact-form textarea {
+  transition:
+    border-color var(--motion-control),
+    background-color var(--motion-control);
+}
+.contact-form label:focus-within {
+  color: var(--text);
+}
+.contact-form input:focus,
+.contact-form textarea:focus {
+  background: var(--soft);
+  border-color: var(--text);
+}
+.form-status:not(:empty) {
+  animation: copy-arrive var(--motion-content) var(--ease);
+}
+dialog[open] {
+  animation: dialog-in var(--motion-content) var(--ease);
+}
+dialog[open]::backdrop {
+  animation: backdrop-arrive var(--motion-content) var(--ease);
+}
+@keyframes backdrop-arrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.photo-lightbox figure {
+  animation: photo-arrive var(--motion-content) var(--ease) both;
+}
+@keyframes photo-arrive {
+  from {
+    opacity: 0.15;
+    transform: translateX(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.project-select > img,
+.work-image img,
+.gallery-photo img {
+  transition: transform var(--motion-reveal) var(--ease);
+}
+@media (hover: hover) {
+  .project-select:hover > img,
+  .work-item:hover .work-image img,
+  .gallery-photo:hover img {
+    transform: scale(1.025);
+  }
+}
+.particle-heading-copy,
+.particle-heading canvas {
+  transition: opacity var(--motion-control) var(--ease);
+}
+.particle-heading[data-ready="true"][data-settled="true"] .particle-heading-copy {
+  opacity: 1;
+}
+.particle-heading[data-settled="true"] canvas {
+  opacity: 0;
+}
+
+.visit-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 200000;
+  background: var(--text);
+  color: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+.loader-title {
+  font: italic 400 64px/1 var(--display);
+}
+.loader-number {
+  font: 400 clamp(70px, 16vw, 160px)/1 var(--display);
+  letter-spacing: -0.07em;
+  font-variant-numeric: tabular-nums;
+}
+.loader-number small {
+  font: 14px var(--mono);
+  margin-left: 10px;
+}
+.loader-track {
+  width: min(240px, 55vw);
+  height: 1px;
+  background: #8885;
+}
+.loader-track > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: left;
+}
+.visit-loader button {
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  padding: 10px 18px;
+  border-radius: 30px;
+  font: 11px var(--mono);
+}
+
+@media (min-width: 1024px) {
+  .project-keyboard-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 22px;
+  }
+  .keyboard-3d:not(.is-expanded) .keyboard-scene {
+    height: clamp(440px, 49vw, 640px);
+  }
+  .is-project-sequence .project-select > img,
+  .is-project-sequence .project-letter {
+    height: clamp(230px, 34svh, 320px);
+    width: 100%;
+  }
+  .is-project-sequence .project-select {
+    gap: 24px 12px;
+  }
+  .is-project-sequence .project-gallery-slot[data-exposed="true"] {
+    visibility: visible;
+  }
+  .is-project-sequence .project-gallery-slot:not([data-current="true"]) {
+    pointer-events: none;
+  }
+  .is-project-sequence .project-title-block strong {
+    font-size: clamp(28px, 2.8vw, 40px);
+  }
+  .is-project-sequence .project-outcome {
+    font-size: 13px;
+  }
+}
+@media (max-width: 799px) {
+  .hero-statement h1 {
+    font-size: clamp(44px, 10.8vw, 70px);
+  }
+  .hero-intro-copy {
+    font-size: 14px;
+    max-width: 370px;
+    margin-top: 20px;
+  }
+  .hero-disciplines {
+    margin-top: 18px;
+  }
+  .desk-topbar.is-menu-open {
+    background: var(--bg);
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .desk-topbar.is-menu-open .top-navigation {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    min-width: 0;
+    margin: 0;
+    padding: 80px 20px 28px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--bg);
+    justify-content: center;
+    gap: 12px;
+    animation: copy-arrive var(--motion-content) var(--ease) both;
+  }
+  .desk-topbar.is-menu-open .top-navigation a {
+    font: 400 clamp(48px, 14vw, 80px)/1.2 var(--display);
+    letter-spacing: -0.055em;
+    min-height: 84px;
+    border-radius: 10px;
+    justify-content: center;
+    animation: copy-arrive var(--motion-reveal) var(--ease) both;
+  }
+  .desk-topbar.is-menu-open .top-navigation a:nth-child(2) {
+    animation-delay: var(--motion-stagger);
+  }
+  .desk-topbar.is-menu-open .top-navigation a:nth-child(3) {
+    animation-delay: calc(var(--motion-stagger) * 2);
+  }
+  .desk-topbar.is-menu-open .mobile-menu-toggle {
+    z-index: 2;
+  }
+  .desk-topbar.is-menu-open .topbar-right {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  .section-reveal,
+  .reveal-words.section-reveal .reveal-word {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .desk-site {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .visit-loader {
+    display: none;
+  }
+  .nav-label,
+  .top-navigation a:hover .nav-label,
+  .top-navigation a:focus-visible .nav-label {
+    transform: none;
+  }
+  .nav-label::after {
+    display: none;
+  }
+}

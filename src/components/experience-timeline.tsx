@@ -1,4 +1,5 @@
 "use client";
+import { RevealWords } from "./reveal-words";
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { deskExperience } from "@/data/desk-content";
@@ -57,11 +58,13 @@ export function ExperienceTimeline() {
     <div className="experience-scroll-layout">
       <div className="experience-context">
         <h2>
-          Learning.
+          <RevealWords text="Learning." />
           <br />
-          <em>Doing.</em>
+          <em>
+            <RevealWords text="Doing." />
+          </em>
           <br />
-          Connecting.
+          <RevealWords text="Connecting." />
         </h2>
         <p>
           Different roles, connected by a curiosity for how things work—and how to make them work

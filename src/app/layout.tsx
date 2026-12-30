@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
+import { motionTiming } from "@/lib/motion";
 import "./desk.css";
+import "./motion.css";
 import { PageTransitions } from "@/components/page-transitions";
+import { VisitLoader } from "@/components/visit-loader";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -25,11 +29,23 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   const themeScript =
     "try{var t=localStorage.getItem('cath-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}";
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      style={
+        {
+          "--motion-control": `${motionTiming.control}s`,
+          "--motion-content": `${motionTiming.content}s`,
+          "--motion-reveal": `${motionTiming.reveal}s`,
+          "--motion-stagger": `${motionTiming.stagger}s`,
+        } as CSSProperties
+      }
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
+        <VisitLoader />
         <PageTransitions />
         {children}
       </body>

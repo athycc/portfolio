@@ -8,7 +8,10 @@ test("approved intro, original media and resting objects remain clear and respon
   page.on("pageerror", (e) => errors.push(e.message));
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Hi, I’m Cath");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+    "What if, into what works.",
+  );
+  await expect(page.locator(".hero-intro-copy")).toContainText("Hi, I’m Cath");
   const mobile = page.viewportSize()!.width < 800;
   if (mobile) await page.getByRole("button", { name: "Open navigation", exact: true }).click();
   const nav = page.getByRole("navigation", { name: "Main navigation" });
@@ -81,7 +84,9 @@ test("desk objects move with keyboard, stay in bounds and open accessible detail
 
 test("pointer drag changes an object position without opening details", async ({ page }, info) => {
   await page.goto("/");
+  await expect(page.locator(".visit-loader")).toHaveCount(0);
   const target = page.locator('[data-object="coffee"]');
+  await expect(target).toHaveCSS("scale", "1");
   const box = (await target.boundingBox())!;
   if (info.project.name === "mobile") {
     const session = await page.context().newCDPSession(page);
@@ -182,7 +187,7 @@ test("all Drive photos open in a keyboard-operable lightbox with restored focus"
   await expect(dialog).toBeVisible();
   await expect(dialog.locator("figcaption")).toContainText("An afternoon with art");
   await page.keyboard.press("ArrowRight");
-  await expect(dialog.locator("figcaption")).toContainText("AWS RTU");
+  await expect(dialog.locator("figcaption")).toContainText("RTU · Organization acknowledgment");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();

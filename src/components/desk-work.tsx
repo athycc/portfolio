@@ -1,4 +1,5 @@
 "use client";
+import { RevealWords } from "./reveal-words";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ExperienceTimeline } from "./experience-timeline";
@@ -198,11 +199,13 @@ export function DeskWork() {
     <section id="work" className="desk-work section-wrap" aria-labelledby="work-title">
       <div className="section-heading">
         <h2 id="work-title">
-          Ideas are good.
+          <RevealWords text="Ideas are good." />
           <br />
-          <em>Making them work</em>
+          <em>
+            <RevealWords text="Making them work" />
+          </em>
           <br />
-          is the interesting part.
+          <RevealWords text="is the interesting part." />
         </h2>
         <p>
           Business technology, data, software, and the people behind it. Here’s where I’ve been
@@ -212,9 +215,11 @@ export function DeskWork() {
       <ExperienceTimeline />
       <div className="projects-intro">
         <h2>
-          Different projects.
+          <RevealWords text="Different projects." />
           <br />
-          <em>One curious mind.</em>
+          <em>
+            <RevealWords text="One curious mind." />
+          </em>
         </h2>
         <p>
           {desktopKeyboard

@@ -1,4 +1,5 @@
 "use client";
+import { RevealWords } from "./reveal-words";
 import { useMotionPreference } from "./use-reduced-motion";
 import { useRef, useState, useEffect } from "react";
 import {
@@ -173,9 +174,11 @@ export function DeskLife() {
         >
           <div className="life-title">
             <h2 id="life-title">
-              A life beyond
+              <RevealWords text="A life beyond" />
               <br />
-              <em>the tabs.</em>
+              <em>
+                <RevealWords text="the tabs." />
+              </em>
             </h2>
           </div>
           <button className="life-album-open" onClick={() => show(featured[0])}>
@@ -266,7 +269,7 @@ export function DeskLife() {
           ×
         </button>
         {open && (
-          <figure>
+          <figure key={photo.id}>
             <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} />
             <figcaption>
               <span>
