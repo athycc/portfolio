@@ -20,19 +20,298 @@
   background: none;
   border-radius: 0;
 }
+
+/* Dedicated galleries share the same scattered field at every viewport width. */
+.standalone-gallery {
+  --gallery-top: 80px;
+  position: relative;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.gallery-work-page .project-keyboard-layout {
+  display: block;
+}
+.gallery-work-page .desk-project-list {
+  position: relative;
+}
+.gallery-work-page .projects-intro {
+  display: none;
+}
+.gallery-work-page .project-total {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.gallery-work-page .desk-filters,
+.gallery-page-filters {
+  position: absolute;
+  top: 12px;
+  left: 20px;
+  right: 20px;
+  z-index: 50;
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.gallery-page-filters {
+  top: 12px;
+}
+.standalone-gallery .desk-filters button {
+  background: var(--bg);
+  font-size: 10px;
+  padding: 7px 10px;
+}
+.standalone-gallery .desk-filters button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--bg);
+}
+.standalone-gallery .is-gallery-wall {
+  position: relative;
+  --gallery-height: calc(100dvh - var(--gallery-top));
+  height: calc(var(--gallery-height) + (var(--print-count) - 1) * 34svh);
+  margin: 0;
+}
+.standalone-gallery .is-gallery-wall .project-gallery-stage {
+  display: block;
+  position: sticky;
+  top: var(--gallery-top);
+  height: var(--gallery-height);
+  min-height: 0;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--bg);
+}
+.standalone-gallery .project-view-switch {
+  position: absolute;
+  top: 58px;
+  left: 20px;
+  margin: 0;
+  z-index: 40;
+  padding: 3px;
+  border-radius: 30px;
+  background: var(--bg);
+  display: flex;
+}
+.standalone-gallery .project-view-switch button {
+  font-size: 10px;
+  padding: 7px 14px;
+}
+.standalone-gallery .is-gallery-wall .project-view-switch {
+  top: 58px;
+  z-index: 40;
+}
+.standalone-gallery .is-gallery-wall .project-gallery-camera {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  perspective: 900px;
+  perspective-origin: 50% 44%;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+}
+.standalone-gallery .project-gallery-camera[data-dragging="true"] {
+  cursor: grabbing;
+}
+.standalone-gallery .is-gallery-wall:not([data-field-ready="true"]) .project-gallery-camera {
+  visibility: hidden;
+}
+.standalone-gallery .is-gallery-wall .project-gallery-wall {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform: none;
+}
+.standalone-gallery .is-gallery-wall .project-gallery-slot {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+  height: auto;
+  margin: 0;
+  backface-visibility: hidden;
+  transform: translate(-50%, -50%)
+    translate3d(var(--field-x, 0px), var(--field-y, 0px), var(--field-z, 0px))
+    rotateY(var(--field-turn, 0deg)) rotate(var(--field-rotate, 0deg));
+}
+.standalone-gallery .is-gallery-wall .desk-project {
+  position: relative;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  opacity: 1;
+  transform: none;
+  box-shadow: none;
+  transition: none;
+}
+.standalone-gallery .is-gallery-wall .project-select {
+  display: block;
+  padding: 0;
+  width: 100%;
+  background: none;
+  user-select: none;
+}
+.standalone-gallery .is-gallery-wall .project-select > img,
+.standalone-gallery .is-gallery-wall .project-letter {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: auto;
+  max-height: 32dvh;
+  object-fit: contain;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-user-drag: none;
+}
+.standalone-gallery .is-gallery-wall .project-title-block,
+.standalone-gallery .is-gallery-wall .project-detail,
+.standalone-gallery .is-gallery-wall .project-plus,
+.standalone-gallery .is-gallery-wall .life-gallery-caption {
+  display: none;
+}
+.standalone-gallery .gallery-navigation {
+  position: absolute;
+  z-index: 35;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 20px;
+  right: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+.standalone-gallery .gallery-navigation button {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  font-size: 11px;
+}
+.standalone-gallery .gallery-position {
+  border-radius: 24px;
+  background: var(--surface);
+  padding: 8px 12px;
+  font: 11px var(--mono);
+}
+.standalone-gallery .gallery-navigation button:disabled {
+  opacity: 0.35;
+}
+.gallery-work-page .keyboard-panel {
+  position: relative;
+  top: auto;
+  width: min(1100px, calc(100% - 40px));
+  margin: 80px auto;
+}
+.gallery-work-page .archive-link {
+  display: inline-block;
+  margin: 25px 20px;
+}
+.standalone-gallery .project-gallery:not(.is-gallery-wall) {
+  padding: 110px 22px 30px;
+}
+.photo-gallery-list .project-gallery-wall {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+  max-width: 1240px;
+  margin: auto;
+}
+.photo-gallery-list .project-gallery-slot {
+  display: block;
+  margin: 0;
+}
+.photo-gallery-list .project-select {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  text-align: left;
+}
+.photo-gallery-list img {
+  width: 100%;
+  height: 230px;
+  object-fit: contain;
+  background: var(--soft);
+}
+.life-gallery-caption {
+  display: block;
+  font: 12px/1.5 var(--sans);
+  margin-top: 10px;
+}
+.life-gallery-caption small {
+  display: block;
+  color: var(--muted);
+  font: 9px/1.8 var(--mono);
+}
+.gallery-entry {
+  margin: 40px 0;
+}
+.life-home-preview .life-scroll {
+  height: max(680px, 95svh);
+}
+.life-home-preview .life-stage {
+  height: 100%;
+  min-height: 0;
+  position: relative;
+  top: 0;
+}
+.life-home-preview .life-album-open {
+  text-decoration: none;
+}
+@media (max-width: 799px) {
+  .standalone-gallery {
+    --gallery-top: 64px;
+  }
+  .photo-gallery-list .project-gallery-wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .photo-gallery-list img {
+    height: 160px;
+  }
+  .life-home-preview .life-scroll {
+    height: 720px;
+  }
+}
+@media (max-width: 399px) {
+  .standalone-gallery .desk-filters button {
+    font-size: 9px;
+    padding: 7px 8px;
+  }
+}
 .hero-word,
 .hero-intro-copy > span,
 .hero-disciplines > span,
 .hero-bio > span {
-  background: var(--bg);
-  border-radius: 2px;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+  background: none;
+  border-radius: 0;
 }
 .hero-intro-copy > span,
 .hero-disciplines > span,
 .hero-bio > span {
-  padding: 2px 3px;
+  padding: 0;
+}
+.hero-statement .hero-intro-copy,
+.hero-statement .hero-disciplines,
+.hero-statement .hero-bio {
+  color: var(--text);
 }
 .hero-statement h1 {
   position: relative;

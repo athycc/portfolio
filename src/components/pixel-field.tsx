@@ -55,7 +55,15 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
             0.5 +
             impulse;
           const level = Math.round(Math.max(0, Math.min(1, wave)) * 6) / 6;
-          const tone = Math.round(dark ? 10 + level ** 1.3 * 230 : 22 + level ** 0.7 * 233);
+          const tone = Math.round(
+            mode === "hero"
+              ? dark
+                ? 10 + level * 34
+                : 230 + level * 25
+              : dark
+                ? 10 + level ** 1.3 * 230
+                : 22 + level ** 0.7 * 233,
+          );
           ctx!.fillStyle = shade(tone);
           ctx!.fillRect(x + 0.5, y + 0.5, cellW - 1, cellH - 1);
           ctx!.fillStyle = shade(Math.min(255, tone + (dark ? 15 : 9)));
