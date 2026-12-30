@@ -4,10 +4,11 @@ const sizes = [0.4, 0.34, 0.38, 0.42, 0.32, 0.4, 0.3];
 
 export function galleryDepthPose(index: number, progress: number, width: number, height: number) {
   const distance = index - progress;
-  const z = Math.max(-1600, Math.min(460, 125 - distance * 300));
-  const drift = Math.sin(progress * 0.8 + index * 1.3) * 0.13 + Math.sin(progress * 0.4) * 0.08;
+  const z = Math.max(-1800, Math.min(480, 80 - distance * 440));
+  const drift = Math.sin(progress * 1.35 + index * 1.3) * 0.2 + Math.sin(progress * 0.55) * 0.12;
   // Images move at independent depths, rather than sharing a flat vertical track.
-  const x = (lanes[index % lanes.length] + drift) * width;
+  const crossing = -Math.sign(lanes[index % lanes.length]) * Math.sin(distance * 0.9) * 0.26;
+  const x = (lanes[index % lanes.length] * 0.5 + drift * 0.4 + crossing) * width;
   const y =
     Math.sin(index * 1.7) * height * 0.24 +
     Math.sin(distance * 0.55) * height * 0.12 +
@@ -21,8 +22,8 @@ export function galleryDepthPose(index: number, progress: number, width: number,
     x,
     y,
     z,
-    turn: Math.sin(distance * 0.45) * 10,
-    rotation: Math.sin(progress * 0.6 + index) * 3,
+    turn: Math.sin(distance * 0.7) * 16,
+    rotation: Math.sin(progress * 1.1 + index) * 4,
     width: Math.min(290, width * sizes[index % sizes.length]),
     opacity,
     visible: opacity > 0 && y > -height * 0.75 && y < height * 0.92,

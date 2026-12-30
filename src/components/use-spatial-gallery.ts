@@ -83,7 +83,7 @@ export function useSpatialGallery(
     function draw(now: number) {
       frame = 0;
       if (!visible) return;
-      const dt = Math.min(40, now - (previous || now - 16));
+      const dt = Math.min(120, now - (previous || now - 16));
       previous = now;
       const blend = 1 - Math.exp(-dt / 85);
       current += (target - current) * blend;

@@ -176,7 +176,7 @@ export function ProjectGallery({
     }
     function update(now: number) {
       frame = 0;
-      const dt = Math.min(40, now - (previous || now - 16));
+      const dt = Math.min(120, now - (previous || now - 16));
       previous = now;
       position += (target - position) * (1 - Math.exp(-dt / 85));
       if (Math.abs(position - target) < 0.001) position = target;
@@ -195,11 +195,11 @@ export function ProjectGallery({
         const blend = Math.max(0, Math.min(1, (0.72 - Math.abs(distance)) / 0.44));
         const opacity = blend * blend * (3 - 2 * blend);
         slot.dataset.exposed = String(opacity > 0);
-        slot.style.setProperty("--project-shift", (distance * 58).toFixed(2) + "px");
+        slot.style.setProperty("--project-shift", (distance * 76).toFixed(2) + "px");
         slot.style.setProperty("--project-turn", (distance * -2).toFixed(2) + "deg");
-        slot.style.setProperty("--project-slide", (distance * 52).toFixed(2) + "px");
-        slot.style.setProperty("--project-depth", (-Math.abs(distance) * 160).toFixed(2) + "px");
-        slot.style.setProperty("--project-yaw", (distance * -9).toFixed(2) + "deg");
+        slot.style.setProperty("--project-slide", (distance * 92).toFixed(2) + "px");
+        slot.style.setProperty("--project-depth", (-Math.abs(distance) * 230).toFixed(2) + "px");
+        slot.style.setProperty("--project-yaw", (distance * -14).toFixed(2) + "deg");
         slot.style.setProperty("--project-copy-shift", (distance * 26).toFixed(2) + "px");
         slot.style.setProperty(
           "--project-copy-opacity",
