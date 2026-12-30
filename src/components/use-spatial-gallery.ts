@@ -1,21 +1,18 @@
 "use client";
 import { useEffect, useRef, type RefObject, type CSSProperties } from "react";
-
-const sizes = [0.4, 0.28, 0.34, 0.42, 0.3, 0.38, 0.26];
-const lanes = [-0.16, 0.34, -0.38, 0.2, -0.24, 0.4, -0.05];
-const clampDepth = (value: number) => Math.max(-1400, Math.min(480, value));
+import { galleryDepthPose } from "@/lib/gallery-depth";
 
 /** Match the first interactive frame in server HTML instead of waiting for hydration. */
 export function initialSpatialStyle(index: number): CSSProperties {
-  const depth = clampDepth(125 - index * 260);
+  const pose = galleryDepthPose(index, 0, 100, 100);
   return {
-    width: `min(290px, calc(100vw * ${sizes[index % sizes.length]}))`,
-    "--field-x": `calc(100vw * ${lanes[index % lanes.length] + Math.sin(index * 1.3) * 0.11})`,
-    "--field-y": `calc(${index * 0.82} * min(165px, max(100px, (100dvh - var(--gallery-top, 64px)) * .17)) + (100dvh - var(--gallery-top, 64px)) * ${(Math.sin(index * 1.7) * 0.075).toFixed(4)})`,
-    "--field-z": `${depth}px`,
-    "--field-turn": `${(Math.sin(index * 0.45) * 12).toFixed(2)}deg`,
-    "--field-rotate": `${(Math.sin(index) * 2).toFixed(2)}deg`,
-    zIndex: 20 + Math.round(depth / 20),
+    width: `min(290px, ${pose.width}vw)`,
+    "--field-x": `${pose.x}vw`,
+    "--field-y": `calc((100dvh - var(--gallery-top, 64px)) * ${pose.y / 100})`,
+    "--field-z": `${pose.z}px`,
+    "--field-turn": `${pose.turn}deg`,
+    "--field-rotate": `${pose.rotation}deg`,
+    zIndex: 20 + Math.round(pose.z / 20),
     opacity: index < 6 ? 1 : 0,
     pointerEvents: index < 6 ? "auto" : "none",
   } as CSSProperties;
@@ -54,6 +51,10 @@ export function useSpatialGallery(
       target = 0,
       pan = 0,
       targetPan = 0,
+      lookX = 0,
+      lookY = 0,
+      targetLookX = 0,
+      targetLookY = 0,
       previous = 0;
     let gesture: {
       id: number;
@@ -87,45 +88,45 @@ export function useSpatialGallery(
       const blend = 1 - Math.exp(-dt / 85);
       current += (target - current) * blend;
       pan += (targetPan - pan) * blend;
+      lookX += (targetLookX - lookX) * blend;
+      lookY += (targetLookY - lookY) * blend;
       if (Math.abs(current - target) < 0.001) current = target;
       if (Math.abs(pan - targetPan) < 0.1) pan = targetPan;
       const width = camera.clientWidth,
         height = camera.clientHeight;
-      const step = Math.min(165, Math.max(100, height * 0.17));
       root.dataset.position = current.toFixed(3);
       root.dataset.fieldReady = "true";
       field.style.setProperty("--field-pan", pan.toFixed(2) + "px");
       const nearest = Math.round(current);
       onActive(nearest);
       slots.forEach((slot, index) => {
-        const distance = index - current;
-        // Travel through the field, rather than lifting a flat wall vertically.
-        // Position is derived only from scroll progress, so reverse scroll retraces it.
-        const depth = clampDepth(125 - distance * 260);
-        const drift = Math.sin(current * 0.8 + index * 1.3) * 0.11 + Math.sin(current * 0.4) * 0.08;
-        const x = (lanes[index % lanes.length] + drift) * width + pan * (1 + depth / 1000);
-        const y = distance * step * 0.82 + Math.sin(index * 1.7) * height * 0.075;
-        const rotation = Math.sin(current * 0.6 + index) * 2;
-        const turn = Math.sin(distance * 0.45) * 12;
-        const size = Math.min(290, width * sizes[index % sizes.length]);
-        const fade = Math.min(1, Math.max(0, (distance + 1.75) / 0.4), Math.max(0, 6 - distance));
-        const shown = fade > 0 && y > -height * 0.9 && y < height * 0.9;
-        slot.style.width = size.toFixed(2) + "px";
+        const pose = galleryDepthPose(index, current, width, height);
+        const depthResponse = 1 + pose.z / 2000;
+        const x = pose.x + pan * (1 + pose.z / 1000) + lookX * depthResponse;
+        const y = pose.y + lookY * depthResponse;
+        const shown = pose.visible;
+        slot.style.width = pose.width.toFixed(2) + "px";
         slot.style.setProperty("--field-entry", `${(index % 4) * 55}ms`);
         slot.style.setProperty("--field-x", x.toFixed(2) + "px");
         slot.style.setProperty("--field-y", y.toFixed(2) + "px");
-        slot.style.setProperty("--field-z", depth + "px");
-        slot.style.setProperty("--field-turn", turn.toFixed(2) + "deg");
-        slot.style.setProperty("--field-rotate", rotation.toFixed(2) + "deg");
-        slot.style.opacity = shown ? fade.toFixed(3) : "0";
-        slot.style.zIndex = String(20 + Math.round(depth / 20));
+        slot.style.setProperty("--field-z", pose.z + "px");
+        slot.style.setProperty("--field-turn", pose.turn.toFixed(2) + "deg");
+        slot.style.setProperty("--field-rotate", pose.rotation.toFixed(2) + "deg");
+        slot.style.opacity = shown ? pose.opacity.toFixed(3) : "0";
+        slot.style.zIndex = String(20 + Math.round(pose.z / 20));
         slot.style.pointerEvents = shown ? "auto" : "none";
         slot.dataset.visible = String(shown);
         slot.dataset.current = String(index === nearest);
         const button = slot.querySelector<HTMLButtonElement>(".project-select");
         if (button) button.tabIndex = shown ? 0 : -1;
       });
-      if (current !== target || pan !== targetPan) frame = requestAnimationFrame(draw);
+      if (
+        current !== target ||
+        pan !== targetPan ||
+        Math.abs(lookX - targetLookX) > 0.1 ||
+        Math.abs(lookY - targetLookY) > 0.1
+      )
+        frame = requestAnimationFrame(draw);
     }
     const queue = () => {
       if (!frame && visible) frame = requestAnimationFrame(draw);
@@ -148,6 +149,12 @@ export function useSpatialGallery(
       };
     };
     const move = (event: PointerEvent) => {
+      if (event.pointerType === "mouse" && !gesture) {
+        const box = camera.getBoundingClientRect();
+        targetLookX = ((event.clientX - box.left) / box.width - 0.5) * -20;
+        targetLookY = ((event.clientY - box.top) / box.height - 0.5) * -14;
+        queue();
+      }
       if (!gesture || gesture.id !== event.pointerId) return;
       const dx = event.clientX - gesture.x,
         dy = event.clientY - gesture.y;
@@ -180,6 +187,11 @@ export function useSpatialGallery(
       event.stopPropagation();
       suppressClick = false;
     };
+    const leave = () => {
+      targetLookX = 0;
+      targetLookY = 0;
+      queue();
+    };
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("resize", scroll);
     camera.addEventListener("pointerdown", down);
@@ -187,6 +199,7 @@ export function useSpatialGallery(
     camera.addEventListener("pointerup", up);
     camera.addEventListener("pointercancel", up);
     camera.addEventListener("click", click, true);
+    camera.addEventListener("pointerleave", leave);
     const visibility = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
@@ -213,6 +226,7 @@ export function useSpatialGallery(
       camera.removeEventListener("pointerup", up);
       camera.removeEventListener("pointercancel", up);
       camera.removeEventListener("click", click, true);
+      camera.removeEventListener("pointerleave", leave);
       delete camera.dataset.dragging;
       delete root.dataset.fieldReady;
       field.style.removeProperty("--field-pan");
