@@ -26,7 +26,10 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       clock = 0;
     const shades = Array.from({ length: 256 }, (_, v) => `rgb(${v} ${v} ${v})`);
     const shade = (v: number) => shades[v];
-    let radius = new Float32Array(0);
+    let radius = new Float32Array(0),
+      offsetsX = new Float32Array(0),
+      offsetsY = new Float32Array(0),
+      turns = new Float32Array(0);
     function draw(now: number) {
       frame = 0;
       if (!visible || document.hidden) return;
@@ -86,14 +89,37 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       const basePattern = preparePattern(pattern),
         nextPattern = mix > 0 ? preparePattern((pattern + 1) % 3) : null;
       const hasPointer = pointer.x >= 0 && pointer.y >= 0;
+      const reach = Math.min(150, Math.max(90, width * 0.17));
+      let displaced = 0,
+        maximum = 0;
       for (let row = 0; row < rows; row++)
         for (let col = 0; col < columns; col++) {
           const x = col * cellW,
             y = row * cellH;
-          const impulse = hasPointer
-            ? Math.max(0, 1 - Math.hypot((x - pointer.x) / width, (y - pointer.y) / height) * 5) *
-              0.45
-            : 0;
+          const index = row * columns + col;
+          const dx = x + cellW / 2 - pointer.x,
+            dy = y + cellH / 2 - pointer.y;
+          const distance =
+            hasPointer && !paused && Math.abs(dx) < reach && Math.abs(dy) < reach
+              ? Math.hypot(dx, dy)
+              : reach;
+          const influence = Math.max(0, 1 - distance / reach);
+          // Push a real opening into the field. Every tile retains its own eased pose.
+          const force = influence ** 2 * 74;
+          offsetsX[index] += ((dx / Math.max(1, distance)) * force - offsetsX[index]) * 0.24;
+          offsetsY[index] += ((dy / Math.max(1, distance)) * force - offsetsY[index]) * 0.24;
+          turns[index] += (influence * Math.sin(col + row * 2) * 0.32 - turns[index]) * 0.24;
+          const displacement = Math.hypot(offsetsX[index], offsetsY[index]);
+          const moved = displacement > 0.15;
+          if (moved) {
+            displaced++;
+            maximum = Math.max(maximum, displacement);
+            ctx!.save();
+            ctx!.translate(x + cellW / 2 + offsetsX[index], y + cellH / 2 + offsetsY[index]);
+            ctx!.rotate(turns[index]);
+            ctx!.translate(-x - cellW / 2, -y - cellH / 2);
+          }
+          const impulse = influence * 0.45;
           const base = basePattern(col, row);
           const wave =
             (nextPattern ? base * (1 - mix) + nextPattern(col, row) * mix : base) + impulse;
@@ -113,7 +139,10 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
           ctx!.fillRect(x + 1, y + 1, cellW - 2, 1);
           ctx!.fillStyle = shade(Math.max(0, tone - 24));
           ctx!.fillRect(x + 1, y + cellH - 2, cellW - 2, 1);
+          if (moved) ctx!.restore();
         }
+      canvas.dataset.displaced = String(displaced);
+      canvas.dataset.displacement = maximum.toFixed(2);
       canvas.dataset.frame = String(++tick);
       canvas.dataset.cells = String(columns * rows);
       canvas.dataset.palette = dark ? "dark" : "light";
@@ -141,6 +170,9 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
           Math.hypot(((i % columns) - columns * 0.5) * 0.8, Math.floor(i / columns) - rows * 0.5) *
           0.48,
       );
+      offsetsX = new Float32Array(columns * rows);
+      offsetsY = new Float32Array(columns * rows);
+      turns = new Float32Array(columns * rows);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -149,13 +181,14 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       invalidate();
     }
     function move(event: PointerEvent) {
-      if (paused || event.pointerType !== "mouse") return;
+      if (paused) return;
       const box = canvas.getBoundingClientRect();
       pointer = { x: event.clientX - box.left, y: event.clientY - box.top };
       invalidate();
     }
     const leave = () => {
       pointer = { x: -1000, y: -1000 };
+      invalidate();
     };
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
@@ -186,6 +219,9 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
     document.addEventListener("visibilitychange", visibility);
     interaction.addEventListener("pointermove", move, { passive: true });
     interaction.addEventListener("pointerleave", leave);
+    interaction.addEventListener("pointerdown", move, { passive: true });
+    interaction.addEventListener("pointerup", leave);
+    interaction.addEventListener("pointercancel", leave);
     resize();
     return () => {
       cancelAnimationFrame(frame);
@@ -196,6 +232,9 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       document.removeEventListener("visibilitychange", visibility);
       interaction.removeEventListener("pointermove", move);
       interaction.removeEventListener("pointerleave", leave);
+      interaction.removeEventListener("pointerdown", move);
+      interaction.removeEventListener("pointerup", leave);
+      interaction.removeEventListener("pointercancel", leave);
     };
   }, [mode, paused]);
   return (
