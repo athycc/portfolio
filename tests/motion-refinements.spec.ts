@@ -1,6 +1,110 @@
 import { test, expect } from "@playwright/test";
 import { openPortfolio } from "./open-portfolio";
 
+test("complete motion motifs animate, pause, preserve text and fit both themes", async ({
+  page,
+}, info) => {
+  test.setTimeout(45000);
+  await openPortfolio(page);
+  const field = page.locator(".pixel-field-hero");
+  await expect.poll(async () => Number(await field.getAttribute("data-frame"))).toBeGreaterThan(1);
+  expect(Number(await field.getAttribute("data-cells"))).toBeLessThanOrEqual(
+    info.project.name === "mobile" ? 800 : 2700,
+  );
+  const original = await field.getAttribute("data-palette");
+  await page.getByRole("button", { name: "Toggle light and dark mode", exact: true }).click();
+  await expect(field).not.toHaveAttribute("data-palette", original!);
+  const word = page.locator('.hero-word .decoded-text[data-original="What"]');
+  const width = await word.evaluate((el) => (el as HTMLElement).offsetWidth);
+  if (info.project.name === "mobile") await word.tap();
+  else await word.hover();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+    "What if, into what works.",
+  );
+  await expect.poll(() => word.textContent(), { intervals: [20, 30, 50] }).toBe("What");
+  expect(
+    Math.abs((await word.evaluate((el) => (el as HTMLElement).offsetWidth)) - width),
+  ).toBeLessThan(1);
+  await page.locator(".desk-topbar .ambient-toggle").click();
+  await expect(field).toHaveAttribute("data-paused", "true");
+  const frames = () =>
+    page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          let n = 0;
+          const step = () => {
+            if (++n >= 10) resolve();
+            else requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }),
+    );
+  await frames();
+  const frozen = await field.getAttribute("data-frame");
+  await frames();
+  expect(await field.getAttribute("data-frame")).toBe(frozen);
+  await expect(page.locator(".ribbon-track").first()).toHaveCSS("animation-play-state", "paused");
+  await page.locator(".desk-topbar .ambient-toggle").click();
+  await page.locator(".motion-divider").scrollIntoViewIfNeeded();
+  const reel = page.locator(".motion-photo-reel"),
+    photo = await reel.getAttribute("data-photo-id");
+  await expect.poll(() => reel.getAttribute("data-photo-id"), { timeout: 6000 }).not.toBe(photo);
+  await expect(page.locator(".fold-band")).toHaveCount(7);
+  await page.screenshot({ path: info.outputPath("reference-motion-motifs.png") });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(field).toHaveAttribute("data-paused", "true");
+  await expect(page.locator(".ribbon-track").first()).toHaveCSS("animation-name", "none");
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+});
+
+test("pinned photograph chapters reverse with scrolling and open the original album", async ({
+  page,
+}, info) => {
+  test.setTimeout(45000);
+  await openPortfolio(page);
+  const story = page.getByRole("region", { name: "Life photograph sequence", exact: true });
+  await expect(story).toHaveAttribute("data-enhanced", "true");
+  const geometry = await story.evaluate((el) => {
+    const stage = el.querySelector<HTMLElement>(".photo-story-stage")!;
+    return {
+      top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top),
+      range: (el as HTMLElement).offsetHeight - stage.offsetHeight,
+    };
+  });
+  const point = (step: number) => geometry.top + (geometry.range * step) / 3;
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(1));
+  await expect
+    .poll(async () => Math.abs(Number(await story.getAttribute("data-position")) - 1))
+    .toBeLessThan(0.01);
+  const current = story.locator('.story-photo[data-active="true"]');
+  await expect(current).toHaveCount(1);
+  const name = await current.getAttribute("aria-label");
+  await current.click();
+  const viewer = page.getByRole("dialog", { name: "Photo viewer", exact: true });
+  await expect(viewer).toBeVisible();
+  await expect(viewer.locator("figcaption")).toContainText(name!.replace("View photograph: ", ""));
+  await expect
+    .poll(() =>
+      viewer
+        .locator("img")
+        .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    )
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(current).toBeFocused();
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0));
+  await expect.poll(async () => Number(await story.getAttribute("data-position"))).toBe(0);
+  await page.screenshot({ path: info.outputPath("pinned-photo-story.png") });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(story).toHaveAttribute("data-enhanced", "false");
+  await expect(story.locator(".story-photo:visible")).toHaveCount(4);
+  await page.locator(".life-archive summary").click();
+  await expect(page.locator(".gallery-photo")).toHaveCount(22);
+  await expect(page.locator(".desk-project")).toHaveCount(14);
+});
+
 test("portfolio text remains readable without enhancement scripts", async ({
   browser,
   baseURL,
