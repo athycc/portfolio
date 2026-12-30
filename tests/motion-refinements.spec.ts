@@ -176,12 +176,10 @@ test("real keyboard rotates with scroll and keeps its projected controls usable"
   });
   await page.mouse.move(0, 0);
   const canvas = page.locator(".keyboard-canvas canvas");
-  const range = await page
-    .locator(".project-keyboard-layout")
-    .evaluate((el) => ({
-      top: el.getBoundingClientRect().top + scrollY,
-      travel: Math.max(1, el.clientHeight - innerHeight),
-    }));
+  const range = await page.locator(".project-keyboard-layout").evaluate((el) => ({
+    top: el.getBoundingClientRect().top + scrollY,
+    travel: Math.max(1, el.clientHeight - innerHeight),
+  }));
   await page.evaluate(
     (y) => scrollTo({ top: y, behavior: "instant" }),
     range.top + range.travel * 0.15,
@@ -263,6 +261,7 @@ test("3D keycaps remain unobscured in both themes and RGB stays beneath the hove
       .locator(".keyboard-panel")
       .screenshot({ path: info.outputPath(theme + "-clear-keycaps.png") });
   }
+  await openPortfolio(page, "/life");
   await page.locator(".life-stage").scrollIntoViewIfNeeded();
   const veil = await page
     .locator(".life-title")

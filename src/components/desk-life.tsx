@@ -104,7 +104,8 @@ export function DeskLife({
 }) {
   const ambientPaused = useAmbientPaused();
   const section = useRef<HTMLDivElement>(null),
-    dialog = useRef<HTMLDialogElement>(null);
+    dialog = useRef<HTMLDialogElement>(null),
+    album = useRef<HTMLDetailsElement>(null);
   const [index, setIndex] = useState(0),
     [filter, setFilter] = useState("All");
   const [open, setOpen] = useState(false);
@@ -113,6 +114,23 @@ export function DeskLife({
   const [radii, setRadii] = useState({ x: 480, y: 210 });
   const [focused, setFocused] = useState(false);
   const imageOrigin = useRef<DOMRect | undefined>(undefined);
+  useEffect(() => {
+    if (!standalone) return;
+    let frame = 0;
+    const openAlbum = () => {
+      if (location.hash !== "#photo-album" || !album.current) return;
+      album.current.open = true;
+      frame = requestAnimationFrame(() =>
+        album.current?.scrollIntoView({ behavior: "instant", block: "start" }),
+      );
+    };
+    openAlbum();
+    window.addEventListener("hashchange", openAlbum);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", openAlbum);
+    };
+  }, [standalone]);
   useEffect(() => {
     if (!open || !dialog.current) return;
     const cleanup = animateDialogImage(dialog.current, imageOrigin.current);
@@ -217,7 +235,7 @@ export function DeskLife({
             </h2>
           </div>
           {homePreview ? (
-            <Link href={albumHref || "/life"} className="life-album-open">
+            <Link href={albumHref || "/life#photo-album"} className="life-album-open">
               Open photo album
             </Link>
           ) : (
@@ -257,9 +275,9 @@ export function DeskLife({
           )}
         </div>
       </div>
-      {!homePreview && !standalone && (
+      {!homePreview && (
         <div className="life-archive section-wrap">
-          <details>
+          <details id="photo-album" ref={album}>
             <summary>
               Photo album <span>Explore all {lifePhotos.length} photographs</span>
             </summary>

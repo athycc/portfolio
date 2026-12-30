@@ -30,7 +30,7 @@ test("home has unboxed readable text and navigates to the separate Work and Life
   await expect(page.locator(".life-home-preview .cluster-photo")).not.toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open photo album", exact: true })).toHaveAttribute(
     "href",
-    "/life",
+    "/life#photo-album",
   );
   await page.screenshot({ path: info.outputPath("home-no-text-boxes.png") });
   if (info.project.name === "mobile")
@@ -121,7 +121,8 @@ test("Life keeps only its circular presentation and all 22 photographs in the vi
   test.setTimeout(60000);
   await openPortfolio(page, "/life");
   await expect(page.locator(".life-gallery-intro .cluster-photo")).not.toHaveCount(0);
-  await expect(page.locator(".project-gallery,.life-archive,.gallery-life-photo")).toHaveCount(0);
+  await expect(page.locator(".project-gallery,.gallery-life-photo")).toHaveCount(0);
+  await expect(page.locator("#photo-album")).not.toHaveAttribute("open", "");
   const opener = page.getByRole("button", { name: "Open photo album", exact: true });
   await opener.click();
   const viewer = page.getByRole("dialog", { name: "Photo viewer", exact: true });

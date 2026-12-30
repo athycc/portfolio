@@ -44,14 +44,17 @@ test("Work adds a reversible depth field while keeping its original presentation
       .toBeLessThan(0.025);
     // Let the damped camera settle before comparing forward/reverse poses.
     await expect
-      .poll(async () => {
-        const before = await gallery.getAttribute("data-position");
-        await page.evaluate(
-          () =>
-            new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-        );
-        return before === (await gallery.getAttribute("data-position"));
-      })
+      .poll(
+        async () => {
+          const before = await gallery.getAttribute("data-position");
+          await page.evaluate(
+            () =>
+              new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+          );
+          return before === (await gallery.getAttribute("data-position"));
+        },
+        { timeout: 15000 },
+      )
       .toBe(true);
   }
   const card = gallery.locator(".project-gallery-slot").nth(3);
@@ -69,9 +72,9 @@ test("Work adds a reversible depth field while keeping its original presentation
   expect(await gallery.locator('[data-visible="true"]').count()).toBeGreaterThanOrEqual(4);
   await at(3.55);
   const advanced = await pose();
-  expect(advanced.z - initial.z).toBeGreaterThan(150);
-  expect(Math.abs(advanced.x - initial.x)).toBeGreaterThan(10);
-  expect((await card.boundingBox())!.width).toBeGreaterThan(firstWidth * 1.12);
+  expect(advanced.z - initial.z).toBeGreaterThan(225);
+  expect(Math.abs(advanced.x - initial.x)).toBeGreaterThan(30);
+  expect((await card.boundingBox())!.width).toBeGreaterThan(firstWidth * 1.25);
   await page.screenshot({ path: info.outputPath("work-depth-forward.png") });
   await at(3);
   const back = await pose();
@@ -102,10 +105,59 @@ test("Work adds a reversible depth field while keeping its original presentation
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("About album link opens Life's photo list and preserves its circular stage", async ({
+  page,
+}, info) => {
+  await openPortfolio(page);
+  await page.getByRole("link", { name: "Open photo album", exact: true }).click();
+  await expect(page).toHaveURL(/\/life#photo-album$/);
+  const album = page.locator("#photo-album");
+  await expect(album).toHaveAttribute("open", "");
+  await expect(page.locator(".page-curtain-stage")).toHaveAttribute("data-phase", "idle");
+  await expect(album.locator(".gallery-photo")).toHaveCount(22);
+  const top = await album.boundingBox();
+  expect(top!.y).toBeGreaterThanOrEqual(0);
+  expect(top!.y).toBeLessThan(180);
+  await expect(page.locator(".life-gallery-intro .cluster-photo")).not.toHaveCount(0);
+  await album.locator(".gallery-photo").first().click();
+  await expect(page.getByRole("dialog", { name: "Photo viewer", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("life-album-list.png") });
+});
+
+test("keyboard renders crisp legends and readable hover names", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
+  test.setTimeout(60000);
+  await openPortfolio(page, "/projects");
+  await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl", {
+    timeout: 20000,
+  });
+  const ratio = await page
+    .locator(".keyboard-canvas canvas")
+    .evaluate((el: HTMLCanvasElement) => el.width / el.getBoundingClientRect().width);
+  expect(ratio).toBeGreaterThanOrEqual(1.45);
+  const key = page.getByRole("button", { name: "TypeScript", exact: true });
+  await key.hover();
+  await expect(page.locator(".keyboard-key-caption")).toHaveText("TypeScript");
+  await expect(page.locator(".keyboard-key-caption")).toHaveCSS("font-size", "15px");
+  await page
+    .locator(".keyboard-panel")
+    .screenshot({ path: info.outputPath("keyboard-crisp-labels.png") });
+  await key.focus();
+  await page.keyboard.press("Enter");
+  await expect(key).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".keyboard-canvas canvas")).toHaveAttribute(
+    "data-glowing-key",
+    "TypeScript",
+  );
+});
+
 test("desktop sequence eases in depth and keeps project tool highlighting", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "Desktop sequence only");
+  test.setTimeout(60000);
   await openPortfolio(page, "/projects");
   const gallery = page.locator(".project-gallery");
   await expect(gallery).toHaveAttribute("data-position", /\d/);

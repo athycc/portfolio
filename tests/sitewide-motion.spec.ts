@@ -32,7 +32,8 @@ test("stacked navigation completes, restores focus and supports history and redu
     .click();
   await expect(page).toHaveURL(/\/life\/?$/);
   await expect(page.locator(".page-curtain-stage")).toHaveAttribute("data-phase", "idle");
-  await expect(page.locator(".project-gallery,.life-archive")).toHaveCount(0);
+  await expect(page.locator(".project-gallery")).toHaveCount(0);
+  await expect(page.locator("#photo-album")).not.toHaveAttribute("open", "");
 });
 
 test("nested panels reveal original content and leave no blocking surfaces", async ({

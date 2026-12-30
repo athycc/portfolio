@@ -19,3 +19,11 @@ The reference fills its gallery with many photographs. This implementation uses 
 ## Validation
 
 Build, targeted browser-test results, rendered captures and release details are recorded in the accompanying verification artifacts. Tests cover reverse scrolling, native touch panning, clicks and keyboard dismissal, image loading, focus/scroll restoration, category filters, project notes navigation, desktop keyboard pairing, viewport fit and reduced motion.
+
+## Stronger travel, keyboard clarity and album entry
+
+The image field now advances 440 depth units per project instead of 300, with a larger sideways sweep based on each image's lane. Desktop Scroll also has a larger lateral/depth handoff. Neither presentation replaces the keyboard pairing, and reduced motion still uses List.
+
+Key textures are 512px instead of 256px (2048px for the spacebar). Printed names are larger and bolder, with controlled wrapping. Rendering supersamples ordinary desktop displays and supports up to 2x density. The key faces have less glare, and an HTML hover/focus name gives a readable full technology name. The key layout, official logos and technology data are unchanged. Shadow maps update when geometry changes, and springs consume elapsed time in stable substeps to avoid lingering motion on slower GPUs. WebGL initialization waits until the intro finishes.
+
+The About album link goes to `/life#photo-album`. Life opens its native photo-list disclosure and scrolls to all 22 photographs. Header navigation to `/life` keeps the circular presentation first and the list closed. List images open the existing centered viewer.
