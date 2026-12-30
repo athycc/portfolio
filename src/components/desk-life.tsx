@@ -14,6 +14,8 @@ import {
 import { lifePhotos, type LifePhoto } from "@/data/desk-photos";
 import { deskCopy } from "@/data/desk-content";
 import Link from "next/link";
+import { SectionWipe } from "./section-wipe";
+import { captureImageOrigin, animateDialogImage } from "./dialog-image-motion";
 
 const featured = [
   "bouldering",
@@ -94,9 +96,11 @@ function ClusterPhoto({
 export function DeskLife({
   homePreview = false,
   albumHref,
+  standalone = false,
 }: {
   homePreview?: boolean;
   albumHref?: string;
+  standalone?: boolean;
 }) {
   const ambientPaused = useAmbientPaused();
   const section = useRef<HTMLDivElement>(null),
@@ -108,6 +112,13 @@ export function DeskLife({
   const [compact, setCompact] = useState(false);
   const [radii, setRadii] = useState({ x: 480, y: 210 });
   const [focused, setFocused] = useState(false);
+  const imageOrigin = useRef<DOMRect | undefined>(undefined);
+  useEffect(() => {
+    if (!open || !dialog.current) return;
+    const cleanup = animateDialogImage(dialog.current, imageOrigin.current);
+    imageOrigin.current = undefined;
+    return cleanup;
+  }, [open, index]);
   useEffect(() => {
     if (!open) return;
     const previous = document.documentElement.style.overflow;
@@ -161,6 +172,7 @@ export function DeskLife({
   const photo = lifePhotos[index];
   const gallery = lifePhotos.filter((p) => filter === "All" || p.theme === filter);
   function show(id: string) {
+    imageOrigin.current = captureImageOrigin();
     setIndex(lifePhotos.findIndex((p) => p.id === id));
     setPreview(null);
     setOpen(true);
@@ -173,16 +185,21 @@ export function DeskLife({
     <section
       className={
         "desk-life" +
-        (homePreview ? " life-home-preview" : "") +
-        (albumHref ? " life-gallery-intro" : "")
+        (homePreview || standalone ? " life-home-preview" : "") +
+        (albumHref || standalone ? " life-gallery-intro" : "")
       }
       id="life"
       aria-labelledby="life-title"
     >
-      <div className="life-intro section-wrap">
+      <div className="life-intro section-wrap motion-scene">
+        <SectionWipe />
         <p className="life-paragraph">{deskCopy.life}</p>
       </div>
-      <div className={"life-scroll" + (reduced ? " is-still" : "")} ref={section}>
+      <div
+        id={standalone ? "photo-gallery" : undefined}
+        className={"life-scroll" + (reduced ? " is-still" : "")}
+        ref={section}
+      >
         <div
           className="life-stage"
           onFocusCapture={() => setFocused(true)}
@@ -240,7 +257,7 @@ export function DeskLife({
           )}
         </div>
       </div>
-      {!homePreview && (
+      {!homePreview && !standalone && (
         <div className="life-archive section-wrap">
           <details>
             <summary>
@@ -272,6 +289,24 @@ export function DeskLife({
             </div>
           </details>
         </div>
+      )}
+      {standalone && (
+        <noscript>
+          <div className="life-noscript-album">
+            {lifePhotos.map((photo) => (
+              <a className="noscript-life-photo" key={photo.id} href={photo.src}>
+                <img
+                  src={photo.thumb}
+                  alt={photo.alt}
+                  width={photo.width}
+                  height={photo.height}
+                  loading="lazy"
+                />
+                <span>{photo.caption}</span>
+              </a>
+            ))}
+          </div>
+        </noscript>
       )}
       <dialog
         ref={dialog}

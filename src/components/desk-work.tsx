@@ -9,6 +9,7 @@ import { portfolio, type Project } from "@/data/portfolio";
 import { ProjectGallery } from "./project-gallery";
 import { ImageShutter } from "./image-shutter";
 import { MotionCounter } from "./motion-counter";
+import { SectionWipe } from "./section-wipe";
 
 const desktopKeyboardQuery = "(min-width: 1024px)";
 function subscribeDesktopKeyboard(callback: () => void) {
@@ -250,10 +251,7 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
                 : "Explore the projects and the ideas behind them."}
             </p>
           </div>
-          <div
-            className="project-keyboard-layout"
-            data-layout={galleryOnly ? "single-column" : undefined}
-          >
+          <div className="project-keyboard-layout" data-layout={galleryOnly ? "paired" : undefined}>
             <div className="desk-project-list">
               <div className="desk-filters" role="group" aria-label="Filter projects">
                 {[
@@ -434,7 +432,8 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
       )}
       {!galleryOnly && (
         <>
-          <section className="desk-writing" aria-labelledby="writing-title">
+          <section className="desk-writing motion-scene" aria-labelledby="writing-title">
+            <SectionWipe />
             <h3 id="writing-title">Writing</h3>
             {deskWriting.map((article) => (
               <a key={article.url} href={article.url} target="_blank" rel="noreferrer">

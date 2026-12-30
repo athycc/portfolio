@@ -275,19 +275,20 @@
 .life-home-preview .life-album-open {
   text-decoration: none;
 }
-/* Desktop keeps the scroll sequence in one centered content column. */
+/* Desktop keeps one project beside its pinned interactive keyboard. */
 @media (min-width: 1024px) {
   .gallery-work-page .project-keyboard-layout {
-    display: block;
-    max-width: 1040px;
-    margin-inline: auto;
-    padding: 0 40px;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr);
+    gap: clamp(20px, 3vw, 48px);
+    padding: 0 clamp(28px, 4vw, 80px);
+    align-items: start;
   }
   .gallery-work-page .keyboard-panel {
-    position: relative;
-    top: auto;
+    position: sticky;
+    top: 90px;
     width: 100%;
-    margin: 80px auto;
+    margin: 0;
   }
   .gallery-work-page .is-project-sequence .project-gallery-stage {
     top: 80px;
@@ -304,7 +305,7 @@
     pointer-events: auto;
   }
   .gallery-work-page .is-project-sequence .project-select > img {
-    height: clamp(180px, 40svh, 420px);
+    height: clamp(180px, 30svh, 290px);
   }
 }
 .life-gallery-intro.life-home-preview .life-scroll {
