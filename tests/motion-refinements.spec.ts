@@ -103,22 +103,10 @@ test("Life stays centered and the requested copy and gallery captions are correc
   await expect.poll(centered).toBeLessThan(2);
   await page.screenshot({ path: info.outputPath("centered-life.png") });
   await openPortfolio(page, "/life");
-  await page
-    .getByRole("group", { name: "Photo presentation" })
-    .getByRole("button", { name: "List", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", {
-      name: "Open photo: AWS Student User Group · Marketing Director",
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", {
-      name: "Open photo: Speaker · She Who Builds the Cloud",
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page.locator(".project-gallery")).toHaveCount(0);
+  await page.getByRole("button", { name: "Open photo album", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Photo viewer" })).toBeVisible();
+  await page.keyboard.press("Escape");
 });
 
 test("intro responds to hover and page layers follow reversible scroll parallax", async ({
@@ -188,13 +176,15 @@ test("real keyboard rotates with scroll and keeps its projected controls usable"
   });
   await page.mouse.move(0, 0);
   const canvas = page.locator(".keyboard-canvas canvas");
-  const range = await page.locator(".keyboard-3d").evaluate((el) => ({
-    top: el.getBoundingClientRect().top + scrollY,
-    viewport: innerHeight,
-  }));
+  const range = await page
+    .locator(".project-keyboard-layout")
+    .evaluate((el) => ({
+      top: el.getBoundingClientRect().top + scrollY,
+      travel: Math.max(1, el.clientHeight - innerHeight),
+    }));
   await page.evaluate(
     (y) => scrollTo({ top: y, behavior: "instant" }),
-    range.top - range.viewport * 0.7,
+    range.top + range.travel * 0.15,
   );
   const rotation = () =>
     canvas.evaluate(
@@ -204,7 +194,7 @@ test("real keyboard rotates with scroll and keeps its projected controls usable"
   const first = await rotation();
   await page.evaluate(
     (y) => scrollTo({ top: y, behavior: "instant" }),
-    range.top - range.viewport * 0.1,
+    range.top + range.travel * 0.75,
   );
   await expect.poll(async () => Math.abs((await rotation()) - first)).toBeGreaterThan(0.1);
   await page.getByRole("button", { name: "TypeScript", exact: true }).click();

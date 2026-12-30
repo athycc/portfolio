@@ -175,17 +175,8 @@ test("all Drive photos open in a keyboard-operable lightbox with restored focus"
   page,
 }, info) => {
   await openPortfolio(page, "/life");
-  await page
-    .getByRole("group", { name: "Photo presentation" })
-    .getByRole("button", { name: "List", exact: true })
-    .click();
-  await expect(page.locator(".gallery-life-photo")).toHaveCount(22);
-  await page
-    .getByRole("group", { name: "Filter photographs" })
-    .getByRole("button", { name: "Life", exact: true })
-    .click();
-  await expect(page.locator(".gallery-life-photo")).toHaveCount(5);
-  const art = page.locator(".gallery-life-photo").filter({ hasText: "An afternoon with art" });
+  await expect(page.locator(".project-gallery")).toHaveCount(0);
+  const art = page.getByRole("button", { name: "Open photo: An afternoon with art", exact: true });
   await art.click();
   const dialog = page.getByRole("dialog", { name: "Photo viewer" });
   await expect(dialog).toBeVisible();

@@ -180,7 +180,7 @@ test("Life album is centered with a fitted photo and reachable controls", async 
       : [page.viewportSize()!];
   for (const size of sizes) {
     await page.setViewportSize(size);
-    const opener = page.locator(".gallery-life-photo").first();
+    const opener = page.getByRole("button", { name: "Open photo album", exact: true });
     await opener.click();
     const viewer = page.getByRole("dialog", { name: "Photo viewer", exact: true });
     await expect(viewer).toBeVisible();
