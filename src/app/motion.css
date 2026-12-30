@@ -120,6 +120,11 @@ html[data-navigation-phase="covered"] .desk-site {
   transform: scale(0.975) translateY(10px);
   opacity: 0.6;
 }
+html.is-positioning-view .desk-site {
+  transform: none;
+  opacity: 1;
+  transition: none;
+}
 .page-curtain {
   background: var(--text);
   overflow: hidden;
@@ -383,8 +388,8 @@ dialog[open]::backdrop {
 
 @media (min-width: 1024px) {
   .project-keyboard-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: 22px;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.2fr);
+    gap: 20px;
   }
   .keyboard-3d:not(.is-expanded) .keyboard-scene {
     height: clamp(440px, 49vw, 640px);

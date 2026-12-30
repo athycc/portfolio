@@ -296,7 +296,7 @@ test("real 3D keycaps load technology artwork and keep the keyboard inside the p
       exact: true,
     })
     .click();
-  test.setTimeout(60000); // Software WebGL needs time for first shader uploads and view resizing.
+  test.setTimeout(90000); // Software WebGL uploads, enlarged-view checks and screenshots share this budget.
   const keyboard = page.locator(".keyboard-panel");
   await keyboard.scrollIntoViewIfNeeded();
   await expect(

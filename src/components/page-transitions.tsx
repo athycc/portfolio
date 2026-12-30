@@ -25,6 +25,7 @@ export function PageTransitions() {
     pending.current = null;
     setPhase("reveal");
     await controls.start({ x: "110%", transition: { duration: motionTiming.content, ease } });
+    document.documentElement.classList.remove("is-positioning-view");
     busy.current = false;
     setPhase("idle");
   }, [controls]);
@@ -51,6 +52,7 @@ export function PageTransitions() {
         return;
       }
       frame = requestAnimationFrame(() => {
+        document.documentElement.classList.add("is-positioning-view");
         if (destination.hash) target.scrollIntoView({ behavior: "instant", block: "start" });
         const heading = target.querySelector<HTMLElement>("h1,h2") || target;
         heading.setAttribute("tabindex", "-1");
@@ -70,6 +72,7 @@ export function PageTransitions() {
       pending.current = null;
       busy.current = false;
       setPhase("idle");
+      document.documentElement.classList.remove("is-positioning-view");
       return;
     }
     function click(event: MouseEvent) {
@@ -119,6 +122,8 @@ export function PageTransitions() {
           .forEach((dialog) => dialog.close());
         if (target) {
           history.pushState(null, "", url.pathname + url.search + url.hash);
+          // Measure anchors in their final layout while the curtain covers the outgoing scale.
+          document.documentElement.classList.add("is-positioning-view");
           target.scrollIntoView({ behavior: "instant", block: "start" });
           const heading = target.querySelector<HTMLElement>("h1,h2") || target;
           heading.setAttribute("tabindex", "-1");
@@ -140,6 +145,7 @@ export function PageTransitions() {
     () => () => {
       if (timeout.current) clearTimeout(timeout.current);
       controls.stop();
+      document.documentElement.classList.remove("is-positioning-view");
     },
     [controls],
   );
