@@ -279,7 +279,8 @@ test("mobile omits the keyboard and does not request its logo textures", async (
     if (request.url().includes("/desk/icons/ink/")) textures.push(request.url());
   });
   await openPortfolio(page, "/projects");
-  await page.locator(".life-stage").scrollIntoViewIfNeeded();
+  await page.locator(".project-gallery").scrollIntoViewIfNeeded();
+  await page.locator(".particle-heading").scrollIntoViewIfNeeded();
   await expect(page.locator(".keyboard-panel,.keyboard-3d,.keyboard-canvas")).toHaveCount(0);
   expect(textures).toEqual([]);
   await page.emulateMedia({ reducedMotion: "reduce" });
