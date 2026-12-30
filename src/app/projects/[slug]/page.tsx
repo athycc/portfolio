@@ -6,6 +6,7 @@ import { portfolio } from "@/data/portfolio";
 import { PageShell } from "@/components/site-shell";
 import { ProjectImage } from "@/components/project-image";
 import { ImageShutter } from "@/components/image-shutter";
+import { SectionWipe } from "@/components/section-wipe";
 
 export function generateStaticParams() {
   return portfolio.projects.map((project) => ({ slug: project.id }));
@@ -26,7 +27,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   return (
     <PageShell>
       <article className="inner-page case-study">
-        <header className="case-heading">
+        <header className="case-heading motion-scene">
+          <SectionWipe />
           <Link className="mono-label" href="/projects">
             Back to all projects
           </Link>

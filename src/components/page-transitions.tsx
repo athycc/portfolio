@@ -16,16 +16,31 @@ export function PageTransitions() {
   const busy = useRef(false),
     pending = useRef<{ path: string; hash: string } | null>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const previousPath = useRef(pathname);
   const [phase, setPhase] = useState("idle"),
     [label, setLabel] = useState("");
+  useEffect(() => {
+    const changed = previousPath.current !== pathname;
+    previousPath.current = pathname;
+    if (!changed || busy.current || reduced) return;
+    const page = document.querySelector<HTMLElement>(".desk-site");
+    const animation = page?.animate(
+      [
+        { transform: "translate3d(0,-24px,0) scale(.985)", opacity: 0.6 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: motionTiming.content * 1000, easing: "cubic-bezier(.22,1,.36,1)" },
+    );
+    return () => animation?.cancel();
+  }, [pathname, reduced]);
 
   const reveal = useCallback(async () => {
     if (timeout.current) clearTimeout(timeout.current);
     timeout.current = null;
     pending.current = null;
     setPhase("reveal");
-    await controls.start({ x: "110%", transition: { duration: motionTiming.content, ease } });
     document.documentElement.classList.remove("is-positioning-view");
+    await controls.start({ y: "110%", transition: { duration: motionTiming.reveal, ease } });
     busy.current = false;
     setPhase("idle");
   }, [controls]);
@@ -67,7 +82,7 @@ export function PageTransitions() {
   useEffect(() => {
     if (reduced) {
       controls.stop();
-      controls.set({ x: "110%" });
+      controls.set({ y: "110%" });
       if (timeout.current) clearTimeout(timeout.current);
       pending.current = null;
       busy.current = false;
@@ -117,29 +132,31 @@ export function PageTransitions() {
                 : "Cath",
       );
       setPhase("cover");
-      controls.set({ x: "-110%" });
-      void controls.start({ x: "0%", transition: { duration: 0.36, ease } }).then(() => {
-        if (!busy.current) return;
-        // A native dialog occupies the top layer; close it once the curtain covers the page.
-        document
-          .querySelectorAll<HTMLDialogElement>("dialog[open]")
-          .forEach((dialog) => dialog.close());
-        if (target) {
-          history.pushState(null, "", url.pathname + url.search + url.hash);
-          // Measure anchors in their final layout while the curtain covers the outgoing scale.
-          document.documentElement.classList.add("is-positioning-view");
-          target.scrollIntoView({ behavior: "instant", block: "start" });
-          const heading = target.querySelector<HTMLElement>("h1,h2") || target;
-          heading.setAttribute("tabindex", "-1");
-          heading.focus({ preventScroll: true });
-          void reveal();
-        } else {
-          pending.current = { path: normalize(url.pathname), hash: url.hash };
-          setPhase("covered");
-          timeout.current = setTimeout(() => void reveal(), 5000);
-          router.push(url.pathname + url.search + url.hash);
-        }
-      });
+      controls.set({ y: "-110%" });
+      void controls
+        .start({ y: "0%", transition: { duration: motionTiming.content, ease } })
+        .then(() => {
+          if (!busy.current) return;
+          // A native dialog occupies the top layer; close it once the curtain covers the page.
+          document
+            .querySelectorAll<HTMLDialogElement>("dialog[open]")
+            .forEach((dialog) => dialog.close());
+          if (target) {
+            history.pushState(null, "", url.pathname + url.search + url.hash);
+            // Measure anchors in their final layout while the curtain covers the outgoing scale.
+            document.documentElement.classList.add("is-positioning-view");
+            target.scrollIntoView({ behavior: "instant", block: "start" });
+            const heading = target.querySelector<HTMLElement>("h1,h2") || target;
+            heading.setAttribute("tabindex", "-1");
+            heading.focus({ preventScroll: true });
+            void reveal();
+          } else {
+            pending.current = { path: normalize(url.pathname), hash: url.hash };
+            setPhase("covered");
+            timeout.current = setTimeout(() => void reveal(), 5000);
+            router.push(url.pathname + url.search + url.hash);
+          }
+        });
     }
     document.addEventListener("click", click, true);
     return () => document.removeEventListener("click", click, true);
@@ -155,12 +172,12 @@ export function PageTransitions() {
   );
   return (
     <div className="page-curtain-stage" data-phase={phase} aria-hidden="true">
-      <motion.div
-        className="page-curtain"
-        initial={{ x: "110%" }}
-        animate={controls}
-        style={{ skewX: -8 }}
-      >
+      <motion.div className="page-curtain" initial={{ y: "110%" }} animate={controls}>
+        <div className="curtain-card-stack">
+          {[0, 1, 2].map((index) => (
+            <i key={index} style={{ "--layer": index } as CSSProperties} />
+          ))}
+        </div>
         <div className="curtain-bands">
           <i />
           <i />

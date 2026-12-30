@@ -5,6 +5,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { deskExperience } from "@/data/desk-content";
 import { useMotionPreference } from "./use-reduced-motion";
 import type { Experience } from "@/data/portfolio";
+import { SectionWipe } from "./section-wipe";
 
 function ExperienceStep({ entry }: { entry: Experience }) {
   const ref = useRef<HTMLElement>(null),
@@ -56,7 +57,8 @@ export function ExperienceTimeline() {
   const { scrollYProgress } = useScroll({ target: timeline, offset: ["start 65%", "end 65%"] });
   return (
     <div className="experience-scroll-layout">
-      <div className="experience-context">
+      <div className="experience-context motion-scene">
+        <SectionWipe direction="vertical" />
         <h2>
           <RevealWords text="Learning." />
           <br />

@@ -8,7 +8,7 @@ export function SectionMotion() {
   const pathname = usePathname();
   useEffect(() => {
     const selector =
-      ".section-heading,.experience-context,.projects-intro,.desk-filters,.desk-writing,.life-intro,.life-title,.background-notes > details,.footer-contact,.footer-avatar,.keyboard-panel,.desk-project,.page-heading,.case-heading,.case-sections > section,.reveal-words,.contact-intro > div,.contact-form,.filters,.background-content > article,.background-columns > div > p,.volunteer-role,.experience-card details li,.work-item .project-role,.work-item h2,.work-item .project-summary,.project-archive";
+      ".section-heading,.experience-context,.projects-intro,.desk-filters,.desk-writing,.life-intro,.life-title,.background-notes > details,.footer-contact,.footer-avatar,.keyboard-panel,.desk-project,.page-heading,.case-heading,.case-sections > section,.reveal-words,.contact-intro > div,.contact-form,.filters,.background-content > article,.background-columns > div > p,.volunteer-role,.experience-card details li,.work-item .project-role,.work-item h2,.work-item .project-summary,.project-archive,.scene-wipe,.experience-summary,.experience-period,.experience-org,.life-paragraph,.experience-context>p,.case-role,.case-note,.case-sections>section>p,.case-sections>section>ul>li,.desk-writing>a,.footer-contact-list>*,.contact-form>label,.contact-form>.form-note";
     const elements = new Set(document.querySelectorAll<HTMLElement>(selector));
     if (reduced) {
       elements.forEach((el) => el.classList.remove("section-reveal", "is-revealed"));
@@ -60,6 +60,10 @@ export function SectionMotion() {
         (element.classList.contains("desk-object") ? (index % 2 ? -22 : 26) : 32) *
         (innerWidth < 800 ? 0.5 : 1),
     }));
+    const images = [...document.querySelectorAll<HTMLElement>(".case-image img")].map(
+      (element) => ({ element }),
+    );
+    images.forEach(({ element }) => element.classList.add("scroll-image"));
     let frame = 0;
     function parallax() {
       frame = 0;
@@ -74,6 +78,18 @@ export function SectionMotion() {
         );
         layer.last = progress * layer.depth;
         layer.element.style.setProperty("--parallax-y", layer.last.toFixed(2) + "px");
+      }
+      for (const image of images) {
+        const box = image.element.parentElement!.getBoundingClientRect();
+        if (box.top > viewport + 100 || box.bottom < -100) continue;
+        const amount = Math.max(
+          -1,
+          Math.min(1, (viewport / 2 - box.top - box.height / 2) / (viewport + box.height)),
+        );
+        image.element.style.setProperty(
+          "--image-drift",
+          `${(amount * (innerWidth < 800 ? 10 : 22)).toFixed(2)}px`,
+        );
       }
     }
     const scroll = () => {
@@ -97,6 +113,10 @@ export function SectionMotion() {
       layers.forEach((layer) => {
         layer.element.classList.remove("scroll-parallax");
         layer.element.style.removeProperty("--parallax-y");
+      });
+      images.forEach(({ element }) => {
+        element.classList.remove("scroll-image");
+        element.style.removeProperty("--image-drift");
       });
     };
   }, [reduced, pathname]);

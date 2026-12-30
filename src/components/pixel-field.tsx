@@ -24,7 +24,9 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       dark = false;
     let pointer = { x: -1000, y: -1000 },
       clock = 0;
-    const shade = (v: number) => `rgb(${v} ${v} ${v})`;
+    const shades = Array.from({ length: 256 }, (_, v) => `rgb(${v} ${v} ${v})`);
+    const shade = (v: number) => shades[v];
+    let radius = new Float32Array(0);
     function draw(now: number) {
       frame = 0;
       if (!visible || document.hidden) return;
@@ -42,18 +44,59 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
         -1,
         Math.min(1, -region.getBoundingClientRect().top / Math.max(height, 1)),
       );
+      const phase = clock / 4800 + scroll * 0.4;
+      const pattern = ((Math.floor(phase) % 3) + 3) % 3;
+      const mix = Math.max(0, (phase - Math.floor(phase) - 0.72) / 0.28);
+      // Reuse row/column waves instead of repeating trigonometry for every tile.
+      function preparePattern(style: number) {
+        if (style === 0) {
+          const xs = Array.from(
+            { length: columns },
+            (_, col) => Math.sin(col * 0.24 + time + scroll * 2) * 0.19,
+          );
+          const ys = Array.from(
+            { length: rows },
+            (_, row) => Math.cos(row * 0.28 - time * 0.7) * 0.19,
+          );
+          const diagonals = Array.from(
+            { length: columns + rows },
+            (_, i) => Math.sin(i * 0.11 + time * 0.55) * 0.12,
+          );
+          return (col: number, row: number) => 0.5 + xs[col] + ys[row] + diagonals[col + row];
+        }
+        if (style === 1) {
+          const differences = Array.from(
+            { length: columns + rows },
+            (_, i) => Math.sin((i - rows) * 0.33 + time * 0.5) * 0.32,
+          );
+          const sums = Array.from(
+            { length: columns + rows },
+            (_, i) => Math.cos(i * 0.15 - time * 0.4) * 0.2,
+          );
+          return (col: number, row: number) =>
+            0.5 + differences[col - row + rows] + sums[col + row];
+        }
+        const xs = Array.from(
+          { length: columns },
+          (_, col) => Math.cos(col * 0.16 + time * 0.4) * 0.16,
+        );
+        return (col: number, row: number) =>
+          0.5 + Math.sin(radius[row * columns + col] - time) * 0.35 + xs[col];
+      }
+      const basePattern = preparePattern(pattern),
+        nextPattern = mix > 0 ? preparePattern((pattern + 1) % 3) : null;
+      const hasPointer = pointer.x >= 0 && pointer.y >= 0;
       for (let row = 0; row < rows; row++)
         for (let col = 0; col < columns; col++) {
           const x = col * cellW,
             y = row * cellH;
-          const distance = Math.hypot((x - pointer.x) / width, (y - pointer.y) / height);
-          const impulse = Math.max(0, 1 - distance * 5) * 0.45;
+          const impulse = hasPointer
+            ? Math.max(0, 1 - Math.hypot((x - pointer.x) / width, (y - pointer.y) / height) * 5) *
+              0.45
+            : 0;
+          const base = basePattern(col, row);
           const wave =
-            Math.sin(col * 0.24 + time + scroll * 2) * 0.19 +
-            Math.cos(row * 0.28 - time * 0.7) * 0.19 +
-            Math.sin((col + row) * 0.11 + time * 0.55) * 0.12 +
-            0.5 +
-            impulse;
+            (nextPattern ? base * (1 - mix) + nextPattern(col, row) * mix : base) + impulse;
           const level = Math.round(Math.max(0, Math.min(1, wave)) * 6) / 6;
           const tone = Math.round(
             mode === "hero"
@@ -74,6 +117,7 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       canvas.dataset.frame = String(++tick);
       canvas.dataset.cells = String(columns * rows);
       canvas.dataset.palette = dark ? "dark" : "light";
+      canvas.dataset.pattern = String(pattern);
       if (!paused) frame = requestAnimationFrame(draw);
     }
     const invalidate = () => {
@@ -91,6 +135,12 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
         mode === "ribbon"
           ? 5
           : Math.min(small ? 24 : 42, Math.max(10, Math.round(height / (width / columns))));
+      radius = Float32Array.from(
+        { length: columns * rows },
+        (_, i) =>
+          Math.hypot(((i % columns) - columns * 0.5) * 0.8, Math.floor(i / columns) - rows * 0.5) *
+          0.48,
+      );
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);

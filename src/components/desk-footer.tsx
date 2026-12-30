@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring, useInView } from "framer-motion";
 import { ParticleHeading } from "./particle-heading";
 import { email } from "@/data/portfolio";
+import { SectionWipe } from "./section-wipe";
 
 export function DeskFooter() {
   const character = useRef<HTMLDivElement>(null);
@@ -48,7 +49,8 @@ export function DeskFooter() {
   }
   return (
     <footer className="desk-footer" id="contact">
-      <div className="footer-main">
+      <div className="footer-main motion-scene">
+        <SectionWipe direction="vertical" />
         <div
           className="footer-avatar"
           ref={character}

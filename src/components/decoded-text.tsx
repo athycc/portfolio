@@ -1,15 +1,16 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export function DecodedText({ text }: { text: string }) {
   const [copy, setCopy] = useState(text),
     frame = useRef(0),
-    generation = useRef(0);
+    generation = useRef(0),
+    root = useRef<HTMLSpanElement>(null);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   useEffect(() => {
     setCopy(text);
   }, [text]);
-  function play() {
+  const play = useCallback(() => {
     if (
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
       document.documentElement.dataset.motionPaused === "true"
@@ -42,9 +43,15 @@ export function DecodedText({ text }: { text: string }) {
       if (progress < 1) frame.current = requestAnimationFrame(tick);
     }
     frame.current = requestAnimationFrame(tick);
-  }
+  }, [text]);
+  useEffect(() => {
+    const control = root.current?.closest("a,button,summary");
+    control?.addEventListener("focusin", play);
+    return () => control?.removeEventListener("focusin", play);
+  }, [play]);
   return (
     <span
+      ref={root}
       className="decoded-text"
       data-original={text}
       onPointerEnter={play}

@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { PageShell } from "@/components/site-shell";
+import { RevealWords } from "@/components/reveal-words";
 export default function NotFound() {
   return (
     <PageShell>
       <section className="inner-page">
         <p className="eyebrow">404 / A LITTLE OFF THE PATH</p>
         <h1 style={{ fontSize: 80, margin: "30px 0" }}>
-          Let’s find
+          <RevealWords text="Let’s find" />
           <br />
-          <em>our way back.</em>
+          <em>
+            <RevealWords text="our way back." />
+          </em>
         </h1>
         <img
           src="/desk/cutouts/footer-head.webp"

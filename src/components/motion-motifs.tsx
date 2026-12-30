@@ -27,7 +27,14 @@ function PhotoReel() {
   return (
     <figure className="motion-photo-reel" ref={root} aria-hidden="true" data-photo-id={photo.id}>
       <div className="reel-photo">
-        <img src={photo.thumb} alt="" width={photo.width} height={photo.height} loading="lazy" />
+        <img
+          key={photo.id}
+          src={photo.thumb}
+          alt=""
+          width={photo.width}
+          height={photo.height}
+          loading="lazy"
+        />
         <ImageShutter trigger={index} />
       </div>
       <figcaption>{photo.caption}</figcaption>
@@ -57,6 +64,29 @@ function FoldBand({ index, progress }: { index: number; progress: MotionValue<nu
     />
   );
 }
+function NestedFrame({ index, progress }: { index: number; progress: MotionValue<number> }) {
+  const reduced = useMotionPreference();
+  const scale = useTransform(progress, [0, 0.3 + index * 0.035, 0.8, 1], [0.15, 1, 1.3, 1.65]);
+  const x = useTransform(
+    progress,
+    [0, 0.5, 1],
+    [(index % 2 ? 1 : -1) * 80, 0, (index % 2 ? -1 : 1) * 60],
+  );
+  const opacity = useTransform(progress, [0, 0.18, 0.68, 1], [0, 1, 1, 0]);
+  return (
+    <motion.i
+      className="nested-frame"
+      style={
+        {
+          "--layer": index,
+          scale: reduced ? 1 : scale,
+          x: reduced ? 0 : x,
+          opacity: reduced ? 0 : opacity,
+        } as CSSProperties
+      }
+    />
+  );
+}
 export function MotionRibbon({ words = false }: { words?: boolean }) {
   const labels = deskCopy.disciplines.split(" · ");
   return (
@@ -74,7 +104,9 @@ export function MotionRibbon({ words = false }: { words?: boolean }) {
                       {label}
                     </span>
                   ))
-                : Array.from({ length: 8 }, (_, index) => <i key={index} />)}
+                : Array.from({ length: 8 }, (_, index) => (
+                    <i key={index} style={{ "--shape-index": index } as CSSProperties} />
+                  ))}
             </span>
           ))}
         </div>
@@ -92,6 +124,11 @@ export function MotionDivider() {
         {Array.from({ length: 7 }, (_, index) => (
           <FoldBand key={index} index={index} progress={scrollYProgress} />
         ))}
+        <div className="nested-frames">
+          {Array.from({ length: 4 }, (_, index) => (
+            <NestedFrame key={index} index={index} progress={scrollYProgress} />
+          ))}
+        </div>
       </div>
       <MotionToggle className="divider-pause" />
       <MotionRibbon />

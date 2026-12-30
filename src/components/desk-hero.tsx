@@ -22,6 +22,7 @@ import { deskCopy } from "@/data/desk-content";
 import { PixelField } from "./pixel-field";
 import { ImageShutter } from "./image-shutter";
 import { DecodedText } from "./decoded-text";
+import { captureImageOrigin, animateDialogImage } from "./dialog-image-motion";
 
 function HeroWords({
   text,
@@ -158,12 +159,18 @@ export function DeskHero() {
   const { scrollYProgress } = useScroll({ target: bounds, offset: ["start start", "end start"] });
   const statementY = useTransform(scrollYProgress, [0, 1], [0, -18]);
   const [inspected, setInspected] = useState<Item | null>(null);
+  const imageOrigin = useRef<DOMRect | undefined>(undefined);
   useEffect(() => {
     if (!inspected) return;
     const previousOverflow = document.documentElement.style.overflow;
+    const cleanup = dialog.current
+      ? animateDialogImage(dialog.current, imageOrigin.current)
+      : undefined;
+    imageOrigin.current = undefined;
     document.documentElement.style.overflow = "hidden";
     return () => {
       document.documentElement.style.overflow = previousOverflow;
+      cleanup?.();
     };
   }, [inspected]);
   const items: Item[] = [
@@ -337,6 +344,7 @@ export function DeskHero() {
     },
   ];
   function inspect(item: Item) {
+    imageOrigin.current = captureImageOrigin();
     setInspected(item);
     dialog.current?.showModal();
   }

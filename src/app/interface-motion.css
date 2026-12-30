@@ -1,0 +1,310 @@
+/* Motion adaptations from the supplied recording; all resting design tokens stay intact. */
+.motion-scene {
+  isolation: isolate;
+}
+.motion-scene:not(.experience-context) {
+  position: relative;
+}
+.scene-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  overflow: clip;
+  display: none;
+}
+.scene-wipe.section-reveal {
+  display: block;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.scene-wipe:not(.is-revealed) {
+  visibility: hidden;
+}
+.scene-wipe i {
+  position: absolute;
+  inset: calc(var(--layer) * 7%);
+  background: color-mix(in srgb, var(--text) calc(92% - var(--layer) * 25%), var(--bg));
+  transform-origin: 100% 50%;
+}
+.scene-wipe.is-revealed i {
+  animation: scene-panel-release var(--motion-reveal) var(--ease) calc(var(--layer) * 55ms) both;
+}
+.scene-wipe[data-direction="vertical"] i {
+  transform-origin: 50% 100%;
+  animation-name: scene-panel-lift;
+}
+@keyframes scene-panel-release {
+  0% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+@keyframes scene-panel-lift {
+  0% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+.fold-bands {
+  position: relative;
+}
+.nested-frames {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.nested-frame {
+  position: absolute;
+  inset: calc(var(--layer) * 9%);
+  transform-origin: 50% 100%;
+  background: color-mix(in srgb, var(--text) calc(90% - var(--layer) * 27%), var(--bg));
+}
+.page-curtain {
+  inset: 0;
+  background: var(--text);
+}
+.page-curtain > span {
+  transform: none;
+  z-index: 3;
+}
+.curtain-card-stack {
+  position: absolute;
+  inset: 8vh 3vw 2vh;
+}
+.curtain-card-stack i {
+  position: absolute;
+  inset: calc(var(--layer) * 18px) calc(var(--layer) * 12px) 0;
+  background: color-mix(in srgb, var(--bg) calc(12% + var(--layer) * 9%), var(--text));
+  border-radius: 12px 12px 0 0;
+  transform-origin: 50% 100%;
+}
+[data-phase="cover"] .curtain-card-stack i {
+  animation: stacked-card-arrive var(--motion-content) var(--ease) calc(var(--layer) * 45ms) both;
+}
+@keyframes stacked-card-arrive {
+  from {
+    transform: translateY(-12vh) scale(0.94);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+html[data-navigation-phase="cover"] .desk-site,
+html[data-navigation-phase="covered"] .desk-site {
+  transform: translateY(12vh) scale(0.95);
+  opacity: 0.75;
+}
+html.is-positioning-view .desk-site {
+  transform: none;
+  opacity: 1;
+  transition: none;
+}
+.case-image,
+.reel-photo {
+  overflow: clip;
+}
+.scroll-image {
+  transform: translate3d(0, var(--image-drift, 0px), 0) scale(1.04);
+  transform-origin: 50% 50%;
+}
+.ribbon-repeat > i {
+  animation: ribbon-shape-cycle 3.6s var(--ease) calc(var(--shape-index) * -180ms) infinite
+    alternate;
+}
+@keyframes ribbon-shape-cycle {
+  from {
+    transform: scaleX(0.62);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+html[data-motion-paused="true"] .ribbon-repeat > i {
+  animation-play-state: paused;
+}
+.reel-photo img {
+  animation: reel-image-enter var(--motion-reveal) var(--ease) both;
+}
+@keyframes reel-image-enter {
+  from {
+    opacity: 0.4;
+    scale: 1.06;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.footer-contact-list > *.section-reveal:not(.is-revealed),
+.contact-form > label.section-reveal:not(.is-revealed),
+.experience-summary.section-reveal:not(.is-revealed),
+.life-paragraph.section-reveal:not(.is-revealed) {
+  transform: translateY(16px);
+  opacity: 0;
+}
+.contact-form label {
+  position: relative;
+}
+.contact-form label::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--motion-content) var(--ease);
+  pointer-events: none;
+}
+.contact-form label:focus-within::after {
+  transform: scaleX(1);
+}
+.contact-form label:has(:user-invalid) {
+  animation: field-correction 300ms var(--ease);
+}
+@keyframes field-correction {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  35% {
+    transform: translateX(-3px);
+  }
+  70% {
+    transform: translateX(3px);
+  }
+}
+.footer-contact-list a,
+.desk-writing > a,
+.case-links a,
+.contact-socials a {
+  position: relative;
+}
+.footer-contact-list a::after,
+.desk-writing > a::after,
+.case-links a::after,
+.contact-socials a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--motion-content) var(--ease);
+}
+.footer-contact-list a:hover::after,
+.footer-contact-list a:focus-visible::after,
+.desk-writing > a:hover::after,
+.desk-writing > a:focus-visible::after,
+.case-links a:hover::after,
+.case-links a:focus-visible::after,
+.contact-socials a:hover::after,
+.contact-socials a:focus-visible::after {
+  transform: scaleX(1);
+}
+.photo-lightbox[open] figure {
+  animation: none;
+}
+.life-noscript-album {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding: 24px;
+}
+.life-noscript-album img {
+  width: 100%;
+  height: auto;
+}
+.life-noscript-album span {
+  display: block;
+  font: 12px/1.5 var(--sans);
+}
+.photo-lightbox[open] .lightbox-controls,
+.photo-lightbox[open] figcaption {
+  animation: copy-arrive var(--motion-content) var(--ease) 100ms both;
+}
+@media (max-width: 799px) {
+  html[data-navigation-phase="cover"] .desk-site,
+  html[data-navigation-phase="covered"] .desk-site {
+    transform: translateY(7vh) scale(0.97);
+  }
+  .curtain-card-stack {
+    inset: 5vh 12px 0;
+  }
+  .desk-topbar.is-menu-open .top-navigation {
+    animation: menu-sheet-arrive var(--motion-content) var(--ease) both;
+  }
+  .desk-topbar.is-menu-open .top-navigation a {
+    animation: menu-link-arrive var(--motion-reveal) var(--ease) both;
+    animation-delay: calc(var(--menu-index, 0) * var(--motion-stagger));
+  }
+  .desk-topbar.is-menu-open .top-navigation a:nth-child(2) {
+    --menu-index: 1;
+  }
+  .desk-topbar.is-menu-open .top-navigation a:nth-child(3) {
+    --menu-index: 2;
+  }
+  @keyframes menu-sheet-arrive {
+    from {
+      transform: translateY(-24px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @keyframes menu-link-arrive {
+    from {
+      transform: translateY(35px) rotate(-2deg);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-wipe,
+  .nested-frames,
+  .curtain-card-stack {
+    display: none !important;
+  }
+  .scroll-image {
+    transform: none !important;
+  }
+  .ribbon-repeat > i,
+  .reel-photo img {
+    animation: none !important;
+  }
+  .photo-lightbox img {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

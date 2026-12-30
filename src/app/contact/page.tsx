@@ -3,12 +3,14 @@ import type { Metadata } from "next";
 import { PageShell } from "@/components/site-shell";
 import { ContactForm } from "@/components/contact-form";
 import { email } from "@/data/portfolio";
+import { SectionWipe } from "@/components/section-wipe";
 export const metadata: Metadata = { title: "Contact", description: "Say hello to Cath Notado." };
 export default function ContactPage() {
   return (
     <PageShell>
       <div className="inner-page contact-intro">
-        <div>
+        <div className="motion-scene">
+          <SectionWipe direction="vertical" />
           <p className="eyebrow">GOT A WHAT-IF?</p>
           <h1>
             <RevealWords text="Let’s make" />

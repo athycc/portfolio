@@ -4,6 +4,7 @@ import { motionTiming } from "@/lib/motion";
 import "./desk.css";
 import "./motion.css";
 import "./reference-motion.css";
+import "./interface-motion.css";
 import { PageTransitions } from "@/components/page-transitions";
 import { VisitLoader } from "@/components/visit-loader";
 
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           .standalone-gallery .project-gallery-slot{position:static!important;transform:none!important;width:auto!important;opacity:1!important;pointer-events:auto!important}
           .standalone-gallery .project-title-block,.standalone-gallery .life-gallery-caption,.standalone-gallery .project-detail{display:block!important}
           .standalone-gallery .project-view-switch,.standalone-gallery .gallery-navigation,.standalone-gallery .desk-filters{display:none!important}
+          .life-gallery-intro button.life-album-open{display:none!important}
         `}</style>
         </noscript>
       </head>
