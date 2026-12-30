@@ -91,7 +91,13 @@ function ClusterPhoto({
   );
 }
 
-export function DeskLife({ homePreview = false }: { homePreview?: boolean }) {
+export function DeskLife({
+  homePreview = false,
+  albumHref,
+}: {
+  homePreview?: boolean;
+  albumHref?: string;
+}) {
   const ambientPaused = useAmbientPaused();
   const section = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
@@ -165,7 +171,11 @@ export function DeskLife({ homePreview = false }: { homePreview?: boolean }) {
   }
   return (
     <section
-      className={"desk-life" + (homePreview ? " life-home-preview" : "")}
+      className={
+        "desk-life" +
+        (homePreview ? " life-home-preview" : "") +
+        (albumHref ? " life-gallery-intro" : "")
+      }
       id="life"
       aria-labelledby="life-title"
     >
@@ -190,7 +200,7 @@ export function DeskLife({ homePreview = false }: { homePreview?: boolean }) {
             </h2>
           </div>
           {homePreview ? (
-            <Link href="/life" className="life-album-open">
+            <Link href={albumHref || "/life"} className="life-album-open">
               Open photo album
             </Link>
           ) : (

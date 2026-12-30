@@ -53,7 +53,11 @@ export function PhotoGallery() {
   }
   const photo = selected === null ? null : lifePhotos[selected];
   return (
-    <section className="standalone-gallery life-gallery-page" aria-label="Life photographs">
+    <section
+      id="photo-gallery"
+      className="standalone-gallery life-gallery-page"
+      aria-label="Life photographs"
+    >
       <div
         className="gallery-page-filters desk-filters"
         role="group"

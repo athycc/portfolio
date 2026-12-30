@@ -295,7 +295,6 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
                 </p>
               )}
               <ProjectGallery
-                spatialDesktop={galleryOnly}
                 projects={visible}
                 onCurrentProject={setViewed}
                 openProject={galleryProject}

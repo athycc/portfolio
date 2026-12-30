@@ -13,7 +13,7 @@ import type { Project } from "@/data/portfolio";
 import { useMotionPreference } from "./use-reduced-motion";
 import { useSpatialGallery, initialSpatialStyle } from "./use-spatial-gallery";
 
-const phoneQuery = "(max-width: 799px)";
+const phoneQuery = "(max-width: 1023px)";
 function subscribePhone(callback: () => void) {
   const media = matchMedia(phoneQuery);
   media.addEventListener("change", callback);

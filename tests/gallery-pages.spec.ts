@@ -41,7 +41,10 @@ test("home has unboxed readable text and navigates to the separate Work and Life
     .click();
   await expect(page).toHaveURL(/\/projects\/?$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Work");
-  await expect(page.locator(".project-gallery")).toHaveAttribute("data-gallery-kind", "spatial");
+  await expect(page.locator(".project-gallery")).toHaveAttribute(
+    "data-gallery-kind",
+    info.project.name === "desktop" ? "sequence" : "spatial",
+  );
   await expect(page.locator(".desk-project")).toHaveCount(14);
   await expect(page.locator("main")).not.toHaveAttribute("inert", "");
   if (info.project.name === "mobile")
@@ -62,7 +65,11 @@ test("Work gallery retains all projects, scattered scroll depth, filters and det
   test.setTimeout(60000);
   await openPortfolio(page, "/projects");
   const gallery = page.locator(".project-gallery");
-  await expect(gallery).toHaveAttribute("data-field-ready", "true");
+  await expect(gallery).toHaveAttribute(
+    "data-gallery-kind",
+    info.project.name === "desktop" ? "sequence" : "spatial",
+  );
+  await expect(gallery).toHaveAttribute("data-position", /\d/);
   const geometry = await gallery.evaluate((el) => {
     const stage = el.querySelector<HTMLElement>(".project-gallery-stage")!;
     return {
@@ -77,20 +84,22 @@ test("Work gallery retains all projects, scattered scroll depth, filters and det
     .toBeLessThan(0.002);
   const card = gallery.locator('[data-project-id="internhub"] .project-select');
   const size = (await card.boundingBox())!;
-  expect(size.width).toBeLessThan(info.project.name === "mobile" ? 230 : 380);
+  expect(size.width).toBeLessThan(info.project.name === "mobile" ? 230 : 600);
   await page.screenshot({ path: info.outputPath("work-scattered-gallery.png") });
   await card.click();
   const modal = page.getByRole("dialog", { name: "InternHub", exact: true });
-  await expect(modal).toBeVisible();
-  await expect
-    .poll(() =>
-      modal
-        .locator("img")
-        .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
-    )
-    .toBe(true);
-  await page.keyboard.press("Escape");
-  await expect(modal).not.toBeVisible();
+  if (info.project.name === "mobile") {
+    await expect(modal).toBeVisible();
+    await expect
+      .poll(() =>
+        modal
+          .locator("img")
+          .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+      )
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(modal).not.toBeVisible();
+  } else await expect(card).toHaveAttribute("aria-expanded", "true");
   await gallery.getByRole("button", { name: "List", exact: true }).click();
   await expect(gallery).toHaveAttribute("data-gallery-kind", "list");
   const filters = page.getByRole("group", { name: "Filter projects", exact: true });
@@ -111,6 +120,7 @@ test("Life gallery preserves all 22 originals, categories, modal focus and still
 }, info) => {
   test.setTimeout(60000);
   await openPortfolio(page, "/life");
+  await page.getByRole("link", { name: "Open photo album", exact: true }).click();
   const gallery = page.locator(".project-gallery");
   await expect(gallery).toHaveAttribute("data-field-ready", "true");
   const viewControls = page.getByRole("group", { name: "Photo presentation" });
@@ -169,13 +179,19 @@ test("gallery pages fit phone, tablet and desktop and remain readable without sc
     await page.setViewportSize({ width, height });
     for (const route of ["/projects", "/life"]) {
       await openPortfolio(page, route);
-      await expect(page.locator(".project-gallery")).toHaveAttribute("data-field-ready", "true");
+      if (route === "/life")
+        await page.getByRole("link", { name: "Open photo album", exact: true }).click();
+      await expect(page.locator(".project-gallery")).toHaveAttribute("data-position", /\d/);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );
+      await expect
+        .poll(async () => (await page.locator(".project-gallery-stage").boundingBox())!.y)
+        .toBe(width < 800 ? 64 : 80);
       const stage = (await page.locator(".project-gallery-stage").boundingBox())!;
-      expect(stage.y).toBe(width < 800 ? 64 : 80);
-      expect(Math.round(stage.height + stage.y)).toBe(height);
+      if (route === "/projects" && width >= 1024)
+        expect(stage.height + stage.y).toBeLessThanOrEqual(height);
+      else expect(Math.round(stage.height + stage.y)).toBe(height);
     }
   }
   const context = await browser.newContext({
@@ -188,4 +204,102 @@ test("gallery pages fit phone, tablet and desktop and remain readable without sc
     await expect(plain.locator(".project-select:visible")).toHaveCount(route === "/life" ? 22 : 14);
   }
   await context.close();
+});
+
+test("desktop Work keeps one project beside the large pinned keyboard", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop paired exhibit");
+  await openPortfolio(page, "/projects");
+  const gallery = page.locator(".project-gallery");
+  await expect(gallery).toHaveAttribute("data-gallery-kind", "sequence");
+  await expect(gallery.locator('[data-current="true"] .desk-project')).toHaveCount(1);
+  const image = gallery.locator('[data-current="true"] .project-select > img');
+  const keyboard = page.locator(".keyboard-panel");
+  const imageBox = (await image.boundingBox())!;
+  const keyBox = (await keyboard.boundingBox())!;
+  expect(keyBox.x).toBeGreaterThan(imageBox.x + imageBox.width);
+  expect(keyBox.width).toBeGreaterThan(450);
+  const previous = await gallery.getAttribute("data-current");
+  await gallery.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(gallery).not.toHaveAttribute("data-current", previous!);
+  await expect(gallery.locator('[data-current="true"] .desk-project')).toHaveCount(1);
+  await expect(keyboard).toBeInViewport();
+  await page.screenshot({ path: info.outputPath("desktop-work-keyboard-sequence.png") });
+});
+
+test("gallery scroll advances depth and lateral position, reverses, and keeps images clickable", async ({
+  page,
+}, info) => {
+  test.setTimeout(60000);
+  for (const route of ["/projects", "/life"]) {
+    if (route === "/projects" && info.project.name === "desktop") continue;
+    await openPortfolio(page, route);
+    if (route === "/life")
+      await page.getByRole("link", { name: "Open photo album", exact: true }).click();
+    const gallery = page.locator(".project-gallery");
+    await expect(gallery).toHaveAttribute("data-field-ready", "true");
+    const geometry = await gallery.evaluate((el) => {
+      const stage = el.querySelector<HTMLElement>(".project-gallery-stage")!;
+      return {
+        top: scrollY + el.getBoundingClientRect().top - parseFloat(getComputedStyle(stage).top),
+        span: (el as HTMLElement).offsetHeight - stage.offsetHeight,
+        count: el.querySelectorAll(".project-gallery-slot").length,
+      };
+    });
+    async function at(position: number) {
+      await page.evaluate(
+        (y) => scrollTo({ top: y, behavior: "instant" }),
+        geometry.top + (geometry.span * position) / (geometry.count - 1),
+      );
+      await expect
+        .poll(async () => Math.abs(Number(await gallery.getAttribute("data-position")) - position))
+        .toBeLessThan(0.003);
+    }
+    const card = gallery.locator(".project-gallery-slot").nth(3);
+    const pose = () =>
+      card.evaluate((el) => ({
+        x: parseFloat((el as HTMLElement).style.getPropertyValue("--field-x")),
+        z: parseFloat((el as HTMLElement).style.getPropertyValue("--field-z")),
+      }));
+    await at(3);
+    const start = await pose();
+    const startBox = (await card.boundingBox())!;
+    await at(3.55);
+    const forward = await pose();
+    expect(forward.z - start.z).toBeGreaterThan(135);
+    expect(Math.abs(forward.x - start.x)).toBeGreaterThan(info.project.name === "mobile" ? 8 : 20);
+    expect((await card.boundingBox())!.width).toBeGreaterThan(startBox.width * 1.12);
+    await page.screenshot({
+      path: info.outputPath(
+        route === "/life" ? "life-forward-gallery.png" : "work-forward-gallery.png",
+      ),
+    });
+    await at(3);
+    const reversed = await pose();
+    expect(Math.abs(reversed.z - start.z)).toBeLessThan(1);
+    expect(Math.abs(reversed.x - start.x)).toBeLessThan(1);
+    await card.locator("button").first().click();
+    await expect(page.locator("dialog[open]")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+  }
+});
+
+test("Life retains its circular animation on desktop and touch, with a still reduced-motion fallback", async ({
+  page,
+}, info) => {
+  await openPortfolio(page, "/life");
+  const orbit = page.locator(".life-gallery-intro .life-scroll");
+  await orbit.scrollIntoViewIfNeeded();
+  const photo = orbit.locator(".cluster-photo").first();
+  await expect(photo).toBeVisible();
+  const start = await photo.getAttribute("style");
+  await expect.poll(() => photo.getAttribute("style")).not.toBe(start);
+  await page.mouse.wheel(0, 350);
+  await expect.poll(() => photo.getAttribute("style")).not.toBe(start);
+  await page.screenshot({ path: info.outputPath("life-circular-animation.png") });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(orbit).toHaveClass(/is-still/);
+  const still = await photo.getAttribute("style");
+  await page.mouse.wheel(0, -150);
+  await expect(photo).toHaveAttribute("style", still!);
 });

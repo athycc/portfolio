@@ -223,7 +223,7 @@
   display: inline-block;
   margin: 25px 20px;
 }
-.standalone-gallery .project-gallery:not(.is-gallery-wall) {
+.standalone-gallery .project-gallery:not(.is-gallery-wall):not(.is-project-sequence) {
   padding: 110px 22px 30px;
 }
 .photo-gallery-list .project-gallery-wall {
@@ -275,6 +275,55 @@
 .life-home-preview .life-album-open {
   text-decoration: none;
 }
+/* Desktop retains the original paired project/keyboard exhibit. */
+@media (min-width: 1024px) {
+  .gallery-work-page .project-keyboard-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr);
+    gap: clamp(20px, 3vw, 48px);
+    padding: 0 clamp(28px, 4vw, 80px);
+    align-items: start;
+  }
+  .gallery-work-page .keyboard-panel {
+    position: sticky;
+    top: 90px;
+    width: 100%;
+    margin: 0;
+  }
+  .gallery-work-page .is-project-sequence .project-gallery-stage {
+    top: 80px;
+  }
+  .gallery-work-page .is-project-sequence .project-view-switch {
+    position: relative;
+    top: auto;
+    left: auto;
+    align-self: flex-start;
+    margin: 52px 0 12px;
+  }
+  .gallery-work-page .is-project-sequence .gallery-navigation {
+    position: static;
+    pointer-events: auto;
+  }
+  .gallery-work-page .is-project-sequence .project-select > img {
+    height: clamp(180px, 30svh, 290px);
+  }
+}
+.life-gallery-intro.life-home-preview .life-scroll {
+  height: 190svh;
+}
+.life-gallery-intro.life-home-preview .life-stage {
+  position: sticky;
+  top: 80px;
+  height: calc(100svh - 80px);
+}
+html:has(#photo-gallery) {
+  scroll-padding-top: 80px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .life-gallery-intro.life-home-preview .life-scroll {
+    height: 100svh;
+  }
+}
 @media (max-width: 799px) {
   .standalone-gallery {
     --gallery-top: 64px;
@@ -288,6 +337,13 @@
   }
   .life-home-preview .life-scroll {
     height: 720px;
+  }
+  .life-gallery-intro.life-home-preview .life-stage {
+    top: 64px;
+    height: calc(100svh - 64px);
+  }
+  html:has(#photo-gallery) {
+    scroll-padding-top: 64px;
   }
 }
 @media (max-width: 399px) {
