@@ -348,11 +348,52 @@ dialog[open]::backdrop {
   z-index: 200000;
   background: var(--text);
   color: var(--bg);
-  display: flex;
+  display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 22px;
+}
+html[data-opening="true"] .visit-loader {
+  display: flex;
+  animation: opening-dismiss 0.9s var(--ease) both;
+}
+@keyframes opening-dismiss {
+  0%,
+  72% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-100%);
+  }
+}
+@property --intro-progress {
+  syntax: "<integer>";
+  initial-value: 0;
+  inherits: false;
+}
+.loader-number {
+  counter-reset: intro var(--intro-progress);
+  animation: opening-count 0.65s linear both;
+}
+.loader-number::before {
+  content: counter(intro, decimal-leading-zero);
+}
+@keyframes opening-count {
+  to {
+    --intro-progress: 100;
+  }
+}
+.loader-track > span {
+  animation: opening-track 0.65s var(--ease) both;
+}
+@keyframes opening-track {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 .loader-title {
   font: italic 400 64px/1 var(--display);
@@ -488,7 +529,8 @@ dialog[open]::backdrop {
     transform: none !important;
     opacity: 1 !important;
   }
-  .visit-loader {
+  .visit-loader,
+  html[data-opening="true"] .visit-loader {
     display: none;
   }
   .nav-label,

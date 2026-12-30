@@ -85,7 +85,7 @@ test("desk objects move with keyboard, stay in bounds and open accessible detail
 
 test("pointer drag changes an object position without opening details", async ({ page }, info) => {
   await openPortfolio(page);
-  await expect(page.locator(".visit-loader")).toHaveCount(0);
+  await expect(page.locator(".visit-loader")).toBeHidden();
   const target = page.locator('[data-object="coffee"]');
   await expect(target).toHaveCSS("scale", "1");
   const box = (await target.boundingBox())!;

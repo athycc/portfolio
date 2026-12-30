@@ -27,7 +27,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const themeScript =
-    "try{var t=localStorage.getItem('cath-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}";
+    "try{var t=localStorage.getItem('cath-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}" +
+    "(function(){try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('cath-motion-visit')){sessionStorage.setItem('cath-motion-visit','1');document.documentElement.dataset.opening='true';var finish=function(){delete document.documentElement.dataset.opening;document.removeEventListener('click',skip)};var skip=function(e){if(e.target.closest&&e.target.closest('[data-skip-intro]'))finish()};document.addEventListener('click',skip);setTimeout(finish,900)}}catch(e){}})()";
   return (
     <html
       lang="en"

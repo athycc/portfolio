@@ -1,6 +1,33 @@
 import { test, expect } from "@playwright/test";
 import { openPortfolio } from "./open-portfolio";
 
+test("portfolio text remains readable without enhancement scripts", async ({
+  browser,
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== "mobile", "Unenhanced phone fallback");
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(baseURL!);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+      "What if, into what works.",
+    );
+    await expect(page.locator(".hero-word").last()).toHaveCSS("opacity", "1");
+    await expect(
+      page.getByRole("heading", { name: "Different projects. One curious mind.", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".desk-project")).toHaveCount(14);
+    await expect(page.locator(".visit-loader")).toBeHidden();
+    await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 test("Life stays centered and the requested copy and gallery captions are corrected", async ({
   page,
 }, info) => {
@@ -234,7 +261,7 @@ test("mobile headline responds to a real touch press without needing hover", asy
   test.skip(info.project.name !== "mobile", "Touch interaction");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openPortfolio(page);
-  await expect(page.locator(".visit-loader")).toHaveCount(0);
+  await expect(page.locator(".visit-loader")).toBeHidden();
   const word = page.locator(".hero-word-mask").first();
   await word.scrollIntoViewIfNeeded();
   await expect(word.locator(".hero-word")).toHaveCSS("opacity", "1");
