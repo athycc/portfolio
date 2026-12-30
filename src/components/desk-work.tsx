@@ -335,7 +335,10 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
                             alt={p.imageAlt || p.title}
                             width="120"
                             height="90"
-                            loading="lazy"
+                            loading={galleryOnly && deskProjects.indexOf(p) < 5 ? "eager" : "lazy"}
+                            fetchPriority={
+                              galleryOnly && deskProjects.indexOf(p) === 0 ? "high" : undefined
+                            }
                           />
                         ) : (
                           <span className="project-letter" aria-hidden="true">

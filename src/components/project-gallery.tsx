@@ -6,10 +6,12 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  cloneElement,
+  isValidElement,
 } from "react";
 import type { Project } from "@/data/portfolio";
 import { useMotionPreference } from "./use-reduced-motion";
-import { useSpatialGallery } from "./use-spatial-gallery";
+import { useSpatialGallery, initialSpatialStyle } from "./use-spatial-gallery";
 
 const phoneQuery = "(max-width: 799px)";
 function subscribePhone(callback: () => void) {
@@ -55,13 +57,10 @@ export function ProjectGallery({
   const reduced = useMotionPreference();
   const [list, setList] = useState(false),
     [active, setActive] = useState(0);
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
   const host = useRef<HTMLDivElement>(null),
     wall = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
-  const inWall =
-    (phone || (spatialDesktop && hydrated)) && !list && !reduced && projects.length > 0;
+  const inWall = (phone || spatialDesktop) && !list && !reduced && projects.length > 0;
   const inSequence = desktop && !spatialDesktop && !list && !reduced && projects.length > 0;
   const previousSequence = useRef("");
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -281,7 +280,12 @@ export function ProjectGallery({
           )}
           <div className="project-gallery-camera">
             <div className="project-gallery-wall" ref={wall}>
-              {projects.map((project) => renderProject(project, inWall))}
+              {projects.map((project, index) => {
+                const item = renderProject(project, inWall);
+                return inWall && isValidElement<{ style?: CSSProperties }>(item)
+                  ? cloneElement(item, { style: initialSpatialStyle(index) })
+                  : item;
+              })}
             </div>
           </div>
 

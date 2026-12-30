@@ -1,5 +1,24 @@
 "use client";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, type RefObject, type CSSProperties } from "react";
+
+const sizes = [0.4, 0.28, 0.34, 0.42, 0.3, 0.38, 0.26];
+const lanes = [-0.16, 0.34, -0.38, 0.2, -0.24, 0.4, -0.05];
+
+/** Match the first interactive frame in server HTML instead of waiting for hydration. */
+export function initialSpatialStyle(index: number): CSSProperties {
+  const depth = [-20, 15, -15, 10][index % 4] + 95 - index * 110;
+  return {
+    width: `min(290px, calc(100vw * ${sizes[index % sizes.length]}))`,
+    "--field-x": `calc(100vw * ${lanes[index % lanes.length]})`,
+    "--field-y": `calc(${index} * min(165px, max(100px, (100dvh - var(--gallery-top, 64px)) * .17)) + ${(Math.sin(index * 1.7) * 24).toFixed(2)}px)`,
+    "--field-z": `${depth}px`,
+    "--field-turn": `${(Math.sin(index * 0.4) * 7).toFixed(2)}deg`,
+    "--field-rotate": `${(Math.sin(index) * 2).toFixed(2)}deg`,
+    zIndex: 20 + Math.round(depth / 20),
+    opacity: index < 6 ? 1 : 0,
+    pointerEvents: index < 6 ? "auto" : "none",
+  } as CSSProperties;
+}
 
 /** Original DOM-based spatial field: native vertical scroll, bounded horizontal pan. */
 export function useSpatialGallery(
@@ -29,8 +48,6 @@ export function useSpatialGallery(
     }
     previousSignature.current = signature;
     const slots = [...field.querySelectorAll<HTMLElement>(".project-gallery-slot")];
-    const sizes = [0.4, 0.28, 0.34, 0.42, 0.3, 0.38, 0.26];
-    const lanes = [-0.16, 0.34, -0.38, 0.2, -0.24, 0.4, -0.05];
     let frame = 0,
       current = 0,
       target = 0,

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { lifePhotos } from "@/data/desk-photos";
 import { useMotionPreference } from "./use-reduced-motion";
-import { useSpatialGallery } from "./use-spatial-gallery";
+import { useSpatialGallery, initialSpatialStyle } from "./use-spatial-gallery";
 
 export function PhotoGallery() {
   const [theme, setTheme] = useState("All"),
@@ -13,11 +13,9 @@ export function PhotoGallery() {
     field = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const reduced = useMotionPreference();
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
   const photos = lifePhotos.filter((photo) => theme === "All" || photo.theme === theme);
   const signature = photos.map((photo) => photo.id).join("|");
-  const spatial = hydrated && !list && !reduced;
+  const spatial = !list && !reduced;
   useSpatialGallery(spatial, root, field, signature, photos.length, setActive);
   useEffect(() => {
     if (selected === null || !dialog.current) return;
@@ -103,8 +101,12 @@ export function PhotoGallery() {
           </div>
           <div className="project-gallery-camera">
             <div className="project-gallery-wall" ref={field}>
-              {photos.map((item) => (
-                <div className="project-gallery-slot" key={item.id}>
+              {photos.map((item, index) => (
+                <div
+                  className="project-gallery-slot"
+                  key={item.id}
+                  style={spatial ? initialSpatialStyle(index) : undefined}
+                >
                   <button
                     className="project-select gallery-life-photo"
                     aria-label={"Open photo: " + item.caption}
@@ -115,7 +117,8 @@ export function PhotoGallery() {
                       alt={item.alt}
                       width={item.width}
                       height={item.height}
-                      loading="lazy"
+                      loading={index < 5 ? "eager" : "lazy"}
+                      fetchPriority={index === 0 ? "high" : undefined}
                     />
                     <span className="life-gallery-caption">
                       {item.caption}

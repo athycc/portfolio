@@ -45,6 +45,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <noscript>
+          <style>{`
+          .standalone-gallery .is-gallery-wall{height:auto!important}
+          .standalone-gallery .project-gallery-stage{position:static!important;height:auto!important;overflow:visible!important}
+          .standalone-gallery .project-gallery-camera{height:auto!important;overflow:visible!important;perspective:none!important;visibility:visible!important}
+          .standalone-gallery .project-gallery-wall{position:static!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:30px 22px;width:auto!important;height:auto!important;transform:none!important}
+          .standalone-gallery .project-gallery-slot{position:static!important;transform:none!important;width:auto!important;opacity:1!important;pointer-events:auto!important}
+          .standalone-gallery .project-title-block,.standalone-gallery .life-gallery-caption,.standalone-gallery .project-detail{display:block!important}
+          .standalone-gallery .project-view-switch,.standalone-gallery .gallery-navigation,.standalone-gallery .desk-filters{display:none!important}
+        `}</style>
+        </noscript>
       </head>
       <body>
         <VisitLoader />

@@ -121,7 +121,7 @@
   cursor: grabbing;
 }
 .standalone-gallery .is-gallery-wall:not([data-field-ready="true"]) .project-gallery-camera {
-  visibility: hidden;
+  visibility: visible;
 }
 .standalone-gallery .is-gallery-wall .project-gallery-wall {
   position: absolute;
@@ -685,7 +685,7 @@ html[data-motion-paused="true"] .ref-ambient {
     cursor: grabbing;
   }
   .is-gallery-wall:not([data-field-ready="true"]) .project-gallery-camera {
-    visibility: hidden;
+    visibility: visible;
   }
   .is-gallery-wall .project-gallery-wall {
     top: 44%;
