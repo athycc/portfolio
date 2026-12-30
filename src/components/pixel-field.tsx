@@ -46,15 +46,6 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
         for (let col = 0; col < columns; col++) {
           const x = col * cellW,
             y = row * cellH;
-          // The copy gets a quiet, solid centre. The living field occupies the margins.
-          if (
-            mode === "hero" &&
-            col > columns * 0.21 &&
-            col < columns * 0.79 &&
-            row > rows * 0.17 &&
-            row < rows * 0.87
-          )
-            continue;
           const distance = Math.hypot((x - pointer.x) / width, (y - pointer.y) / height);
           const impulse = Math.max(0, 1 - distance * 5) * 0.45;
           const wave =

@@ -355,9 +355,15 @@ export function DeskHero() {
               <HeroWords text="into what works." start={2} reduced={reduced} />
             </em>
           </h1>
-          <p className="hero-intro-copy">{deskCopy.intro}</p>
-          <p className="hero-disciplines">{deskCopy.disciplines}</p>
-          <p className="hero-bio">{deskCopy.bio}</p>
+          <p className="hero-intro-copy">
+            <span>{deskCopy.intro}</span>
+          </p>
+          <p className="hero-disciplines">
+            <span>{deskCopy.disciplines}</span>
+          </p>
+          <p className="hero-bio">
+            <span>{deskCopy.bio}</span>
+          </p>
         </motion.div>
         {items.map((item) => (
           <Draggable

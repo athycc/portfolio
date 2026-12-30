@@ -17,7 +17,22 @@
 }
 .hero-statement {
   z-index: 1;
+  background: none;
+  border-radius: 0;
+}
+.hero-word,
+.hero-intro-copy > span,
+.hero-disciplines > span,
+.hero-bio > span {
   background: var(--bg);
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.hero-intro-copy > span,
+.hero-disciplines > span,
+.hero-bio > span {
+  padding: 2px 3px;
 }
 .hero-statement h1 {
   position: relative;
