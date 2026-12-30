@@ -1,4 +1,20 @@
 /* Motion adaptations from the supplied recording; all resting design tokens stay intact. */
+.keyboard-key-caption {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--text);
+  font: 600 15px/1.5 var(--sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.life-archive #photo-album {
+  scroll-margin-top: 100px;
+}
+.project-gallery {
+  overflow-anchor: none;
+}
 .motion-scene {
   isolation: isolate;
 }

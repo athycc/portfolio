@@ -25,19 +25,21 @@ type Cap = {
 
 function printedTexture(text: string, background: string, icon?: HTMLImageElement, wide = false) {
   const canvas = document.createElement("canvas");
-  canvas.width = wide ? 1024 : 256;
-  canvas.height = 256;
+  canvas.width = wide ? 2048 : 512;
+  canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
+  ctx.scale(2, 2);
+  const printWidth = wide ? 1024 : 256;
   ctx.fillStyle = background;
-  ctx.fillRect(0, 0, canvas.width, 256);
+  ctx.fillRect(0, 0, printWidth, 256);
   ctx.fillStyle = keyInk(background);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if (icon) {
     const ratio = icon.naturalWidth / icon.naturalHeight;
-    const w = ratio >= 1 ? 144 : 144 * ratio,
-      h = ratio >= 1 ? 144 / ratio : 144;
+    const w = ratio >= 1 ? 132 : 132 * ratio,
+      h = ratio >= 1 ? 132 / ratio : 132;
     ctx.drawImage(icon, (256 - w) / 2, 18 + (144 - h) / 2, w, h);
   } else if (!wide && text !== "esc") {
     ctx.font = "bold 80px Arial";
@@ -51,23 +53,31 @@ function printedTexture(text: string, background: string, icon?: HTMLImageElemen
       99,
     );
   }
-  ctx.font = wide ? "500 38px Courier New" : text === "esc" ? "bold 49px Arial" : "700 40px Arial";
+  ctx.font = wide ? "700 44px Courier New" : text === "esc" ? "bold 49px Arial" : "700 46px Arial";
   const words = text.split(" "),
     lines: string[] = [];
   for (const word of words) {
     const last = lines.length - 1;
-    if (last >= 0 && ctx.measureText(lines[last] + " " + word).width < 202)
+    if (last >= 0 && ctx.measureText(lines[last] + " " + word).width < 220)
       lines[last] += " " + word;
     else lines.push(word);
   }
-  if (wide || text === "esc") ctx.fillText(text, canvas.width / 2, 128);
+  if (wide || text === "esc") ctx.fillText(text, printWidth / 2, 128);
   else {
-    ctx.font = lines.length > 1 ? "700 32px Arial" : "700 40px Arial";
-    lines.forEach((line, i) => ctx.fillText(line, 128, lines.length > 1 ? 194 + i * 35 : 207, 214));
+    ctx.font =
+      lines.length > 2 ? "700 32px Arial" : lines.length > 1 ? "700 38px Arial" : "700 46px Arial";
+    lines.forEach((line, i) =>
+      ctx.fillText(
+        line,
+        128,
+        lines.length > 2 ? 170 + i * 34 : lines.length > 1 ? 186 + i * 38 : 205,
+        224,
+      ),
+    );
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
   return texture;
 }
 
@@ -118,7 +128,7 @@ function keyboardLighting(scene: THREE.Scene, compact: boolean) {
   const key = new THREE.DirectionalLight("#f6f8ff", 1.4);
   key.position.set(-5, 12, 7);
   key.castShadow = true;
-  key.shadow.mapSize.setScalar(compact ? 1024 : 2048);
+  key.shadow.mapSize.setScalar(1024);
   key.shadow.camera.left = -10;
   key.shadow.camera.right = 10;
   key.shadow.camera.top = 11;
@@ -144,11 +154,13 @@ export async function createKeyboardScene(
     antialias: true,
     powerPreference: "low-power",
   });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1.25 : 1.5));
+  // Supersample 1x desktop displays too: small printed legends need actual pixels.
+  renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1.5), 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.6;
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
   canvas.setAttribute("aria-hidden", "true");
@@ -247,9 +259,9 @@ export async function createKeyboardScene(
     });
     const top = new THREE.MeshPhysicalMaterial({
       map: texture,
-      roughness: 0.34,
-      clearcoat: 0.4,
-      clearcoatRoughness: 0.22,
+      roughness: 0.5,
+      clearcoat: 0.16,
+      clearcoatRoughness: 0.35,
       envMapIntensity: 0.1,
       bumpMap: grain,
       bumpScale: 0.001,
@@ -359,9 +371,10 @@ export async function createKeyboardScene(
   function render(now: number) {
     frame = 0;
     if (destroyed || !visible) return;
-    const dt = Math.min((now - previous) / 1000, 0.035);
+    const dt = Math.min((now - previous) / 1000, 0.25);
     previous = now;
-    let moving = false;
+    let moving = false,
+      shadowsChanged = false;
     for (const cap of caps) {
       const active = hovered === cap.definition.name;
       cap.underglow.visible = active;
@@ -371,12 +384,27 @@ export async function createKeyboardScene(
       const lift = cap.raised ? 0.32 : 0;
       const target = down ? -0.16 : lift + (hovered === cap.definition.name ? 0.13 : 0);
       const current = cap.group.position.y - 0.64;
-      cap.velocity += ((target - current) * 330 - cap.velocity * 24) * dt;
-      const next = state.reduced ? target : current + cap.velocity * dt;
+      // Integrate in small stable steps, consuming elapsed time even on a slow GPU.
+      // Discarding long frames made key motion linger and kept shadows rendering.
+      let next = current;
+      const steps = Math.max(1, Math.ceil(dt * 90)),
+        step = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        cap.velocity += ((target - next) * 330 - cap.velocity * 24) * step;
+        next += cap.velocity * step;
+      }
+      if (state.reduced) {
+        next = target;
+        cap.velocity = 0;
+      }
+      if (Math.abs(next - current) > 0.00001) shadowsChanged = true;
       cap.group.position.y = 0.64 + next;
       const tilt = !state.reduced && hovered === cap.definition.name && !down ? -0.09 : 0;
       cap.group.rotation.x = THREE.MathUtils.damp(cap.group.rotation.x, tilt, 16, dt);
-      if (Math.abs(cap.group.rotation.x - tilt) > 0.0005) moving = true;
+      if (Math.abs(cap.group.rotation.x - tilt) > 0.0005) {
+        moving = true;
+        shadowsChanged = true;
+      }
       if (Math.abs(next - target) > 0.0004 || Math.abs(cap.velocity) > 0.003 || down) moving = true;
     }
     const rx = state.reduced ? 0 : targetY + scrollPitch,
@@ -395,6 +423,16 @@ export async function createKeyboardScene(
     const lift = state.reduced ? 0 : scrollLift;
     board.position.y = THREE.MathUtils.damp(board.position.y, lift, 12, dt);
     if (Math.abs(board.position.y - lift) > 0.0001) moving = true;
+    if (
+      moving &&
+      (Math.abs(board.rotation.x - rx) +
+        Math.abs(board.rotation.y - ry) +
+        Math.abs(board.rotation.z - rz) >
+        0.0001 ||
+        Math.abs(board.position.y - lift) > 0.0001)
+    )
+      shadowsChanged = true;
+    renderer.shadowMap.needsUpdate ||= shadowsChanged;
     renderer.render(scene, camera);
     positionControls();
     canvas.dataset.glowingKey = caps
@@ -469,6 +507,9 @@ export async function createKeyboardScene(
     camera.zoom = 0.94 / Math.max(0.01, extent);
     camera.updateProjectionMatrix();
     renderer.setSize(width, height);
+    renderer.shadowMap.needsUpdate = true;
+    canvas.dataset.renderRatio = String(renderer.getPixelRatio());
+    canvas.dataset.printResolution = "512";
     invalidate();
   }
   function scrollPose() {
@@ -546,6 +587,7 @@ export async function createKeyboardScene(
   return {
     update(next) {
       state = next;
+      renderer.shadowMap.needsUpdate = true;
       if (next.reduced) {
         targetX = targetY = 0;
         board.rotation.set(0, 0, 0);

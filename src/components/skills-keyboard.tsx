@@ -28,40 +28,69 @@ export function SkillsKeyboard(props: Props) {
   const [textControls, setTextControls] = useState(false),
     [expanded, setExpanded] = useState(false);
   const [focused, setFocused] = useState(0);
+  const [legend, setLegend] = useState("");
   const current = useRef(props);
   current.current = props;
   useEffect(() => {
     if (!near || textControls) return;
     let cancelled = false;
     setMode("loading");
-    import("./keyboard-3d/scene")
-      .then(({ createKeyboardScene }) =>
-        createKeyboardScene(host.current!, () => {
-          if (!cancelled) {
-            engine.current?.destroy();
-            engine.current = null;
-            setMode("fallback");
-          }
-        }),
-      )
-      .then((instance) => {
-        if (cancelled) {
-          instance.destroy();
-          return;
-        }
-        engine.current = instance;
-        instance.update({
-          tools: current.current.tools,
-          skill: current.current.selectedSkill || "",
-          reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
-        });
-        setMode("webgl");
-      })
-      .catch(() => {
-        if (!cancelled) setMode("fallback");
+    let openingObserver: MutationObserver | undefined;
+    let startFrame = 0,
+      fallback = 0,
+      started = false;
+    const start = () => {
+      if (started || cancelled) return;
+      started = true;
+      openingObserver?.disconnect();
+      clearTimeout(fallback);
+      startFrame = requestAnimationFrame(() => {
+        void load();
       });
+    };
+    const load = () =>
+      import("./keyboard-3d/scene")
+        .then(({ createKeyboardScene }) =>
+          createKeyboardScene(host.current!, () => {
+            if (!cancelled) {
+              engine.current?.destroy();
+              engine.current = null;
+              setMode("fallback");
+            }
+          }),
+        )
+        .then((instance) => {
+          if (cancelled) {
+            instance.destroy();
+            return;
+          }
+          engine.current = instance;
+          instance.update({
+            tools: current.current.tools,
+            skill: current.current.selectedSkill || "",
+            reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+          });
+          setMode("webgl");
+        })
+        .catch(() => {
+          if (!cancelled) setMode("fallback");
+        });
+    // Let the intro deadline and first content paint finish before compiling WebGL.
+    if (document.documentElement.dataset.opening === "true") {
+      openingObserver = new MutationObserver(() => {
+        if (document.documentElement.dataset.opening !== "true") start();
+      });
+      openingObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-opening"],
+      });
+      fallback = window.setTimeout(start, 1200);
+    } else start();
     return () => {
       cancelled = true;
+      openingObserver?.disconnect();
+      cancelAnimationFrame(startFrame);
+      clearTimeout(fallback);
       engine.current?.destroy();
       engine.current = null;
     };
@@ -216,17 +245,25 @@ export function SkillsKeyboard(props: Props) {
               onKeyUp={() => engine.current?.release(key.name)}
               onClick={() => press(key)}
               onPointerEnter={(event) => {
+                setLegend(key.action ? key.label : key.name);
                 if (event.pointerType === "mouse") props.onHoverSound();
                 engine.current?.hover(key.name);
                 if (!key.action) props.onHover(key.name);
               }}
-              onPointerLeave={() => engine.current?.hover("")}
+              onPointerLeave={() => {
+                engine.current?.hover("");
+                setLegend("");
+              }}
               onFocus={() => {
+                setLegend(key.action ? key.label : key.name);
                 setFocused(index);
                 engine.current?.hover(key.name);
                 if (!key.action) props.onHover(key.name);
               }}
-              onBlur={() => engine.current?.hover("")}
+              onBlur={() => {
+                engine.current?.hover("");
+                setLegend("");
+              }}
               onKeyDown={(event) => navigate(event, index)}
               style={{ "--cap-color": key.color, "--cap-ink": keyInk(key.color) } as CSSProperties}
             >
@@ -245,6 +282,11 @@ export function SkillsKeyboard(props: Props) {
             </button>
           ))}
         </div>
+        {webgl && (
+          <output className="keyboard-key-caption" aria-hidden="true">
+            {legend}
+          </output>
+        )}
       </div>
       <p id="keyboard-help" className="sr-only">
         Use arrow keys to move between technologies and Enter to select.
