@@ -32,15 +32,17 @@ export function SkillsKeyboard(props: Props) {
   const current = useRef(props);
   current.current = props;
   useEffect(() => {
-    if (!near || textControls) return;
-    let cancelled = false;
+    const element = host.current;
+    if (!element || !near || textControls) return;
+    const controller = new AbortController();
+    const { signal } = controller;
     setMode("loading");
     let openingObserver: MutationObserver | undefined;
     let startFrame = 0,
       fallback = 0,
       started = false;
     const start = () => {
-      if (started || cancelled) return;
+      if (started || signal.aborted) return;
       started = true;
       openingObserver?.disconnect();
       clearTimeout(fallback);
@@ -48,33 +50,36 @@ export function SkillsKeyboard(props: Props) {
         void load();
       });
     };
-    const load = () =>
-      import("./keyboard-3d/scene")
-        .then(({ createKeyboardScene }) =>
-          createKeyboardScene(host.current!, () => {
-            if (!cancelled) {
+    const load = async () => {
+      try {
+        const { createKeyboardScene } = await import("./keyboard-3d/scene");
+        if (signal.aborted) return;
+        const instance = await createKeyboardScene(
+          element,
+          () => {
+            if (!signal.aborted) {
               engine.current?.destroy();
               engine.current = null;
               setMode("fallback");
             }
-          }),
-        )
-        .then((instance) => {
-          if (cancelled) {
-            instance.destroy();
-            return;
-          }
-          engine.current = instance;
-          instance.update({
-            tools: current.current.tools,
-            skill: current.current.selectedSkill || "",
-            reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
-          });
-          setMode("webgl");
-        })
-        .catch(() => {
-          if (!cancelled) setMode("fallback");
+          },
+          signal,
+        );
+        if (signal.aborted) {
+          instance.destroy();
+          return;
+        }
+        engine.current = instance;
+        instance.update({
+          tools: current.current.tools,
+          skill: current.current.selectedSkill || "",
+          reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
         });
+        setMode("webgl");
+      } catch {
+        if (!signal.aborted) setMode("fallback");
+      }
+    };
     // Let the intro deadline and first content paint finish before compiling WebGL.
     if (document.documentElement.dataset.opening === "true") {
       openingObserver = new MutationObserver(() => {
@@ -87,7 +92,7 @@ export function SkillsKeyboard(props: Props) {
       fallback = window.setTimeout(start, 1200);
     } else start();
     return () => {
-      cancelled = true;
+      controller.abort();
       openingObserver?.disconnect();
       cancelAnimationFrame(startFrame);
       clearTimeout(fallback);

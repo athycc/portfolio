@@ -81,12 +81,22 @@ function printedTexture(text: string, background: string, icon?: HTMLImageElemen
   return texture;
 }
 
-function loadLogo(icon: string) {
+function loadLogo(icon: string, signal: AbortSignal) {
   return new Promise<HTMLImageElement | undefined>((resolve) => {
     const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => resolve(undefined);
-    image.src = "/desk/icons/ink/" + icon + ".svg";
+    const finish = () => {
+      image.onload = image.onerror = null;
+      signal.removeEventListener("abort", abort);
+      resolve(image.naturalWidth ? image : undefined);
+    };
+    const abort = () => {
+      image.removeAttribute("src");
+      finish();
+    };
+    image.onload = image.onerror = finish;
+    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) abort();
+    else image.src = "/desk/icons/ink/" + icon + ".svg";
   });
 }
 
@@ -123,7 +133,7 @@ function pbtGrain() {
   return texture;
 }
 
-function keyboardLighting(scene: THREE.Scene, compact: boolean) {
+function keyboardLighting(scene: THREE.Scene) {
   scene.add(new THREE.HemisphereLight("#eef3ff", "#15191e", 0.45));
   const key = new THREE.DirectionalLight("#f6f8ff", 1.4);
   key.position.set(-5, 12, 7);
@@ -146,9 +156,10 @@ function keyboardLighting(scene: THREE.Scene, compact: boolean) {
 export async function createKeyboardScene(
   host: HTMLElement,
   onFailure: () => void,
+  signal: AbortSignal,
 ): Promise<KeyboardEngine> {
+  signal.throwIfAborted();
   const mount = host.querySelector<HTMLElement>(".keyboard-canvas")!;
-  const compact = host.clientWidth < 440;
   const renderer = new THREE.WebGLRenderer({
     alpha: true,
     antialias: true,
@@ -170,7 +181,7 @@ export async function createKeyboardScene(
   const camera = new THREE.OrthographicCamera(-7, 7, 6, -6, 0.1, 80);
   camera.position.set(2.4, 16, 12.8);
   camera.lookAt(0, 0, 0);
-  const keyLight = keyboardLighting(scene, compact);
+  const keyLight = keyboardLighting(scene);
   const environmentRoom = new RoomEnvironment();
   const environmentGenerator = new THREE.PMREMGenerator(renderer);
   // Broad studio reflections do not need the default 256px cubemap. Keep the
@@ -183,6 +194,14 @@ export async function createKeyboardScene(
   environmentGenerator.dispose();
   const grain = pbtGrain();
   const resources: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[] = [grain];
+  function disposeResources() {
+    resources.forEach((resource) => resource.dispose());
+    keyLight.shadow.map?.dispose();
+    environmentMap.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    canvas.remove();
+  }
   function box(
     width: number,
     height: number,
@@ -231,8 +250,12 @@ export async function createKeyboardScene(
   resources.push(switchGeometry, switchMaterial);
   const logoNames = [...new Set(keyboardKeys.flatMap((d) => (d.icon ? [d.icon] : [])))];
   const images = new Map(
-    await Promise.all(logoNames.map(async (name) => [name, await loadLogo(name)] as const)),
+    await Promise.all(logoNames.map(async (name) => [name, await loadLogo(name, signal)] as const)),
   );
+  if (signal.aborted) {
+    disposeResources();
+    signal.throwIfAborted();
+  }
   const squareGeometry = keycapGeometry(),
     spaceGeometry = keycapGeometry(5.4);
   resources.push(squareGeometry, spaceGeometry);
@@ -326,7 +349,13 @@ export async function createKeyboardScene(
   resources.push(floorGeometry, floorMaterial);
   // Let supported drivers compile material programs in parallel before the
   // first visible draw, rather than blocking a scroll frame on shader setup.
-  await renderer.compileAsync(scene, camera);
+  try {
+    await renderer.compileAsync(scene, camera);
+    signal.throwIfAborted();
+  } catch (error) {
+    disposeResources();
+    throw error;
+  }
   mount.appendChild(canvas);
   let state: KeyboardState = { tools: [], skill: "", reduced: false };
   let hovered = "",
@@ -625,6 +654,7 @@ export async function createKeyboardScene(
       invalidate();
     },
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       cancelAnimationFrame(frame);
       cancelAnimationFrame(scrollFrame);
@@ -634,12 +664,7 @@ export async function createKeyboardScene(
       host.removeEventListener("pointermove", move);
       host.removeEventListener("pointerleave", leave);
       canvas.removeEventListener("webglcontextlost", contextLost);
-      resources.forEach((resource) => resource.dispose());
-      keyLight.shadow.map?.dispose();
-      environmentMap.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss(); // Release the context when switching views or unmounting.
-      canvas.remove();
+      disposeResources();
     },
   };
 }
