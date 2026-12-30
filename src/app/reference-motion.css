@@ -378,14 +378,6 @@ html:has(#photo-gallery) {
   display: inline-block;
   white-space: nowrap;
 }
-.decoded-text::before {
-  content: attr(data-original);
-  visibility: hidden;
-}
-.decoded-text > span {
-  position: absolute;
-  inset: 0;
-}
 .motion-counter {
   display: inline-block;
   font-variant-numeric: tabular-nums;

@@ -1,4 +1,4 @@
-import { RevealWords } from "@/components/reveal-words";
+import { RevealWords, RevealCopy } from "@/components/reveal-words";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -38,7 +38,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
           <h1>
             <RevealWords text={p.title} />
           </h1>
-          <p className="case-role">My role: {p.role}</p>
+          <p className="case-role">
+            <RevealCopy text={"My role: " + p.role} />
+          </p>
         </header>
         <div className="case-image">
           <ProjectImage project={p} priority />
@@ -47,11 +49,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         <div className="case-sections">
           <section>
             <h2>Problem & goal</h2>
-            <p>{p.caseStudy.goal}</p>
+            <p>
+              <RevealCopy text={p.caseStudy.goal} />
+            </p>
           </section>
           <section>
             <h2>My role</h2>
-            <p>{p.role}</p>
+            <p>
+              <RevealCopy text={p.role} />
+            </p>
           </section>
           <section>
             <h2>Tools</h2>
@@ -65,16 +71,20 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
             <h2>How I approached it</h2>
             <ul>
               {(p.caseStudy.approach || p.details).map((detail) => (
-                <li key={detail}>{detail}</li>
+                <li key={detail}>
+                  <RevealCopy text={detail} />
+                </li>
               ))}
             </ul>
           </section>
           <section>
             <h2>Outcome</h2>
-            <p>{p.caseStudy.result || p.summary}</p>
+            <p>
+              <RevealCopy text={p.caseStudy.result || p.summary} />
+            </p>
           </section>
         </div>
-        <p className="case-note">{p.note}</p>
+        <p className="case-note">{p.note && <RevealCopy text={p.note} />}</p>
         <div className="case-links">
           {p.url && (
             <a href={p.url} target="_blank" rel="noreferrer">

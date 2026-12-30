@@ -1,50 +1,115 @@
-/* A moving dither window resolves to solid ink. Glyphs retain their original font. */
+/* Visible dither resolves into the original ink. Every moving layer is decorative. */
+.pixel-text {
+  --pixel-cell: clamp(3px, 0.08em, 6px);
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  font: inherit;
+  color: inherit;
+  vertical-align: baseline;
+}
 .pixel-text.section-reveal {
   transform: none;
   opacity: 1;
 }
-.decoded-text > .pixel-text-window {
+.motion-scene .pixel-text {
+  /* Let the four covering panels clear before starting the visible pixel sweep. */
+  --pixel-start-delay: calc(var(--motion-reveal) + 165ms);
+}
+html[data-opening="true"]
+  .pixel-text
+  :is(.pixel-text-ink, .pixel-text-dots, .pixel-text-window, .pixel-text-grain) {
+  animation-play-state: paused;
+}
+.pixel-text > .pixel-text-ink {
+  position: relative;
+  display: inline;
+  opacity: 1;
+}
+.pixel-text > .pixel-text-dots,
+.pixel-text > .pixel-text-window {
   position: absolute;
   inset: 0 auto 0 0;
-  width: 25%;
   display: block;
-  overflow: clip;
   pointer-events: none;
+  color: inherit;
+  font: inherit;
   opacity: 0;
+  user-select: none;
+}
+.pixel-text-dots,
+.pixel-text-grain {
+  mask-image: repeating-conic-gradient(#000 0% 25%, transparent 0% 50%);
+  mask-size: var(--pixel-cell) var(--pixel-cell);
+}
+.pixel-text > .pixel-text-dots {
+  width: 100%;
+}
+.pixel-text > .pixel-text-window {
+  width: 50%;
+  overflow: clip;
   transform: translateX(-100%);
 }
 .pixel-text-grain {
   display: block;
   position: relative;
-  width: 400%;
+  width: 200%;
   white-space: pre;
-  transform: translateX(25%);
-  mask-image: radial-gradient(circle, #000 0.65px, transparent 0.95px);
-  mask-size: 2px 2px;
-  color: inherit;
+  transform: translateX(50%);
 }
 .pixel-text.is-revealed > .pixel-text-ink {
-  animation: pixel-ink-resolve var(--motion-reveal) var(--ease) both;
-  animation-delay: calc(min(var(--word-index, 0), 8) * var(--motion-stagger));
+  animation: pixel-ink-resolve var(--motion-pixel) var(--ease) both;
+  animation-delay: calc(
+    var(--pixel-start-delay, 0s) + min(var(--word-index, 0), 8) * var(--motion-stagger)
+  );
+}
+.pixel-text.is-revealed > .pixel-text-dots {
+  animation: pixel-dots-resolve var(--motion-pixel) linear both;
+  animation-delay: calc(
+    var(--pixel-start-delay, 0s) + min(var(--word-index, 0), 8) * var(--motion-stagger)
+  );
 }
 .pixel-text.is-revealed > .pixel-text-window {
-  animation: pixel-window-pass var(--motion-reveal) linear both;
-  animation-delay: calc(min(var(--word-index, 0), 8) * var(--motion-stagger));
+  animation: pixel-window-pass var(--motion-pixel) linear both;
+  animation-delay: calc(
+    var(--pixel-start-delay, 0s) + min(var(--word-index, 0), 8) * var(--motion-stagger)
+  );
 }
 .pixel-text.is-revealed .pixel-text-grain {
-  animation: pixel-grain-pass var(--motion-reveal) linear both;
-  animation-delay: calc(min(var(--word-index, 0), 8) * var(--motion-stagger));
+  animation: pixel-grain-pass var(--motion-pixel) linear both;
+  animation-delay: calc(
+    var(--pixel-start-delay, 0s) + min(var(--word-index, 0), 8) * var(--motion-stagger)
+  );
+}
+/* Paragraphs never leave their line boxes or wait behind a clipped word mask. */
+.pixel-copy .reveal-word,
+.pixel-copy.section-reveal:not(.is-revealed) .reveal-word {
+  transform: none;
+  opacity: 1;
+  transition: none;
 }
 @keyframes pixel-ink-resolve {
   0%,
-  15% {
-    opacity: 0.16;
+  40% {
+    opacity: 0.35;
   }
-  65% {
+  70% {
     opacity: 0.65;
   }
   100% {
     opacity: 1;
+  }
+}
+@keyframes pixel-dots-resolve {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
   }
 }
 @keyframes pixel-window-pass {
@@ -53,53 +118,17 @@
     opacity: 0;
   }
   8%,
-  80% {
+  82% {
     opacity: 1;
   }
   100% {
-    transform: translateX(400%);
+    transform: translateX(200%);
     opacity: 0;
   }
 }
 @keyframes pixel-grain-pass {
   from {
-    transform: translateX(25%);
-  }
-  to {
-    transform: translateX(-100%);
-  }
-}
-@media (hover: hover) {
-  .pixel-text:hover > .pixel-text-window,
-  a:focus-visible .pixel-text > .pixel-text-window,
-  button:focus-visible .pixel-text > .pixel-text-window {
-    animation-name: pixel-window-hover;
-    animation-delay: 0s;
-  }
-  .pixel-text:hover .pixel-text-grain,
-  a:focus-visible .pixel-text .pixel-text-grain,
-  button:focus-visible .pixel-text .pixel-text-grain {
-    animation-name: pixel-grain-hover;
-    animation-delay: 0s;
-  }
-}
-@keyframes pixel-window-hover {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  8%,
-  80% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(400%);
-    opacity: 0;
-  }
-}
-@keyframes pixel-grain-hover {
-  from {
-    transform: translateX(25%);
+    transform: translateX(50%);
   }
   to {
     transform: translateX(-100%);
@@ -110,6 +139,7 @@
     animation: none !important;
     opacity: 1;
   }
+  .pixel-text > .pixel-text-dots,
   .pixel-text > .pixel-text-window {
     display: none !important;
   }
@@ -118,6 +148,7 @@ html[data-motion-paused="true"] .pixel-text > .pixel-text-ink {
   animation: none;
   opacity: 1;
 }
+html[data-motion-paused="true"] .pixel-text > .pixel-text-dots,
 html[data-motion-paused="true"] .pixel-text > .pixel-text-window {
   display: none;
 }

@@ -2,9 +2,9 @@ import type { CSSProperties } from "react";
 import { DecodedText } from "./decoded-text";
 
 /** Original, accessible word masks; the unenhanced text is always visible. */
-export function RevealWords({ text }: { text: string }) {
+export function RevealWords({ text, copy = false }: { text: string; copy?: boolean }) {
   return (
-    <span className="reveal-words">
+    <span className={"reveal-words" + (copy ? " pixel-copy" : "")}>
       <span className="sr-only">{text}</span>
       {text.split(" ").map((word, index) => (
         <span key={index} aria-hidden="true">
@@ -17,4 +17,9 @@ export function RevealWords({ text }: { text: string }) {
       ))}
     </span>
   );
+}
+
+/** Body copy stays in normal flow and readable while the decorative pixels resolve. */
+export function RevealCopy({ text }: { text: string }) {
+  return <RevealWords text={text} copy />;
 }

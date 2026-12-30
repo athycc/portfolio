@@ -22,7 +22,7 @@ import { deskCopy } from "@/data/desk-content";
 import { PixelField } from "./pixel-field";
 import { ImageShutter } from "./image-shutter";
 import { DecodedText } from "./decoded-text";
-import { RevealWords } from "./reveal-words";
+import { RevealCopy } from "./reveal-words";
 import { captureImageOrigin, animateDialogImage } from "./dialog-image-motion";
 
 function HeroWords({
@@ -365,13 +365,13 @@ export function DeskHero() {
             </em>
           </h1>
           <p className="hero-intro-copy">
-            <RevealWords text={deskCopy.intro} />
+            <RevealCopy text={deskCopy.intro} />
           </p>
           <p className="hero-disciplines">
             <span>{deskCopy.disciplines}</span>
           </p>
           <p className="hero-bio">
-            <RevealWords text={deskCopy.bio} />
+            <RevealCopy text={deskCopy.bio} />
           </p>
         </motion.div>
         {items.map((item) => (
@@ -410,7 +410,7 @@ export function DeskHero() {
           </figure>
         )}
         <h2 id="object-detail-title">{inspected?.label}</h2>
-        <p>{inspected?.description}</p>
+        <p>{inspected && <RevealCopy text={inspected.description} />}</p>
         <button className="text-button" onClick={() => dialog.current?.close()}>
           Back to the desk
         </button>

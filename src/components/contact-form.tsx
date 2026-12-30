@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { email } from "@/data/portfolio";
+import { RevealCopy } from "./reveal-words";
 
 export function ContactForm() {
   const [status, setStatus] = useState("");
@@ -35,20 +36,35 @@ export function ContactForm() {
         }}
       >
         <label>
-          Your name
-          <input name="name" required autoComplete="name" maxLength={120} />
+          <RevealCopy text="Your name" />
+          <input name="name" aria-label="Your name" required autoComplete="name" maxLength={120} />
         </label>
         <label>
-          Your email
-          <input name="email" type="email" required autoComplete="email" maxLength={200} />
+          <RevealCopy text="Your email" />
+          <input
+            name="email"
+            aria-label="Your email"
+            type="email"
+            required
+            autoComplete="email"
+            maxLength={200}
+          />
         </label>
         <label>
-          A little about your idea
-          <textarea name="message" required rows={4} maxLength={4000} />
+          <RevealCopy text="A little about your idea" />
+          <textarea
+            name="message"
+            aria-label="A little about your idea"
+            required
+            rows={4}
+            maxLength={4000}
+          />
         </label>
-        <button type="submit">Open email draft</button>
+        <button type="submit">
+          <RevealCopy text="Open email draft" />
+        </button>
         <p className="form-note">
-          A short note is a good place to start. This opens your email app.
+          <RevealCopy text="A short note is a good place to start. This opens your email app." />
         </p>
         <div className="form-status" role="status">
           {status && (

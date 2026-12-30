@@ -3,5 +3,6 @@ export const motionTiming = {
   control: 0.25,
   content: 0.5,
   reveal: 0.75,
+  pixel: 0.9,
   stagger: 0.07,
 };

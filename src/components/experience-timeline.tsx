@@ -1,5 +1,5 @@
 "use client";
-import { RevealWords } from "./reveal-words";
+import { RevealWords, RevealCopy } from "./reveal-words";
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { deskExperience } from "@/data/desk-content";
@@ -35,10 +35,10 @@ function ExperienceStep({ entry }: { entry: Experience }) {
           <RevealWords text={entry.role} />
         </h3>
         <p className="experience-org">
-          <RevealWords text={entry.org} />
+          <RevealCopy text={entry.org} />
         </p>
         <p className="experience-summary">
-          <RevealWords text={entry.summary} />
+          <RevealCopy text={entry.summary} />
         </p>
         {entry.bullets.length > 0 && (
           <details>
@@ -47,7 +47,9 @@ function ExperienceStep({ entry }: { entry: Experience }) {
             </summary>
             <ul>
               {entry.bullets.map((b) => (
-                <li key={b}>{b}</li>
+                <li key={b}>
+                  <RevealCopy text={b} />
+                </li>
               ))}
             </ul>
           </details>
@@ -75,8 +77,7 @@ export function ExperienceTimeline() {
           <RevealWords text="Connecting." />
         </h2>
         <p>
-          Different roles, connected by a curiosity for how things work—and how to make them work
-          better.
+          <RevealCopy text="Different roles, connected by a curiosity for how things work—and how to make them work better." />
         </p>
         <a
           className="resume-button"

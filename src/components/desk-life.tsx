@@ -1,5 +1,5 @@
 "use client";
-import { RevealWords } from "./reveal-words";
+import { RevealWords, RevealCopy } from "./reveal-words";
 import { MotionToggle, useAmbientPaused } from "./ambient-motion";
 import { useMotionPreference } from "./use-reduced-motion";
 import { useRef, useState, useEffect } from "react";
@@ -212,7 +212,7 @@ export function DeskLife({
       <div className="life-intro section-wrap motion-scene">
         <SectionWipe />
         <p className="life-paragraph">
-          <RevealWords text={deskCopy.life} />
+          <RevealCopy text={deskCopy.life} />
         </p>
       </div>
       <div

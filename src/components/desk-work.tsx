@@ -1,5 +1,5 @@
 "use client";
-import { RevealWords } from "./reveal-words";
+import { RevealWords, RevealCopy } from "./reveal-words";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ExperienceTimeline } from "./experience-timeline";
@@ -181,7 +181,9 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
             );
           })}
         </ul>
-        <p>{p.caseStudy.goal}</p>
+        <p>
+          <RevealCopy text={p.caseStudy.goal} />
+        </p>
         <div className="project-detail-links">
           <Link prefetch={false} href={"/projects/" + p.id}>
             Read project notes
@@ -221,7 +223,7 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
               <RevealWords text="is the interesting part." />
             </h2>
             <p>
-              <RevealWords text="Business technology, data, software, and the people behind it. Here’s where I’ve been putting them into practice." />
+              <RevealCopy text="Business technology, data, software, and the people behind it. Here’s where I’ve been putting them into practice." />
             </p>
           </div>
           <ExperienceTimeline />
@@ -245,7 +247,7 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
               </em>
             </h2>
             <p>
-              <RevealWords
+              <RevealCopy
                 text={
                   desktopKeyboard
                     ? "Choose a project. See the tools behind it light up."
@@ -353,7 +355,9 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
                           <strong>
                             <RevealWords text={p.title} />
                           </strong>
-                          <span className="project-outcome">{p.summary}</span>
+                          <span className="project-outcome">
+                            <RevealCopy text={p.summary} />
+                          </span>
                         </span>
                         {viewed === p.id && <ImageShutter />}
                         <span className="project-plus" aria-hidden="true">
@@ -447,8 +451,8 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
                 <strong>
                   <RevealWords text={article.title} />
                 </strong>
-                <span>
-                  {article.platform} · {article.date}
+                <span className="writing-meta">
+                  <RevealCopy text={article.platform + " · " + article.date} />
                 </span>
               </a>
             ))}
@@ -462,17 +466,17 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
                     <RevealWords text="Building community" />
                   </h3>
                   <p>
-                    Founder & CEO · AWS Student Builder Group Alpha
+                    <RevealCopy text="Founder & CEO · AWS Student Builder Group Alpha" />
                     <br />
                     <small>September 2025–Present</small>
                   </p>
                   <p>
-                    AWS Student Builder Group Lead
+                    <RevealCopy text="AWS Student Builder Group Lead" />
                     <br />
                     <small>November 2025–Present</small>
                   </p>
                   <p>
-                    Event Head · SCD Mega Manila 2026
+                    <RevealCopy text="Event Head · SCD Mega Manila 2026" />
                     <br />
                     <small>
                       <MotionCounter value={390} /> attendees · <MotionCounter value={52} />{" "}
@@ -492,7 +496,9 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
                       <small>{period}</small>
                       <ul>
                         {bullets.map((bullet) => (
-                          <li key={bullet}>{bullet}</li>
+                          <li key={bullet}>
+                            <RevealCopy text={bullet} />
+                          </li>
                         ))}
                       </ul>
                     </article>
@@ -506,8 +512,12 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
                 <h3>
                   <RevealWords text="Rizal Technological University" />
                 </h3>
-                <p>BS Information Technology · 2023–Present</p>
-                <p>Academic Achiever · Cumulative GWA 1.46</p>
+                <p>
+                  <RevealCopy text="BS Information Technology · 2023–Present" />
+                </p>
+                <p>
+                  <RevealCopy text="Academic Achiever · Cumulative GWA 1.46" />
+                </p>
               </div>
             </details>
             <details>

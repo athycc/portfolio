@@ -1,49 +1,26 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
+/** The real glyphs always remain in flow. Only decorative layers are pixelated. */
 export function DecodedText({ text }: { text: string }) {
-  const [copy, setCopy] = useState(text),
-    frame = useRef(0),
-    generation = useRef(0),
-    root = useRef<HTMLSpanElement>(null);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
-  useEffect(() => {
-    setCopy(text);
-  }, [text]);
+  const root = useRef<HTMLSpanElement>(null);
   const play = useCallback(() => {
     if (
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      document.documentElement.dataset.motionPaused === "true"
+      document.documentElement.dataset.motionPaused === "true" ||
+      !root.current
     )
       return;
-    cancelAnimationFrame(frame.current);
-    const start = performance.now(),
-      seed = ++generation.current;
-    function tick(now: number) {
-      const progress = Math.min(1, (now - start) / 420);
-      if (
-        document.documentElement.dataset.motionPaused === "true" ||
-        matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        setCopy(text);
-        return;
+    const element = root.current;
+    element.classList.add("is-revealed");
+    element.dataset.pixelReplay = String(Number(element.dataset.pixelReplay || 0) + 1);
+    for (const animation of element.getAnimations({ subtree: true })) {
+      if (animation instanceof CSSAnimation && animation.animationName.startsWith("pixel-")) {
+        animation.currentTime = Number(animation.effect?.getTiming().delay) || 0;
+        animation.play();
       }
-      setCopy(
-        [...text]
-          .map((char, index) =>
-            !/[a-z]/i.test(char) || index / text.length < progress
-              ? char
-              : String.fromCharCode(
-                  (char === char.toUpperCase() ? 65 : 97) +
-                    ((index * 7 + Math.floor(now / 46) + seed) % 26),
-                ),
-          )
-          .join(""),
-      );
-      if (progress < 1) frame.current = requestAnimationFrame(tick);
     }
-    frame.current = requestAnimationFrame(tick);
-  }, [text]);
+  }, []);
   useEffect(() => {
     const control = root.current?.closest("a,button,summary");
     control?.addEventListener("focusin", play);
@@ -59,7 +36,10 @@ export function DecodedText({ text }: { text: string }) {
         if (event.pointerType !== "mouse") play();
       }}
     >
-      <span className="pixel-text-ink">{copy}</span>
+      <span className="pixel-text-ink">{text}</span>
+      <span className="pixel-text-dots" aria-hidden="true">
+        {text}
+      </span>
       <span className="pixel-text-window" aria-hidden="true">
         <span className="pixel-text-grain">{text}</span>
       </span>

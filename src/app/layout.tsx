@@ -41,6 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           "--motion-control": `${motionTiming.control}s`,
           "--motion-content": `${motionTiming.content}s`,
           "--motion-reveal": `${motionTiming.reveal}s`,
+          "--motion-pixel": `${motionTiming.pixel}s`,
           "--motion-stagger": `${motionTiming.stagger}s`,
         } as CSSProperties
       }

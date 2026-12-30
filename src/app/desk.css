@@ -3440,7 +3440,7 @@ html {
   display: block;
   font: clamp(23px, 3vw, 34px)/1.2 var(--display);
 }
-.desk-writing a span {
+.desk-writing > a > .writing-meta {
   display: block;
   margin-top: 14px;
   font-size: 12px;
