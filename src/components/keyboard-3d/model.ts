@@ -60,5 +60,9 @@ export const keyboardKeys: KeyDefinition[] = [
 ];
 
 export function keyInk(hex: string) {
-  return ["#141619", "#2a1e26", "#2b3036"].includes(hex.toLowerCase()) ? "#CDD2D8" : "#181A1D";
+  const color = hex.toLowerCase();
+  if (["#141619", "#2a1e26", "#2b3036"].includes(color)) return "#CDD2D8";
+  if (["#1d63dc", "#7c4dff"].includes(color)) return "#FFFFFF";
+  if (color === "#d9434e") return "#000000";
+  return "#181A1D";
 }

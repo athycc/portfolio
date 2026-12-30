@@ -571,8 +571,6 @@ export const portfolio: Portfolio ={
         "GitHub Actions"
       ],
       "url": "https://internhub-portal.vercel.app/",
-      "resource": "https://github.com/athycc/internhub-frontend",
-      "resourceLabel": "View repository",
       "details": [
         "Developed authentication, role-based access, administrative workflows, and account management."
       ],
