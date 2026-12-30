@@ -1,0 +1,17 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { portfolio } from '@/data/portfolio';
+import { PageShell } from '@/components/site-shell';
+import { ProjectImage } from '@/components/project-image';
+
+export function generateStaticParams(){return portfolio.projects.map(project=>({slug:project.id}));}
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const p=portfolio.projects.find(p=>p.id===slug);return {title:p?.title||'Project',description:p?.summary};}
+export default async function ProjectPage({params}:{params:Promise<{slug:string}>}){
+  const {slug}=await params;const p=portfolio.projects.find(p=>p.id===slug);if(!p)notFound();
+  return <PageShell><article className="inner-page case-study"><header className="case-heading"><Link className="mono-label" href="/projects">Back to all projects</Link><p className="mono-label" style={{marginTop:40,marginBottom:20}}>{p.label} / {p.year}</p><h1>{p.title}</h1><p className="case-role">My role: {p.role}</p></header>
+    <div className="case-image"><ProjectImage project={p} priority/></div>
+    <div className="case-sections"><section><h2>Problem & goal</h2><p>{p.caseStudy.goal}</p></section><section><h2>My role</h2><p>{p.role}</p></section><section><h2>Tools</h2><ul className="project-tools">{p.tech.map(tool=><li key={tool}>{tool}</li>)}</ul></section><section><h2>How I approached it</h2><ul>{(p.caseStudy.approach||p.details).map(detail=><li key={detail}>{detail}</li>)}</ul></section><section><h2>Outcome</h2><p>{p.caseStudy.result||p.summary}</p></section></div>
+    <p className="case-note">{p.note}</p><div className="case-links">{p.url&&<a href={p.url} target="_blank" rel="noreferrer">{p.url.includes('github.com')?'View repository':'Visit project'}</a>}{p.resource&&<a href={p.resource} target="_blank" rel="noreferrer">{p.resourceLabel||'Project resource'}</a>}{p.archive&&<a href={p.archive} target="_blank" rel="noreferrer">Original project folder</a>}<Link href="/projects">All projects</Link></div>
+  </article></PageShell>;
+}
