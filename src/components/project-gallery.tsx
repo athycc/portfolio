@@ -134,7 +134,7 @@ export function ProjectGallery({
       item.animate([{ opacity: 0 }, { opacity: 1 }], {
         duration: motionTiming.reveal * 1000,
         delay: Math.min(index, 5) * motionTiming.stagger * 1000,
-        easing: "cubic-bezier(.22,1,.36,1)",
+        easing: motionTiming.cssEase,
       }),
     );
     return () => animations.forEach((animation) => animation.cancel());
@@ -171,7 +171,7 @@ export function ProjectGallery({
         ],
         {
           duration: motionTiming.content * 1000,
-          easing: "cubic-bezier(.22,1,.36,1)",
+          easing: motionTiming.cssEase,
           fill: "forwards",
         },
       );
@@ -344,7 +344,7 @@ export function ProjectGallery({
             },
             { transform: "none", opacity: 1 },
           ],
-          { duration: motionTiming.content * 1000, easing: "cubic-bezier(.22,1,.36,1)" },
+          { duration: motionTiming.content * 1000, easing: motionTiming.cssEase },
         );
         imageAnimation.current.onfinish = () => {
           image.dataset.imageTransition = "settled";

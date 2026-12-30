@@ -29,7 +29,7 @@ export function PageTransitions() {
         { transform: "translate3d(0,-24px,0) scale(.985)", opacity: 0.6 },
         { transform: "none", opacity: 1 },
       ],
-      { duration: motionTiming.content * 1000, easing: "cubic-bezier(.22,1,.36,1)" },
+      { duration: motionTiming.content * 1000, easing: motionTiming.cssEase },
     );
     return () => animation?.cancel();
   }, [pathname, reduced]);

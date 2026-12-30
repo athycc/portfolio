@@ -8,7 +8,11 @@ export function DeskHeader() {
   const pathname = usePathname();
   const [theme, setTheme] = useState("system");
   const [clock, setClock] = useState("MANILA, PH");
-  const [active, setActive] = useState("about");
+  const active = pathname.startsWith("/projects")
+    ? "work"
+    : pathname.startsWith("/life")
+      ? "life"
+      : "about";
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [scrolling, setScrolling] = useState(false);
@@ -41,16 +45,15 @@ export function DeskHeader() {
     };
   }, [menuOpen]);
   useEffect(() => {
+    const formatter = new Intl.DateTimeFormat("en-PH", {
+      timeZone: "Asia/Manila",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true,
+    });
     const update = () => {
-      setClock(
-        new Intl.DateTimeFormat("en-PH", {
-          timeZone: "Asia/Manila",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: true,
-        }).format(new Date()) + " · MANILA",
-      );
+      setClock(formatter.format(new Date()) + " · MANILA");
     };
     update();
     const timer = setInterval(update, 1000);
@@ -63,9 +66,6 @@ export function DeskHeader() {
     const update = () => {
       frame = 0;
       setScrolled(window.scrollY > 80);
-      setActive(
-        pathname.startsWith("/projects") ? "work" : pathname.startsWith("/life") ? "life" : "about",
-      );
     };
     const scroll = () => {
       setScrolling(true);
@@ -80,7 +80,7 @@ export function DeskHeader() {
       cancelAnimationFrame(frame);
       clearTimeout(idle);
     };
-  }, [pathname]);
+  }, []);
   function toggle() {
     const dark =
       document.documentElement.dataset.theme === "dark" ||

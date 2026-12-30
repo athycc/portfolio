@@ -1,5 +1,7 @@
+const ease = [0.22, 1, 0.36, 1] as const;
 export const motionTiming = {
-  ease: [0.22, 1, 0.36, 1] as const,
+  ease,
+  cssEase: `cubic-bezier(${ease.join(",")})`,
   control: 0.25,
   content: 0.5,
   reveal: 0.75,

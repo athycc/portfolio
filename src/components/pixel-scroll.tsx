@@ -123,11 +123,11 @@ export function PixelScroll() {
       replaying.add(word);
       word.getAnimations({ subtree: true }).forEach((a) => a.cancel());
       const dots = word.querySelector<HTMLElement>(".pixel-text-dots"),
-        window = word.querySelector<HTMLElement>(".pixel-text-window"),
+        band = word.querySelector<HTMLElement>(".pixel-text-window"),
         grain = word.querySelector<HTMLElement>(".pixel-text-grain");
-      const timing = { duration: motionTiming.pixel * 1000, easing: "cubic-bezier(.22,1,.36,1)" };
+      const timing = { duration: motionTiming.pixel * 1000, easing: motionTiming.cssEase };
       dots?.animate([{ opacity: 0.95 }, { opacity: 0 }], timing);
-      window?.animate(
+      band?.animate(
         [
           { transform: "translateX(-100%)", opacity: 0 },
           { opacity: 1, offset: 0.15 },

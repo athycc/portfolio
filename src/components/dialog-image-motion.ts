@@ -27,7 +27,7 @@ export function animateDialogImage(dialog: HTMLDialogElement, origin?: DOMRect) 
         { transform: `translate3d(${x}px,${y}px,0) scale(${scale})`, opacity: origin ? 0.65 : 0 },
         { transform: "translate3d(0,0,0) scale(1)", opacity: 1 },
       ],
-      { duration: motionTiming.content * 1000, easing: "cubic-bezier(.22,1,.36,1)" },
+      { duration: motionTiming.content * 1000, easing: motionTiming.cssEase },
     );
     animation.onfinish = () => {
       image.dataset.imageTransition = "settled";
