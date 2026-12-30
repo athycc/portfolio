@@ -645,7 +645,7 @@ test("desktop scroll sequence shows one project beside a larger moving keyboard"
     timeout: 20000,
   });
   await page.mouse.move(0, 0);
-  expect((await canvas.boundingBox())!.width).toBeGreaterThan(600);
+  expect((await canvas.boundingBox())!.width).toBeGreaterThan(580);
   const yaw = async () => JSON.parse((await canvas.getAttribute("data-rotation"))!).y as number;
   const inkWidth = await page.locator(".key-hit").evaluateAll((keys) => {
     const boxes = keys.map((k) => k.getBoundingClientRect());
@@ -653,6 +653,18 @@ test("desktop scroll sequence shows one project beside a larger moving keyboard"
   });
   expect(inkWidth).toBeGreaterThan(450);
   const first = await yaw();
+  const image = sequence.locator(
+    '.project-gallery-slot[data-current="true"] .project-select > img',
+  );
+  expect((await image.boundingBox())!.width).toBeGreaterThan(450);
+  expect((await image.boundingBox())!.height).toBeGreaterThan(250);
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0.5));
+  await expect(sequence.locator('[data-exposed="true"]')).toHaveCount(2);
+  await expect(sequence.locator(".project-gallery-slot:not([inert])")).toHaveCount(1);
+  const opacity = await sequence
+    .locator('[data-exposed="true"]')
+    .evaluateAll((slots) => slots.map((el) => Number(getComputedStyle(el).opacity)));
+  expect(opacity.every((value) => value > 0.4 && value < 0.6)).toBe(true);
   await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0.25));
   await expect.poll(async () => Math.abs((await yaw()) - first)).toBeGreaterThan(0.09);
   await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(2));

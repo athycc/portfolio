@@ -186,9 +186,13 @@ export function ProjectGallery({
         slot.inert = !shown;
         slot.setAttribute("aria-hidden", String(!shown));
         slot.dataset.current = String(shown);
-        slot.style.setProperty("--project-shift", (distance * 80).toFixed(2) + "px");
-        slot.style.setProperty("--project-turn", (distance * -3).toFixed(2) + "deg");
-        slot.style.opacity = shown ? String(1 - Math.abs(distance) * 0.45) : "0";
+        // Neighbours overlap during the handoff; only the nearest is interactive.
+        const blend = Math.max(0, Math.min(1, (0.72 - Math.abs(distance)) / 0.44));
+        const opacity = blend * blend * (3 - 2 * blend);
+        slot.dataset.exposed = String(opacity > 0);
+        slot.style.setProperty("--project-shift", (distance * 58).toFixed(2) + "px");
+        slot.style.setProperty("--project-turn", (distance * -2).toFixed(2) + "deg");
+        slot.style.opacity = String(opacity);
       });
       if (nearest !== current) {
         current = nearest;
@@ -212,6 +216,7 @@ export function ProjectGallery({
         slot.inert = false;
         slot.removeAttribute("aria-hidden");
         delete slot.dataset.current;
+        delete slot.dataset.exposed;
         slot.style.removeProperty("--project-shift");
         slot.style.removeProperty("--project-turn");
         slot.style.removeProperty("opacity");
