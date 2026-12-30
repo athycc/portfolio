@@ -413,7 +413,20 @@ test("mobile spatial gallery pans, reverses scroll and expands original project 
   const card = gallery.locator('[data-project-id="internhub"]');
   const image = card.locator(".project-select img");
   await expect(image).toHaveCSS("object-fit", "contain");
-  expect((await image.boundingBox())!.width).toBeGreaterThan(200);
+  expect((await image.boundingBox())!.width).toBeGreaterThan(100);
+  expect((await image.boundingBox())!.width).toBeLessThan(210);
+  const partner = gallery.locator('[data-project-id="south"] .project-select img');
+  const leftFrame = (await partner.boundingBox())!,
+    rightFrame = (await image.boundingBox())!;
+  expect(leftFrame.x + leftFrame.width / 2).toBeLessThan(180);
+  expect(rightFrame.x + rightFrame.width / 2).toBeGreaterThan(180);
+  expect(
+    Math.abs(leftFrame.y + leftFrame.height / 2 - rightFrame.y - rightFrame.height / 2),
+  ).toBeLessThan(55);
+  const depth = () =>
+    card
+      .locator("..")
+      .evaluate((el) => parseFloat((el as HTMLElement).style.getPropertyValue("--field-z")));
   const field = gallery.locator(".project-gallery-wall");
   const transform = () => card.locator("..").evaluate((el) => getComputedStyle(el).transform);
   const before = await transform();
@@ -443,10 +456,12 @@ test("mobile spatial gallery pans, reverses scroll and expands original project 
   await expect
     .poll(async () => Number(await gallery.getAttribute("data-position")))
     .toBeGreaterThan(3.35);
+  const receded = await depth();
   await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(3));
   await expect
     .poll(async () => Math.abs(Number(await gallery.getAttribute("data-position")) - 3))
     .toBeLessThan(0.002);
+  await expect.poll(depth).toBeGreaterThan(receded + 10);
   const session = await page.context().newCDPSession(page);
   await session.send("Input.dispatchTouchEvent", {
     type: "touchStart",
