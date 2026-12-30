@@ -389,6 +389,9 @@ html[data-motion-paused="true"] .ref-ambient {
   .is-gallery-wall .project-gallery-camera[data-dragging="true"] {
     cursor: grabbing;
   }
+  .is-gallery-wall:not([data-field-ready="true"]) .project-gallery-camera {
+    visibility: hidden;
+  }
   .is-gallery-wall .project-gallery-wall {
     top: 44%;
     transform: none;

@@ -35,6 +35,7 @@ export function useSpatialGallery(
       velocity: number;
     } | null = null;
     let suppressClick = false;
+    let visible = false;
     const clampPan = (x: number) =>
       Math.max(-camera.clientWidth * 0.38, Math.min(camera.clientWidth * 0.38, x));
     function readTarget() {
@@ -50,6 +51,7 @@ export function useSpatialGallery(
     }
     function draw(now: number) {
       frame = 0;
+      if (!visible) return;
       const dt = Math.min(40, now - (previous || now - 16));
       previous = now;
       const blend = 1 - Math.exp(-dt / 85);
@@ -61,12 +63,16 @@ export function useSpatialGallery(
         height = camera.clientHeight;
       const step = Math.min(160, Math.max(100, height * 0.17));
       root.dataset.position = current.toFixed(3);
+      root.dataset.fieldReady = "true";
       field.style.setProperty("--field-pan", pan.toFixed(2) + "px");
       const nearest = Math.round(current);
       onActive(nearest);
       slots.forEach((slot, index) => {
         const distance = index - current;
-        const depth = [-70, 35, -120, 10][index % 4];
+        const depth =
+          [-70, 35, -120, 10][index % 4] +
+          Math.max(0, 1 - Math.abs(distance) / 2.5) * 145 -
+          Math.min(180, Math.abs(distance) * 24);
         const x = lanes[index % lanes.length] * width + pan * (1 + depth / 500);
         const y = distance * step + Math.sin(index * 1.7) * 28;
         const rotation = Math.sin(current * 0.6 + index) * 2;
@@ -91,7 +97,7 @@ export function useSpatialGallery(
       if (current !== target || pan !== targetPan) frame = requestAnimationFrame(draw);
     }
     const queue = () => {
-      if (!frame) frame = requestAnimationFrame(draw);
+      if (!frame && visible) frame = requestAnimationFrame(draw);
     };
     const scroll = () => {
       readTarget();
@@ -151,10 +157,24 @@ export function useSpatialGallery(
     camera.addEventListener("pointerup", up);
     camera.addEventListener("pointercancel", up);
     camera.addEventListener("click", click, true);
-    readTarget();
-    current = target;
-    queue();
+    const visibility = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) {
+          readTarget();
+          current = target;
+          previous = 0;
+          queue();
+        } else {
+          cancelAnimationFrame(frame);
+          frame = 0;
+        }
+      },
+      { rootMargin: "200px 0px" },
+    );
+    visibility.observe(root);
     return () => {
+      visibility.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", scroll);
       window.removeEventListener("resize", scroll);
@@ -164,6 +184,7 @@ export function useSpatialGallery(
       camera.removeEventListener("pointercancel", up);
       camera.removeEventListener("click", click, true);
       delete camera.dataset.dragging;
+      delete root.dataset.fieldReady;
       field.style.removeProperty("--field-pan");
       slots.forEach((slot) => {
         slot.removeAttribute("style");

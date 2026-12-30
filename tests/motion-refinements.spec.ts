@@ -434,6 +434,7 @@ test("mobile spatial gallery pans, reverses scroll and expands original project 
   const b = (await modal.boundingBox())!;
   expect(Math.abs(b.x + b.width / 2 - 180)).toBeLessThan(2);
   await page.keyboard.press("Escape");
+  await expect(modal).not.toBeVisible();
   await expect
     .poll(async () => Math.abs((await page.evaluate(() => scrollY)) - scroll))
     .toBeLessThan(2);
@@ -602,6 +603,7 @@ test("gallery wall controls and frames fit short phones and retain the desktop l
       await expect(modal).toBeVisible();
       expect((await modal.boundingBox())!.height).toBeLessThanOrEqual(height);
       await page.keyboard.press("Escape");
+      await expect(modal).not.toBeVisible();
     } else {
       await expect(page.locator(".is-gallery-wall")).toHaveCount(0);
       await expect(page.locator(".desk-project")).toHaveCount(14);
