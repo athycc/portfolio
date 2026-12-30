@@ -922,6 +922,19 @@ dialog[open] {
   font-size: 16px;
   margin-bottom: 25px;
 }
+.person-photo {
+  width: min(100%, 300px);
+  margin: 20px 0 0;
+}
+.person-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.person-photo figcaption {
+  margin-top: 8px;
+  font: 12px/1.6 var(--sans);
+}
 .background-columns p + p {
   margin-top: 20px;
 }

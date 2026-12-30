@@ -39,7 +39,20 @@ test("full-name identity and profile facts remain visible without JavaScript", a
     expect(profile.mainEntity["@id"]).toBe(person["@id"]);
     expect(profile.isPartOf["@id"]).toBe(website["@id"]);
     expect(website.publisher["@id"]).toBe(person["@id"]);
-    expect(person.image).toBe(siteUrl + "/desk/id-portrait.webp");
+    expect(person.image).toBe(siteUrl + "/desk/photos/catherine-notado-aws-closing-remarks.jpg");
+    await page.getByText("Community, leadership & volunteering", { exact: true }).click();
+    const preferredPhoto = page.locator(".person-photo img");
+    await preferredPhoto.scrollIntoViewIfNeeded();
+    await expect(preferredPhoto).toBeVisible();
+    await expect
+      .poll(() =>
+        preferredPhoto.evaluate(
+          (image: HTMLImageElement) => image.complete && image.naturalWidth === 1080,
+        ),
+      )
+      .toBe(true);
+    expect(new URL((await preferredPhoto.getAttribute("src"))!, siteUrl).href).toBe(person.image);
+    await expect(page.locator(".person-photo a")).toHaveAttribute("href", /883611668165649/);
     expect(person.affiliation.name).toBe("Rizal Technological University");
     expect(person.address).toEqual({
       "@type": "PostalAddress",

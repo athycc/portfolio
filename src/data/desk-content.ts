@@ -1,5 +1,14 @@
 import { portfolio } from "./portfolio";
 
+export const preferredPersonPhoto = {
+  src: "/desk/photos/catherine-notado-aws-closing-remarks.jpg",
+  width: 1080,
+  height: 1080,
+  caption: "Catherine Notado delivering closing remarks at AWS Student Community Day Mega Manila",
+  sourceUrl:
+    "https://www.facebook.com/AWSCloudClubsPhilippines/posts/closing-remarks-catherine-notado-as-we-officially-close-aws-student-community-da/883611668165649/",
+} as const;
+
 export const deskCopy = {
   identity: "Catherine Notado · Quezon City, Philippines",
   intro:

@@ -4,7 +4,13 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ExperienceTimeline } from "./experience-timeline";
 import { SkillsKeyboard } from "./skills-keyboard";
-import { deskProjects, skillMatches, keyboardGroups, deskWriting } from "@/data/desk-content";
+import {
+  deskProjects,
+  skillMatches,
+  keyboardGroups,
+  deskWriting,
+  preferredPersonPhoto,
+} from "@/data/desk-content";
 import { portfolio, type Project } from "@/data/portfolio";
 import { ProjectGallery } from "./project-gallery";
 import { ImageShutter } from "./image-shutter";
@@ -483,6 +489,22 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
                       volunteers coordinated · <MotionCounter value={5} /> sponsors
                     </small>
                   </p>
+                  <figure className="person-photo">
+                    <img
+                      src={preferredPersonPhoto.src}
+                      alt={preferredPersonPhoto.caption}
+                      width={preferredPersonPhoto.width}
+                      height={preferredPersonPhoto.height}
+                      loading="lazy"
+                    />
+                    <figcaption>
+                      {preferredPersonPhoto.caption}
+                      <br />
+                      <a href={preferredPersonPhoto.sourceUrl} target="_blank" rel="noreferrer">
+                        View the original AWS post
+                      </a>
+                    </figcaption>
+                  </figure>
                 </div>
                 <div>
                   <h3>

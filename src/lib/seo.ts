@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { preferredPersonPhoto } from "@/data/desk-content";
 export const siteUrl = "https://cathportfolio.vercel.app";
 export const siteTitle = "Catherine (Cath) Notado | IT Student, Data & Code";
 export const shareImage = {
@@ -61,7 +62,7 @@ export const profileData = {
       name: "Catherine Notado",
       alternateName: "Cath Notado",
       url: siteUrl,
-      image: siteUrl + "/desk/id-portrait.webp",
+      image: siteUrl + preferredPersonPhoto.src,
       description: siteDescription,
       affiliation: { "@type": "CollegeOrUniversity", name: "Rizal Technological University" },
       address: {
