@@ -23,6 +23,7 @@ export function ParticleHeading() {
       width = 0,
       height = 0,
       entryPending = true;
+    let dirty = true;
     let pointer = { x: -1000, y: -1000 };
     let scrollEnergy = 0,
       lastScroll = scrollY;
@@ -84,10 +85,15 @@ export function ParticleHeading() {
       }
     }
     function rebuild() {
+      if (!visible) {
+        dirty = true;
+        return;
+      }
       const box = heading.getBoundingClientRect();
       width = Math.ceil(box.width);
       height = Math.ceil(box.height);
       if (!width || !height) return;
+      dirty = false;
       const dpr = Math.min(devicePixelRatio, width < 500 ? 2 : 1.5);
       surface.width = Math.round(width * dpr);
       surface.height = Math.round(height * dpr);
@@ -172,6 +178,7 @@ export function ParticleHeading() {
         const wasVisible = visible;
         visible = entry.isIntersecting;
         if (visible) {
+          if (dirty) rebuild();
           if (!wasVisible) entryPending = true;
           if (entryPending && entry.intersectionRatio >= 0.55) {
             enter();

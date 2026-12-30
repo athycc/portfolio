@@ -173,7 +173,11 @@ export async function createKeyboardScene(
   const keyLight = keyboardLighting(scene, compact);
   const environmentRoom = new RoomEnvironment();
   const environmentGenerator = new THREE.PMREMGenerator(renderer);
-  const environmentMap = environmentGenerator.fromScene(environmentRoom, 0.04);
+  // Broad studio reflections do not need the default 256px cubemap. Keep the
+  // printed key textures at full resolution while reducing environment work.
+  const environmentMap = environmentGenerator.fromScene(environmentRoom, 0.04, 0.1, 100, {
+    size: 128,
+  });
   scene.environment = environmentMap.texture;
   environmentRoom.dispose();
   environmentGenerator.dispose();
@@ -320,6 +324,9 @@ export async function createKeyboardScene(
   floor.receiveShadow = true;
   scene.add(floor);
   resources.push(floorGeometry, floorMaterial);
+  // Let supported drivers compile material programs in parallel before the
+  // first visible draw, rather than blocking a scroll frame on shader setup.
+  await renderer.compileAsync(scene, camera);
   mount.appendChild(canvas);
   let state: KeyboardState = { tools: [], skill: "", reduced: false };
   let hovered = "",

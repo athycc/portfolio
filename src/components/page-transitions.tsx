@@ -40,7 +40,7 @@ export function PageTransitions() {
     pending.current = null;
     setPhase("reveal");
     document.documentElement.classList.remove("is-positioning-view");
-    await controls.start({ y: "110%", transition: { duration: motionTiming.reveal, ease } });
+    await controls.start({ y: "110%", transition: { duration: motionTiming.routeReveal, ease } });
     busy.current = false;
     setPhase("idle");
   }, [controls]);
@@ -134,7 +134,7 @@ export function PageTransitions() {
       setPhase("cover");
       controls.set({ y: "-110%" });
       void controls
-        .start({ y: "0%", transition: { duration: motionTiming.content, ease } })
+        .start({ y: "0%", transition: { duration: motionTiming.routeCover, ease } })
         .then(() => {
           if (!busy.current) return;
           // A native dialog occupies the top layer; close it once the curtain covers the page.

@@ -21,7 +21,9 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       visible = false,
       last = 0,
       tick = 0,
-      dark = false;
+      dark = false,
+      scrollUntil = 0,
+      movingTiles = false;
     let pointer = { x: -1000, y: -1000 },
       clock = 0,
       touchActive = false;
@@ -35,7 +37,8 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
     function draw(now: number) {
       frame = 0;
       if (!visible || document.hidden) return;
-      if (!paused && now - last < 42) {
+      const engaged = pointer.x >= 0 || movingTiles;
+      if (!paused && (now - last < (engaged ? 42 : 84) || (!engaged && now < scrollUntil))) {
         frame = requestAnimationFrame(draw);
         return;
       }
@@ -144,6 +147,7 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
           if (moved) ctx!.restore();
         }
       canvas.dataset.displaced = String(displaced);
+      movingTiles = displaced > 0;
       canvas.dataset.displacement = maximum.toFixed(2);
       canvas.dataset.frame = String(++tick);
       canvas.dataset.cells = String(columns * rows);
@@ -162,7 +166,7 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       height = box.height;
       if (!width || !height) return;
       const small = innerWidth < 800,
-        dpr = Math.min(devicePixelRatio, 1.25);
+        dpr = Math.min(devicePixelRatio, small ? 1 : 1.25);
       const previousColumns = columns,
         previousRows = rows;
       columns = Math.min(small ? 32 : 64, Math.max(10, Math.ceil(width / 15)));
@@ -253,6 +257,10 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       }
     };
     const scheme = matchMedia("(prefers-color-scheme: dark)");
+    const scroll = () => {
+      scrollUntil = performance.now() + 100;
+    };
+    window.addEventListener("scroll", scroll, { passive: true });
     scheme.addEventListener("change", resize);
     document.addEventListener("visibilitychange", visibility);
     interaction.addEventListener("pointermove", move, { passive: true });
@@ -270,6 +278,7 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       view.disconnect();
       theme.disconnect();
       scheme.removeEventListener("change", resize);
+      window.removeEventListener("scroll", scroll);
       document.removeEventListener("visibilitychange", visibility);
       interaction.removeEventListener("pointermove", move);
       interaction.removeEventListener("pointerleave", leave);

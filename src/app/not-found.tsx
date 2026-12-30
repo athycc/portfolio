@@ -17,6 +17,7 @@ export default function NotFound() {
           src="/desk/cutouts/footer-head.webp"
           width="160"
           height="160"
+          loading="lazy"
           alt="Black-bob character wearing sunglasses"
         />
         <p style={{ margin: "25px 0" }}>This page doesn’t exist.</p>
