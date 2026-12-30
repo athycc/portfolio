@@ -3,6 +3,7 @@ import {
   type ReactNode,
   type CSSProperties,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -57,23 +58,87 @@ export function ProjectGallery({
   );
   const reduced = useMotionPreference();
   const [view, setView] = useState<"scroll" | "gallery" | "list">("scroll"),
-    [active, setActive] = useState(0);
+    [active, setActive] = useState(0),
+    [overview, setOverview] = useState<number | null>(null);
   const host = useRef<HTMLDivElement>(null),
     wall = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const inWall =
     (phone || spatialDesktop || view === "gallery") &&
     view !== "list" &&
+    overview === null &&
     !reduced &&
     projects.length > 0;
   const inSequence =
-    desktop && !spatialDesktop && view === "scroll" && !reduced && projects.length > 0;
+    desktop &&
+    !spatialDesktop &&
+    view === "scroll" &&
+    overview === null &&
+    !reduced &&
+    projects.length > 0;
   const previousSequence = useRef("");
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const imageAnimation = useRef<Animation | null>(null);
   const galleryOpener = useRef<HTMLElement | null>(null);
   const signature = projects.map((p) => p.id).join("|");
   const previousView = useRef(view);
+  const handoffScroll = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (handoffScroll.current === null) return;
+    window.scrollTo({ top: handoffScroll.current, behavior: "instant" });
+    handoffScroll.current = null;
+  }, [overview]);
+  // Reuse the same project nodes at the end, reserving the completed scroll journey.
+  // Scrolling back over that boundary restores the gallery without a page jump.
+  useEffect(() => {
+    setOverview(null);
+    if (view === "list" || reduced || projects.length < 2 || !host.current) return;
+    const root = host.current;
+    let finale = false,
+      boundary = 0,
+      inset = 0,
+      frame = 0;
+    function read() {
+      frame = 0;
+      const stage = root.querySelector<HTMLElement>(".project-gallery-stage")!;
+      if (!finale) {
+        inset = parseFloat(getComputedStyle(stage).top) || 0;
+        boundary = root.offsetHeight - stage.offsetHeight + 80;
+        root.dataset.finaleBoundary = String(boundary);
+        root.dataset.finaleInset = String(inset);
+      }
+      const travelled = inset - root.getBoundingClientRect().top;
+      if (!finale && travelled >= boundary) {
+        finale = true;
+        handoffScroll.current = scrollY;
+        setOverview(boundary);
+      } else if (finale && travelled < boundary - 24) {
+        finale = false;
+        handoffScroll.current = scrollY;
+        setOverview(null);
+      }
+    }
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    window.addEventListener("scroll", queue, { passive: true });
+    queue();
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", queue);
+    };
+  }, [view, reduced, signature, phone, desktop, projects.length]);
+  useEffect(() => {
+    if (overview === null || reduced || !wall.current) return;
+    const animations = [...wall.current.children].map((item, index) =>
+      item.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: motionTiming.reveal * 1000,
+        delay: Math.min(index, 5) * motionTiming.stagger * 1000,
+        easing: "cubic-bezier(.22,1,.36,1)",
+      }),
+    );
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [overview, reduced]);
   useEffect(() => {
     if (previousView.current === view) return;
     previousView.current = view;
@@ -309,10 +374,17 @@ export function ProjectGallery({
         ref={host}
         className={
           "project-gallery" +
-          (inWall ? " is-gallery-wall" : inSequence ? " is-project-sequence" : "")
+          (inWall ? " is-gallery-wall" : inSequence ? " is-project-sequence" : "") +
+          (overview !== null ? " is-gallery-overview" : "")
         }
         data-gallery-kind={inWall ? "spatial" : inSequence ? "sequence" : "list"}
-        style={{ "--print-count": projects.length } as CSSProperties}
+        data-gallery-finale={overview !== null ? "list" : "gallery"}
+        style={
+          {
+            "--print-count": projects.length,
+            ...(overview !== null ? { paddingTop: overview } : {}),
+          } as CSSProperties
+        }
       >
         <div
           className="project-gallery-stage"
@@ -336,21 +408,25 @@ export function ProjectGallery({
             <div className="project-view-switch" role="group" aria-label="Project presentation">
               <button
                 aria-pressed={
-                  (view === "scroll" && !reduced) || (!desktop && view === "gallery" && !reduced)
+                  overview === null &&
+                  ((view === "scroll" && !reduced) || (!desktop && view === "gallery" && !reduced))
                 }
                 disabled={reduced}
                 onClick={() => {
+                  setOverview(null);
                   setView("scroll");
                   onClose();
+                  requestAnimationFrame(() => move(active, true));
                 }}
               >
                 {desktop && !spatialDesktop ? "Scroll" : "Gallery"}
               </button>
               {desktop && !spatialDesktop && (
                 <button
-                  aria-pressed={view === "gallery" && !reduced}
+                  aria-pressed={overview === null && view === "gallery" && !reduced}
                   disabled={reduced}
                   onClick={() => {
+                    setOverview(null);
                     setView("gallery");
                     onClose();
                   }}
@@ -359,7 +435,7 @@ export function ProjectGallery({
                 </button>
               )}
               <button
-                aria-pressed={view === "list" || reduced}
+                aria-pressed={view === "list" || reduced || overview !== null}
                 onClick={() => {
                   if (host.current)
                     window.scrollTo({
@@ -367,6 +443,7 @@ export function ProjectGallery({
                       behavior: "instant",
                     });
                   setView("list");
+                  setOverview(null);
                   onClose();
                 }}
               >
@@ -375,6 +452,11 @@ export function ProjectGallery({
             </div>
           )}
           <div className="project-gallery-camera">
+            {overview !== null && (
+              <p className="sr-only" role="status">
+                All {projects.length} projects. Scroll up to return to the gallery.
+              </p>
+            )}
             <div className="project-gallery-wall" ref={wall}>
               {projects.map((project, index) => {
                 const item = renderProject(project, inWall);

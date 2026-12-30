@@ -15,6 +15,10 @@
 .project-gallery {
   overflow-anchor: none;
 }
+/* The footer/keyboard must not become an alternative browser scroll anchor at the handoff. */
+html:has(.project-gallery) {
+  overflow-anchor: none;
+}
 .motion-scene {
   isolation: isolate;
 }
@@ -427,4 +431,22 @@ html[data-motion-paused="true"] .ribbon-repeat > i {
     scale: 1;
     translate: none;
   }
+}
+/* Completed gallery journeys become one accessible list, using the same project nodes. */
+.standalone-gallery .project-gallery.is-gallery-overview {
+  position: relative;
+  height: auto;
+  padding-bottom: 40px;
+}
+.is-gallery-overview .project-gallery-stage {
+  position: relative;
+  height: auto;
+  min-height: 0;
+  padding-top: 110px;
+}
+.standalone-gallery .is-gallery-overview .project-view-switch {
+  top: 24px;
+}
+.is-gallery-overview .project-gallery-slot {
+  scroll-margin-top: 100px;
 }
