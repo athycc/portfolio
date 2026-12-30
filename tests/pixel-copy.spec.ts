@@ -243,7 +243,7 @@ test("share cards use the real website screenshot, stable URLs and complete stat
     expect(response.ok()).toBe(true);
     const html = await response.text();
     expect(html).toContain('property="og:type" content="website"');
-    expect(html).toContain('property="og:site_name" content="Cath Notado"');
+    expect(html).toContain('property="og:site_name" content="Catherine Notado"');
     const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
     expect(new URL(canonical!).href).toBe(new URL(path, "https://cathportfolio.vercel.app").href);
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
@@ -265,6 +265,10 @@ test("share cards use the real website screenshot, stable URLs and complete stat
   expect((await sitemap.text()).match(/<url>/g)).toHaveLength(18);
   await page.goto("/");
   const schema = await page.locator('script[type="application/ld+json"]').textContent();
-  expect(JSON.parse(schema!).mainEntity.alternateName).toBe("Catherine Notado");
+  const person = JSON.parse(schema!)["@graph"].find(
+    (node: { "@type": string }) => node["@type"] === "Person",
+  );
+  expect(person.name).toBe("Catherine Notado");
+  expect(person.alternateName).toBe("Cath Notado");
   expect(schema).not.toContain("telephone");
 });
