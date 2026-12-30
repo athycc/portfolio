@@ -23,7 +23,9 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       tick = 0,
       dark = false;
     let pointer = { x: -1000, y: -1000 },
-      clock = 0;
+      clock = 0,
+      touchActive = false;
+    let releaseTimer: ReturnType<typeof setTimeout> | null = null;
     const shades = Array.from({ length: 256 }, (_, v) => `rgb(${v} ${v} ${v})`);
     const shade = (v: number) => shades[v];
     let radius = new Float32Array(0),
@@ -145,6 +147,8 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       canvas.dataset.displacement = maximum.toFixed(2);
       canvas.dataset.frame = String(++tick);
       canvas.dataset.cells = String(columns * rows);
+      canvas.dataset.columns = String(columns);
+      canvas.dataset.rows = String(rows);
       canvas.dataset.palette = dark ? "dark" : "light";
       canvas.dataset.pattern = String(pattern);
       if (!paused) frame = requestAnimationFrame(draw);
@@ -159,20 +163,33 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       if (!width || !height) return;
       const small = innerWidth < 800,
         dpr = Math.min(devicePixelRatio, 1.25);
+      const previousColumns = columns,
+        previousRows = rows;
       columns = Math.min(small ? 32 : 64, Math.max(10, Math.ceil(width / 15)));
       rows =
         mode === "ribbon"
           ? 5
           : Math.min(small ? 24 : 42, Math.max(10, Math.round(height / (width / columns))));
+      if (small && mode === "hero") {
+        // Preserve square faces on a tall phone canvas while keeping the same cell budget.
+        const side = Math.max(18, Math.sqrt((width * height) / 768));
+        columns = Math.min(32, Math.max(10, Math.floor(width / side)));
+        rows = Math.min(
+          Math.floor(768 / columns),
+          Math.max(10, Math.round(height / (width / columns))),
+        );
+      }
       radius = Float32Array.from(
         { length: columns * rows },
         (_, i) =>
           Math.hypot(((i % columns) - columns * 0.5) * 0.8, Math.floor(i / columns) - rows * 0.5) *
           0.48,
       );
-      offsetsX = new Float32Array(columns * rows);
-      offsetsY = new Float32Array(columns * rows);
-      turns = new Float32Array(columns * rows);
+      if (columns !== previousColumns || rows !== previousRows) {
+        offsetsX = new Float32Array(columns * rows);
+        offsetsY = new Float32Array(columns * rows);
+        turns = new Float32Array(columns * rows);
+      }
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -180,15 +197,36 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       dark = ["#0a0a0a", "rgb(10, 10, 10)"].includes(color);
       invalidate();
     }
-    function move(event: PointerEvent) {
+    function position(clientX: number, clientY: number) {
       if (paused) return;
+      if (releaseTimer) clearTimeout(releaseTimer);
       const box = canvas.getBoundingClientRect();
-      pointer = { x: event.clientX - box.left, y: event.clientY - box.top };
+      pointer = { x: clientX - box.left, y: clientY - box.top };
       invalidate();
     }
-    const leave = () => {
+    function move(event: PointerEvent) {
+      if (event.pointerType === "touch") touchActive = true;
+      position(event.clientX, event.clientY);
+    }
+    const clearPointer = () => {
       pointer = { x: -1000, y: -1000 };
       invalidate();
+    };
+    const leave = (event: PointerEvent) => {
+      if (event.pointerType !== "touch" && !touchActive) clearPointer();
+    };
+    // Passive touch listeners continue tracking during native page scrolling.
+    const touch = (event: TouchEvent) => {
+      const finger = event.touches[0];
+      if (!finger) return;
+      touchActive = true;
+      position(finger.clientX, finger.clientY);
+    };
+    const release = () => {
+      touchActive = false;
+      if (releaseTimer) clearTimeout(releaseTimer);
+      // A quick tap must survive long enough to draw, rather than clearing before its first frame.
+      releaseTimer = setTimeout(clearPointer, 650);
     };
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
@@ -220,11 +258,14 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
     interaction.addEventListener("pointermove", move, { passive: true });
     interaction.addEventListener("pointerleave", leave);
     interaction.addEventListener("pointerdown", move, { passive: true });
-    interaction.addEventListener("pointerup", leave);
-    interaction.addEventListener("pointercancel", leave);
+    interaction.addEventListener("touchstart", touch, { passive: true });
+    interaction.addEventListener("touchmove", touch, { passive: true });
+    interaction.addEventListener("touchend", release, { passive: true });
+    interaction.addEventListener("touchcancel", release, { passive: true });
     resize();
     return () => {
       cancelAnimationFrame(frame);
+      if (releaseTimer) clearTimeout(releaseTimer);
       resizeObserver.disconnect();
       view.disconnect();
       theme.disconnect();
@@ -233,8 +274,10 @@ export function PixelField({ mode = "hero" }: { mode?: "hero" | "ribbon" }) {
       interaction.removeEventListener("pointermove", move);
       interaction.removeEventListener("pointerleave", leave);
       interaction.removeEventListener("pointerdown", move);
-      interaction.removeEventListener("pointerup", leave);
-      interaction.removeEventListener("pointercancel", leave);
+      interaction.removeEventListener("touchstart", touch);
+      interaction.removeEventListener("touchmove", touch);
+      interaction.removeEventListener("touchend", release);
+      interaction.removeEventListener("touchcancel", release);
     };
   }, [mode, paused]);
   return (
