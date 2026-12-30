@@ -17,6 +17,7 @@
 }
 .hero-statement {
   z-index: 1;
+  background: var(--bg);
 }
 .hero-statement h1 {
   position: relative;
