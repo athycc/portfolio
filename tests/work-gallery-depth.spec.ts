@@ -266,9 +266,11 @@ test("tiles physically open around the pointer and pixel text resolves legibly",
   const field = page.locator(".pixel-field-hero");
   await expect(field).toHaveAttribute("data-displaced", "0");
   const word = page.locator('.hero-word .decoded-text[data-original="What"]');
-  await expect(word).toHaveClass(/is-revealed/);
-  await expect(word.locator(".pixel-text-ink")).toHaveCSS("animation-name", "pixel-ink-resolve");
-  await expect(word.locator(".pixel-text-ink")).toHaveCSS("opacity", "1");
+  await expect(word).toHaveAttribute("data-pixel-scroll", "true");
+  await expect(word.locator(".pixel-text-ink")).toHaveCSS("animation-name", "none");
+  expect(
+    await word.locator(".pixel-text-ink").evaluate((el) => Number(getComputedStyle(el).opacity)),
+  ).toBeGreaterThanOrEqual(0.74);
   await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
     "What if, into what works.",
   );
@@ -310,14 +312,16 @@ test("tiles physically open around the pointer and pixel text resolves legibly",
       .poll(async () => Number(await field.getAttribute("data-displacement")))
       .toBeLessThan(0.2);
     await word.hover();
-    await expect(word.locator(".pixel-text-window")).toHaveCSS(
-      "animation-name",
-      "pixel-window-pass",
-    );
+    await expect
+      .poll(async () => Number((await word.getAttribute("data-pixel-replay")) || 0))
+      .toBeGreaterThan(0);
   } else await word.tap();
   await expect(word.locator(".pixel-text-ink")).toHaveText(original);
   await page.locator(".life-intro").scrollIntoViewIfNeeded();
-  await expect(page.locator(".life-paragraph .pixel-text").first()).toHaveClass(/is-revealed/);
+  await expect(page.locator(".life-paragraph .pixel-text").first()).toHaveAttribute(
+    "data-pixel-scroll",
+    "true",
+  );
   await page.screenshot({ path: info.outputPath("pixel-copy-life.png") });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(field).toHaveAttribute("data-paused", "true");

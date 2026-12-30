@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { DecodedText } from "./decoded-text";
 
 /** Original, accessible word masks; the unenhanced text is always visible. */
@@ -7,13 +7,13 @@ export function RevealWords({ text, copy = false }: { text: string; copy?: boole
     <span className={"reveal-words" + (copy ? " pixel-copy" : "")}>
       <span className="sr-only">{text}</span>
       {text.split(" ").map((word, index) => (
-        <span key={index} aria-hidden="true">
-          <span className="reveal-word-mask">
+        <Fragment key={index}>
+          <span className="reveal-word-mask" aria-hidden="true">
             <span className="reveal-word" style={{ "--word-index": index } as CSSProperties}>
               <DecodedText text={word} />
             </span>
           </span>{" "}
-        </span>
+        </Fragment>
       ))}
     </span>
   );

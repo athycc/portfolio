@@ -9,7 +9,7 @@ export function SectionMotion() {
   useEffect(() => {
     const selector =
       ".section-heading,.experience-context,.projects-intro,.desk-filters,.desk-writing,.life-intro,.life-title,.background-notes > details,.footer-contact,.footer-avatar,.keyboard-panel,.desk-project,.page-heading,.case-heading,.case-sections > section,.reveal-words,.contact-intro > div,.contact-form,.filters,.background-content > article,.background-columns > div > p,.volunteer-role,.experience-card details li,.work-item .project-role,.work-item h2,.work-item .project-summary,.project-archive,.scene-wipe,.experience-summary,.experience-period,.experience-org,.life-paragraph,.experience-context>p,.case-role,.case-note,.case-sections>section>p,.case-sections>section>ul>li,.desk-writing>a,.footer-contact-list>*,.contact-form>label,.contact-form>.form-note";
-    const motionSelector = selector + ",.pixel-text";
+    const motionSelector = selector;
     const elements = new Set(document.querySelectorAll<HTMLElement>(motionSelector));
     if (reduced) {
       elements.forEach((el) => el.classList.remove("section-reveal", "is-revealed"));

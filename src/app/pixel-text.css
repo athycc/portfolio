@@ -1,6 +1,7 @@
-/* Visible dither resolves into the original ink. Every moving layer is decorative. */
+/* Scroll progress owns the effect. With no scripts, all source text remains fully readable. */
 .pixel-text {
   --pixel-cell: clamp(3px, 0.08em, 6px);
+  --pixel-floor: 0.74;
   position: relative;
   display: inline-block;
   white-space: nowrap;
@@ -11,15 +12,6 @@
 .pixel-text.section-reveal {
   transform: none;
   opacity: 1;
-}
-.motion-scene .pixel-text {
-  /* Let the four covering panels clear before starting the visible pixel sweep. */
-  --pixel-start-delay: calc(var(--motion-reveal) + 165ms);
-}
-html[data-opening="true"]
-  .pixel-text
-  :is(.pixel-text-ink, .pixel-text-dots, .pixel-text-window, .pixel-text-grain) {
-  animation-play-state: paused;
 }
 .pixel-text > .pixel-text-ink {
   position: relative;
@@ -57,86 +49,42 @@ html[data-opening="true"]
   white-space: pre;
   transform: translateX(50%);
 }
-.pixel-text.is-revealed > .pixel-text-ink {
-  animation: pixel-ink-resolve var(--motion-pixel) var(--ease) both;
-  animation-delay: calc(
-    var(--pixel-start-delay, 0s) + min(var(--word-index, 0), 8) * var(--motion-stagger)
-  );
+.pixel-text[data-pixel-scroll] > .pixel-text-ink {
+  opacity: calc(var(--pixel-floor) + (1 - var(--pixel-floor)) * var(--pixel-progress, 1));
 }
-.pixel-text.is-revealed > .pixel-text-dots {
-  animation: pixel-dots-resolve var(--motion-pixel) linear both;
-  animation-delay: calc(
-    var(--pixel-start-delay, 0s) + min(var(--word-index, 0), 8) * var(--motion-stagger)
-  );
+.pixel-text[data-pixel-scroll] > .pixel-text-dots,
+.pixel-text[data-pixel-scroll] > .pixel-text-window {
+  opacity: calc(1 - var(--pixel-progress, 1));
 }
-.pixel-text.is-revealed > .pixel-text-window {
-  animation: pixel-window-pass var(--motion-pixel) linear both;
-  animation-delay: calc(
-    var(--pixel-start-delay, 0s) + min(var(--word-index, 0), 8) * var(--motion-stagger)
-  );
+.pixel-text[data-pixel-scroll] > .pixel-text-window {
+  transform: translateX(calc(-100% + var(--pixel-progress, 1) * 300%));
 }
-.pixel-text.is-revealed .pixel-text-grain {
-  animation: pixel-grain-pass var(--motion-pixel) linear both;
-  animation-delay: calc(
-    var(--pixel-start-delay, 0s) + min(var(--word-index, 0), 8) * var(--motion-stagger)
-  );
+.pixel-text[data-pixel-scroll] .pixel-text-grain {
+  transform: translateX(calc(50% - var(--pixel-progress, 1) * 150%));
 }
-/* Paragraphs never leave their line boxes or wait behind a clipped word mask. */
+.pixel-copy .pixel-text {
+  --pixel-floor: 0.9;
+}
+.pixel-copy .pixel-text-dots,
+.pixel-copy .pixel-text-grain {
+  color: var(--text);
+}
 .pixel-copy .reveal-word,
 .pixel-copy.section-reveal:not(.is-revealed) .reveal-word {
   transform: none;
   opacity: 1;
   transition: none;
 }
-@keyframes pixel-ink-resolve {
-  0%,
-  40% {
-    opacity: 0.35;
+@media (max-width: 799px) {
+  .pixel-text {
+    --pixel-floor: 0.84;
   }
-  70% {
-    opacity: 0.65;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-@keyframes pixel-dots-resolve {
-  0%,
-  50% {
-    opacity: 1;
-  }
-  75% {
-    opacity: 0.6;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes pixel-window-pass {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  8%,
-  82% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(200%);
-    opacity: 0;
-  }
-}
-@keyframes pixel-grain-pass {
-  from {
-    transform: translateX(50%);
-  }
-  to {
-    transform: translateX(-100%);
+  .pixel-copy .pixel-text {
+    --pixel-floor: 0.97;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pixel-text > .pixel-text-ink {
-    animation: none !important;
+  .pixel-text[data-pixel-scroll] > .pixel-text-ink {
     opacity: 1;
   }
   .pixel-text > .pixel-text-dots,
@@ -145,7 +93,6 @@ html[data-opening="true"]
   }
 }
 html[data-motion-paused="true"] .pixel-text > .pixel-text-ink {
-  animation: none;
   opacity: 1;
 }
 html[data-motion-paused="true"] .pixel-text > .pixel-text-dots,

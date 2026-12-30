@@ -8,6 +8,7 @@ test("writing title and metadata retain their layout and every visible word in b
   await openPortfolio(page);
   const writing = page.locator(".desk-writing");
   await writing.scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollBy({ top: 180, behavior: "instant" }));
   const article = writing.getByRole("link");
   await expect(article).toHaveAccessibleName(new RegExp(articleTitle));
   const ink = article.locator("strong .pixel-text-ink");
@@ -51,41 +52,57 @@ test("writing title and metadata retain their layout and every visible word in b
   const bullet = page.locator(".volunteer-role li .pixel-copy").first();
   await bullet.scrollIntoViewIfNeeded();
   await expect(bullet).toBeVisible();
-  await expect(bullet.locator(".pixel-text-ink").first()).toHaveCSS("opacity", "1");
+  expect(
+    await bullet
+      .locator(".pixel-text-ink")
+      .first()
+      .evaluate((el) => Number(getComputedStyle(el).opacity)),
+  ).toBeGreaterThanOrEqual(0.9);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
-test("coarse pixel body text visibly resolves and replays on pointer or touch without scrambling", async ({
+test("pixel prose follows scroll, reverses repeatedly and stays readable on touch", async ({
   page,
 }, info) => {
   await openPortfolio(page);
   const paragraph = page.locator(".experience-summary").first();
-  await paragraph.scrollIntoViewIfNeeded();
   const word = paragraph.locator(".pixel-text").first();
-  await expect(word).toHaveClass(/is-revealed/);
-  const original = await word.getAttribute("data-original");
-  const initial = await word.boundingBox();
-  // Freeze the browser's actual animation at its dither stage for a rendered comparison.
-  await paragraph.evaluate((el) => {
-    for (const a of el.getAnimations({ subtree: true })) {
-      if (a instanceof CSSAnimation && a.animationName.startsWith("pixel-")) {
-        a.pause();
-        a.currentTime = Number(a.effect?.getTiming().delay || 0) + 360;
-      }
+  async function place(fraction: number) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await paragraph.evaluate(async (el, f) => {
+        scrollBy({ top: el.getBoundingClientRect().top - innerHeight * f, behavior: "instant" });
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, fraction);
     }
-  });
-  await expect(word.locator(".pixel-text-ink")).toHaveCSS("opacity", "0.35");
-  await expect(word.locator(".pixel-text-dots")).toHaveCSS("opacity", "1");
-  const dots = await word.locator(".pixel-text-dots").evaluate((el) => ({
-    mask: getComputedStyle(el).maskImage,
-    size: parseFloat(getComputedStyle(el).maskSize),
-  }));
-  expect(dots.mask).toContain("conic-gradient");
-  expect(dots.size).toBeGreaterThanOrEqual(3);
+    await expect(word).toHaveAttribute("data-pixel-scroll", "true");
+    await expect
+      .poll(async () =>
+        Math.abs(
+          (await paragraph.boundingBox())!.y - (await page.evaluate(() => innerHeight)) * fraction,
+        ),
+      )
+      .toBeLessThan(16);
+  }
+  const progress = async () => Number(await word.getAttribute("data-pixel-progress"));
+  await place(0.8);
+  await expect.poll(progress).toBeLessThan(0.55);
+  const original = await word.getAttribute("data-original");
+  const width = (await word.boundingBox())!.width;
+  const first = await progress();
+  expect(
+    await word.locator(".pixel-text-ink").evaluate((el) => Number(getComputedStyle(el).opacity)),
+  ).toBeGreaterThanOrEqual(info.project.name === "mobile" ? 0.97 : 0.9);
+  await page.screenshot({ path: info.outputPath("scroll-pixels-partial.png") });
+  await page.waitForTimeout(400);
+  expect(Math.abs((await progress()) - first)).toBeLessThan(0.02);
+  for (let pass = 0; pass < 2; pass++) {
+    await place(0.3);
+    await expect.poll(progress).toBeGreaterThan(0.98);
+    await place(0.8);
+    await expect.poll(progress).toBeLessThan(0.55);
+  }
+  expect(await word.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  expect(Math.abs((await word.boundingBox())!.width - width)).toBeLessThan(0.5);
   await expect(word.locator(".pixel-text-ink")).toHaveText(original!);
-  await page.screenshot({ path: info.outputPath("body-visible-pixels.png") });
-  await paragraph.evaluate((el) => {
-    for (const a of el.getAnimations({ subtree: true })) if (a.playState === "paused") a.play();
-  });
   const before = Number((await word.getAttribute("data-pixel-replay")) || 0);
   if (info.project.name === "mobile") await word.tap();
   else await word.hover();
@@ -93,21 +110,40 @@ test("coarse pixel body text visibly resolves and replays on pointer or touch wi
     .poll(async () => Number((await word.getAttribute("data-pixel-replay")) || 0))
     .toBeGreaterThan(before);
   await expect(word.locator(".pixel-text-ink")).toHaveText(original!);
-  await expect(word.locator(".pixel-text-ink")).toHaveCSS("opacity", "1");
-  expect(Math.abs((await word.boundingBox())!.width - initial!.width)).toBeLessThan(0.5);
-  await expect(word.locator(".pixel-text-dots")).toHaveCSS("opacity", "0");
+  await place(0.3);
+  await expect.poll(progress).toBeGreaterThan(0.98);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(word.locator(".pixel-text-ink")).toHaveCSS("opacity", "1");
   await expect(word.locator(".pixel-text-dots")).toHaveCSS("display", "none");
-  await expect(word.locator(".pixel-text-window")).toHaveCSS("display", "none");
   await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
 });
+
+test("hero pixels reverse all the way back to the initial scroll position", async ({ page }) => {
+  await openPortfolio(page);
+  const word = page.locator(".hero-word .pixel-text").first();
+  await expect(word).toHaveAttribute("data-pixel-progress", "0.000");
+  await page.evaluate(() => scrollTo({ top: innerHeight * 0.35, behavior: "instant" }));
+  await expect
+    .poll(async () => Number(await word.getAttribute("data-pixel-progress")))
+    .toBeGreaterThan(0.5);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect(word).toHaveAttribute("data-pixel-progress", "0.000");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+    "What if, into what works.",
+  );
+});
+
 test("project prose and contact labels use the same legible pixel copy", async ({ page }, info) => {
   await openPortfolio(page, "/projects/south");
   const goal = page.locator(".case-sections>section").first().locator("p");
   await goal.scrollIntoViewIfNeeded();
   await expect(goal.locator(".pixel-copy")).toHaveCount(1);
-  await expect(goal.locator(".pixel-text-ink").first()).toHaveCSS("opacity", "1");
+  expect(
+    await goal
+      .locator(".pixel-text-ink")
+      .first()
+      .evaluate((el) => Number(getComputedStyle(el).opacity)),
+  ).toBeGreaterThanOrEqual(0.9);
   await page.screenshot({ path: info.outputPath("case-body-readable.png") });
   await openPortfolio(page, "/contact");
   await expect(page.getByLabel("Your name", { exact: true })).toBeVisible();
@@ -196,4 +232,39 @@ test("mobile tiles follow taps and finger movement while native page scrolling r
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(50);
   await client.detach();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("share cards use the real website screenshot, stable URLs and complete static metadata", async ({
+  page,
+  request,
+}, info) => {
+  for (const path of ["/", "/projects", "/life", "/projects/south"]) {
+    const response = await request.get(path);
+    expect(response.ok()).toBe(true);
+    const html = await response.text();
+    expect(html).toContain('property="og:type" content="website"');
+    expect(html).toContain('property="og:site_name" content="Cath Notado"');
+    const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+    expect(new URL(canonical!).href).toBe(new URL(path, "https://cathportfolio.vercel.app").href);
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    expect(html).toContain("https://cathportfolio.vercel.app/og/cath-portfolio-v3.png");
+    expect(html).toContain('property="og:image:width" content="1200"');
+    expect(html).toContain('property="og:image:height" content="630"');
+    expect(html).not.toContain("127.0.0.1:4180/og/");
+    expect(html).not.toContain('name="robots" content="noindex');
+  }
+  const image = await request.get("/og/cath-portfolio-v3.png");
+  expect(image.ok()).toBe(true);
+  expect(image.headers()["content-type"]).toContain("image/png");
+  const bytes = await image.body();
+  expect(bytes.readUInt32BE(16)).toBe(1200);
+  expect(bytes.readUInt32BE(20)).toBe(630);
+  const robots = await request.get("/robots.txt");
+  expect(await robots.text()).toContain("Sitemap: https://cathportfolio.vercel.app/sitemap.xml");
+  const sitemap = await request.get("/sitemap.xml");
+  expect((await sitemap.text()).match(/<url>/g)).toHaveLength(18);
+  await page.goto("/");
+  const schema = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(JSON.parse(schema!).mainEntity.alternateName).toBe("Catherine Notado");
+  expect(schema).not.toContain("telephone");
 });
