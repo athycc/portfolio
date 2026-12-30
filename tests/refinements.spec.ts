@@ -73,7 +73,7 @@ test("mechanical click sound starts on a key gesture and respects mute", async (
       return create.call(this);
     };
   });
-  await openPortfolio(page);
+  await openPortfolio(page, "/projects");
   await page.getByRole("button", { name: "Use text controls", exact: true }).click();
   const sound = page.getByRole("button", { name: "Enable keyboard sound", exact: true });
   await expect(sound).toHaveAttribute("aria-pressed", "true");
@@ -168,7 +168,7 @@ test("Life album is centered with a fitted photo and reachable controls", async 
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await openPortfolio(page);
+  await openPortfolio(page, "/life");
   const original = await page.evaluate(() => document.documentElement.style.overflow);
   const sizes =
     info.project.name === "desktop"
@@ -180,7 +180,7 @@ test("Life album is centered with a fitted photo and reachable controls", async 
       : [page.viewportSize()!];
   for (const size of sizes) {
     await page.setViewportSize(size);
-    const opener = page.getByRole("button", { name: "Open photo album", exact: true });
+    const opener = page.locator(".gallery-life-photo").first();
     await opener.click();
     const viewer = page.getByRole("dialog", { name: "Photo viewer", exact: true });
     await expect(viewer).toBeVisible();

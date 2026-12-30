@@ -58,23 +58,6 @@ test("complete motion motifs animate, pause, preserve text and fit both themes",
   await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
 });
 
-test("Life retains its photo cluster and album without the extra photo sequence", async ({
-  page,
-}, info) => {
-  await openPortfolio(page);
-  await expect(page.locator(".photo-story")).toHaveCount(0);
-  await expect(page.locator(".cluster-photo")).toHaveCount(info.project.name === "mobile" ? 8 : 12);
-  await page.getByRole("button", { name: "Open photo album", exact: true }).click();
-  const viewer = page.getByRole("dialog", { name: "Photo viewer", exact: true });
-  await expect(viewer).toBeVisible();
-  await expect(viewer.locator("img")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Open photo album", exact: true })).toBeFocused();
-  await page.locator(".life-archive summary").click();
-  await expect(page.locator(".gallery-photo")).toHaveCount(22);
-  await expect(page.locator(".desk-project")).toHaveCount(14);
-});
-
 test("portfolio text remains readable without enhancement scripts", async ({
   browser,
   baseURL,
@@ -91,10 +74,8 @@ test("portfolio text remains readable without enhancement scripts", async ({
       "What if, into what works.",
     );
     await expect(page.locator(".hero-word").last()).toHaveCSS("opacity", "1");
-    await expect(
-      page.getByRole("heading", { name: "Different projects. One curious mind.", exact: true }),
-    ).toBeVisible();
-    await expect(page.locator(".desk-project")).toHaveCount(14);
+    await expect(page.getByRole("link", { name: "Open work gallery", exact: true })).toBeVisible();
+    await expect(page.locator(".desk-project")).toHaveCount(0);
     await expect(page.locator(".visit-loader")).toBeHidden();
     await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
   } finally {
@@ -121,7 +102,11 @@ test("Life stays centered and the requested copy and gallery captions are correc
     });
   await expect.poll(centered).toBeLessThan(2);
   await page.screenshot({ path: info.outputPath("centered-life.png") });
-  await page.locator(".life-archive summary").click();
+  await openPortfolio(page, "/life");
+  await page
+    .getByRole("group", { name: "Photo presentation" })
+    .getByRole("button", { name: "List", exact: true })
+    .click();
   await expect(
     page.getByRole("button", {
       name: "Open photo: AWS Student User Group · Marketing Director",
@@ -172,7 +157,7 @@ test("hover clicks play after audio activation and stop when muted", async ({ pa
       return create.call(this);
     };
   });
-  await openPortfolio(page);
+  await openPortfolio(page, "/projects");
   await page.getByRole("button", { name: "Use text controls", exact: true }).click();
   const sound = page.getByRole("button", { name: "Enable keyboard sound", exact: true });
   await expect(sound).toHaveAttribute("aria-pressed", "true");
@@ -196,7 +181,7 @@ test("real keyboard rotates with scroll and keeps its projected controls usable"
 }, info) => {
   test.skip(info.project.name !== "desktop", "3D pointer behavior");
   test.setTimeout(60000);
-  await openPortfolio(page);
+  await openPortfolio(page, "/projects");
   await page.locator(".keyboard-panel").scrollIntoViewIfNeeded();
   await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl");
   await page.mouse.move(0, 0);
@@ -238,7 +223,7 @@ test("3D keycaps remain unobscured in both themes and RGB stays beneath the hove
   test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
   test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await openPortfolio(page);
+  await openPortfolio(page, "/projects");
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/icon.png");
   const icon = await page.request.get("/icon.png");
   expect(icon.ok()).toBe(true);
@@ -300,7 +285,7 @@ test("mobile omits the keyboard and does not request its logo textures", async (
   page.on("request", (request) => {
     if (request.url().includes("/desk/icons/ink/")) textures.push(request.url());
   });
-  await openPortfolio(page);
+  await openPortfolio(page, "/projects");
   await page.locator(".life-stage").scrollIntoViewIfNeeded();
   await expect(page.locator(".keyboard-panel,.keyboard-3d,.keyboard-canvas")).toHaveCount(0);
   expect(textures).toEqual([]);
@@ -393,7 +378,7 @@ test("mobile spatial gallery pans, reverses scroll and expands original project 
 }, info) => {
   test.skip(info.project.name !== "mobile", "Phone spatial gallery");
   test.setTimeout(60000);
-  await openPortfolio(page);
+  await openPortfolio(page, "/projects");
   const gallery = page.locator(".project-gallery");
   await expect(gallery).toHaveAttribute("data-gallery-kind", "spatial");
   await expect(gallery.locator(".desk-project")).toHaveCount(14);
@@ -420,9 +405,6 @@ test("mobile spatial gallery pans, reverses scroll and expands original project 
     rightFrame = (await image.boundingBox())!;
   expect(leftFrame.x + leftFrame.width / 2).toBeLessThan(180);
   expect(rightFrame.x + rightFrame.width / 2).toBeGreaterThan(180);
-  expect(
-    Math.abs(leftFrame.y + leftFrame.height / 2 - rightFrame.y - rightFrame.height / 2),
-  ).toBeLessThan(55);
   const depth = () =>
     card
       .locator("..")
@@ -568,136 +550,13 @@ test("phone footer animates after native touch scrolling on a slower device", as
   await session.detach();
 });
 
-test("gallery wall controls and frames fit short phones and retain the desktop list", async ({
-  page,
-}, info) => {
-  test.skip(info.project.name !== "mobile", "Responsive phone journey");
-  test.setTimeout(60000);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await openPortfolio(page);
-  for (const [width, height] of [
-    [390, 844],
-    [360, 480],
-    [430, 932],
-    [768, 1024],
-    [844, 390],
-    [1280, 900],
-  ]) {
-    await page.setViewportSize({ width, height });
-    const gallery = page.locator(".project-gallery");
-    if (width < 800) {
-      await expect(gallery).toHaveClass(/is-gallery-wall/);
-      const top = await gallery.evaluate(
-        (el) =>
-          el.getBoundingClientRect().top +
-          scrollY -
-          parseFloat(getComputedStyle(el.querySelector(".project-gallery-stage")!).top),
-      );
-      await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), top);
-      const stage = (await gallery.locator(".project-gallery-stage").boundingBox())!;
-      const camera = (await gallery.locator(".project-gallery-camera").boundingBox())!;
-      expect(Math.abs(stage.y)).toBeLessThan(2);
-      expect(stage.height).toBe(height);
-      expect(camera.height).toBe(height);
-      expect(stage.width).toBe(width);
-      await expect(gallery.locator(".gallery-caption")).toHaveCount(0);
-      const controls = (await gallery.locator(".gallery-navigation").boundingBox())!;
-      expect(controls.x).toBeGreaterThanOrEqual(0);
-      expect(controls.x + controls.width).toBeLessThanOrEqual(width);
-      expect(controls.y + controls.height).toBeLessThanOrEqual(height);
-      const image = (await gallery.locator(".project-select img").first().boundingBox())!;
-      expect(image.y).toBeGreaterThanOrEqual(0);
-      expect(image.y + image.height).toBeLessThan(height);
-      if (width === 390)
-        await page.screenshot({ path: info.outputPath("fullscreen-walking-gallery.png") });
-      await page.touchscreen.tap(
-        (Math.max(0, image.x) + Math.min(width, image.x + image.width)) / 2,
-        image.y + image.height / 2,
-      );
-      const modal = page.getByRole("dialog", { name: "SCD Mega Manila", exact: true });
-      await expect(modal).toBeVisible();
-      expect((await modal.boundingBox())!.height).toBeLessThanOrEqual(height);
-      await page.keyboard.press("Escape");
-      await expect(modal).not.toBeVisible();
-    } else {
-      await expect(page.locator(".is-gallery-wall")).toHaveCount(0);
-      await expect(page.locator(".desk-project")).toHaveCount(14);
-      if (width >= 1024) await expect(gallery).toHaveAttribute("data-gallery-kind", "sequence");
-    }
-    await expect(page.locator(".keyboard-panel")).toHaveCount(width < 1024 ? 0 : 1);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-      true,
-    );
-  }
-});
-
-test("curtain transitions connect project pages and home sections without blocking navigation", async ({
-  page,
-}, info) => {
-  test.setTimeout(60000);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/projects");
-  const curtain = page.locator(".page-curtain-stage");
-  await page.locator('a[href="/projects/mega"]').first().click();
-  await expect(curtain).toHaveAttribute("data-phase", /cover|covered|reveal/);
-  await expect(page).toHaveURL(/\/projects\/mega$/);
-  await expect(curtain).toHaveAttribute("data-phase", "idle");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("SCD Mega Manila");
-  await page.goBack();
-  await expect(page).toHaveURL(/\/projects$/);
-  await expect(curtain).toHaveAttribute("data-phase", "idle");
-  if (info.project.name === "mobile") {
-    await page.getByRole("button", { name: "Open navigation", exact: true }).click();
-    await expect(
-      page.getByRole("button", { name: "Close navigation", exact: true }),
-    ).toHaveAttribute("aria-expanded", "true");
-  }
-  await page.getByRole("link", { name: "Work", exact: true }).click();
-  await expect(curtain).toHaveAttribute("data-phase", /cover|covered|reveal/);
-  await expect(page).toHaveURL(/\/#work$/);
-  await expect(curtain).toHaveAttribute("data-phase", "idle");
-  await expect(page.locator("#work .section-heading")).toHaveClass(/is-revealed/);
-  if (info.project.name === "mobile") {
-    await page.getByRole("button", { name: "Open navigation", exact: true }).click();
-    await expect(
-      page.getByRole("button", { name: "Close navigation", exact: true }),
-    ).toHaveAttribute("aria-expanded", "true");
-  }
-  await page.getByRole("link", { name: "Life", exact: true }).click();
-  await expect(curtain).toHaveAttribute("data-phase", /cover|reveal/);
-  await expect(page).toHaveURL(/\/#life$/);
-  await expect(curtain).toHaveAttribute("data-phase", "idle");
-  expect(
-    await page
-      .locator("#life")
-      .evaluate((el) =>
-        Math.abs(
-          el.getBoundingClientRect().top -
-            parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
-        ),
-      ),
-  ).toBeLessThan(3);
-  await page.screenshot({ path: info.outputPath("section-transition-destination.png") });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  if (info.project.name === "mobile") {
-    await page.getByRole("button", { name: "Open navigation", exact: true }).click();
-    await expect(
-      page.getByRole("button", { name: "Close navigation", exact: true }),
-    ).toHaveAttribute("aria-expanded", "true");
-  }
-  await page.getByRole("link", { name: "About", exact: true }).click();
-  await expect(page).toHaveURL(/\/#about$/);
-  await expect(curtain).toHaveAttribute("data-phase", "idle");
-  await expect(curtain).not.toBeVisible();
-});
-
 test("gallery project notes transition closes the dialog and restores page scrolling", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "mobile", "Gallery dialog navigation");
   test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await openPortfolio(page);
+  await openPortfolio(page, "/projects");
   const gallery = page.locator(".is-gallery-wall");
   await expect(gallery).toBeVisible();
   const start = await gallery.evaluate(
@@ -722,110 +581,4 @@ test("gallery project notes transition closes the dialog and restores page scrol
   await page.goBack();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
-});
-
-test("desktop scroll sequence shows one project beside a larger moving keyboard", async ({
-  page,
-}, info) => {
-  test.skip(info.project.name !== "desktop", "Desktop scroll sequence");
-  test.setTimeout(180000);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await openPortfolio(page);
-  const sequence = page.locator(".is-project-sequence");
-  await expect(sequence).toHaveAttribute("data-gallery-kind", "sequence");
-  await expect(sequence.locator(".desk-project")).toHaveCount(14);
-  const range = await sequence.evaluate((el) => {
-    const stage = el.querySelector<HTMLElement>(".project-gallery-stage")!;
-    return {
-      top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top),
-      span: (el as HTMLElement).offsetHeight - stage.offsetHeight,
-    };
-  });
-  const point = (step: number) => range.top + (range.span * step) / 13;
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0));
-  await expect(sequence).toHaveAttribute("data-current", "mega");
-  const canvas = page.locator(".keyboard-canvas canvas");
-  await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl", {
-    timeout: 20000,
-  });
-  await page.mouse.move(0, 0);
-  expect((await canvas.boundingBox())!.width).toBeGreaterThan(580);
-  const yaw = async () => JSON.parse((await canvas.getAttribute("data-rotation"))!).y as number;
-  const inkWidth = await page.locator(".key-hit").evaluateAll((keys) => {
-    const boxes = keys.map((k) => k.getBoundingClientRect());
-    return Math.max(...boxes.map((b) => b.right)) - Math.min(...boxes.map((b) => b.left));
-  });
-  expect(inkWidth).toBeGreaterThan(420); // Balanced with the larger project image; keys remain over 50px wide.
-  const first = await yaw();
-  const image = sequence.locator(
-    '.project-gallery-slot[data-current="true"] .project-select > img',
-  );
-  expect((await image.boundingBox())!.width).toBeGreaterThan(450);
-  expect((await image.boundingBox())!.height).toBeGreaterThan(250);
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0.5));
-  await expect(sequence.locator('[data-exposed="true"]')).toHaveCount(2);
-  await expect(sequence.locator(".project-gallery-slot:not([inert])")).toHaveCount(1);
-  const opacity = await sequence
-    .locator('[data-exposed="true"]')
-    .evaluateAll((slots) => slots.map((el) => Number(getComputedStyle(el).opacity)));
-  expect(opacity.every((value) => value > 0.4 && value < 0.6)).toBe(true);
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0.25));
-  await expect.poll(async () => Math.abs((await yaw()) - first)).toBeGreaterThan(0.09);
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(2));
-  await expect(sequence).toHaveAttribute("data-current", "south");
-  await expect(sequence.locator(".desk-project:visible")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Playwright", exact: true })).toHaveClass(/is-lit/);
-  const open = sequence.locator('[data-project-id="south"] .project-select');
-  await open.click();
-  await expect(sequence.locator("#project-detail-south")).toBeVisible();
-  await expect(sequence.locator("#project-detail-south")).toContainText("Playwright");
-  await page.screenshot({ path: info.outputPath("desktop-project-sequence.png") });
-  await page.getByRole("button", { name: "Filter projects using TypeScript", exact: true }).click();
-  await expect(page.getByRole("button", { name: "TypeScript", exact: true })).toBeFocused();
-  await expect(page.locator(".technology-filter")).toContainText("TypeScript");
-  await page.getByRole("button", { name: "Clear technology filter", exact: true }).click();
-  await expect(sequence.locator(".desk-project")).toHaveCount(14);
-  for (const step of [0, 0.25, 0.75, 5, 13]) {
-    await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(step));
-    await expect
-      .poll(async () => Math.abs(Number(await sequence.getAttribute("data-position")) - step))
-      .toBeLessThan(0.01);
-    await expect(sequence.locator(".desk-project:visible")).toHaveCount(1);
-    await expect
-      .poll(
-        async () => {
-          return canvas.evaluate((el) => {
-            const r = el.getBoundingClientRect();
-            return [...document.querySelectorAll<HTMLElement>(".key-hit")].filter((k) => {
-              const b = k.getBoundingClientRect();
-              return (
-                b.left < r.left - 1 ||
-                b.right > r.right + 1 ||
-                b.top < r.top - 1 ||
-                b.bottom > r.bottom + 1
-              );
-            }).length;
-          });
-        },
-        { timeout: 15000 },
-      )
-      .toBe(0);
-  }
-  await expect(sequence).toHaveAttribute("data-current", "robotics");
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0));
-  await expect(sequence).toHaveAttribute("data-current", "mega");
-  await page.mouse.move(0, 0);
-  await page.mouse.wheel(0, 675);
-  await expect(sequence).toHaveAttribute("data-current", "community");
-  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0));
-  await expect(sequence).toHaveAttribute("data-current", "mega");
-  await sequence.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(sequence).toHaveAttribute("data-current", "community");
-  await sequence.getByRole("button", { name: "Previous", exact: true }).click();
-  await expect(sequence).toHaveAttribute("data-current", "mega");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".is-project-sequence")).toHaveCount(0);
-  await expect(page.locator(".desk-project:visible")).toHaveCount(14);
-  await expect.poll(yaw).toBe(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

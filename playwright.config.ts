@@ -7,6 +7,7 @@ export default defineConfig({
     "responsive.spec.ts",
     "refinements.spec.ts",
     "motion-refinements.spec.ts",
+    "gallery-pages.spec.ts",
   ],
   use: {
     baseURL: "http://127.0.0.1:4180",

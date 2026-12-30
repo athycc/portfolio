@@ -116,7 +116,7 @@ test("all 14 projects connect their real tools to the keyboard and retain case r
   request,
 }, info) => {
   test.setTimeout(60000);
-  await openPortfolio(page);
+  await openPortfolio(page, "/projects");
   await expect(page.locator(".desk-project")).toHaveCount(14);
   if (page.viewportSize()!.width < 800 || page.viewportSize()!.width >= 1024) {
     await page
@@ -158,7 +158,7 @@ test("all 14 projects connect their real tools to the keyboard and retain case r
 test("project filters remain keyboard accessible and restore the complete collection", async ({
   page,
 }) => {
-  await openPortfolio(page);
+  await openPortfolio(page, "/projects");
   const group = page.getByRole("group", { name: "Filter projects" });
   await group.getByRole("button", { name: "Data", exact: true }).press("Enter");
   await expect(page.locator(".desk-project")).toHaveCount(2);
@@ -174,15 +174,18 @@ test("project filters remain keyboard accessible and restore the complete collec
 test("all Drive photos open in a keyboard-operable lightbox with restored focus", async ({
   page,
 }, info) => {
-  await openPortfolio(page);
-  await page.locator(".life-archive summary").click();
-  await expect(page.locator(".gallery-photo")).toHaveCount(22);
+  await openPortfolio(page, "/life");
+  await page
+    .getByRole("group", { name: "Photo presentation" })
+    .getByRole("button", { name: "List", exact: true })
+    .click();
+  await expect(page.locator(".gallery-life-photo")).toHaveCount(22);
   await page
     .getByRole("group", { name: "Filter photographs" })
     .getByRole("button", { name: "Life", exact: true })
     .click();
-  await expect(page.locator(".gallery-photo")).toHaveCount(5);
-  const art = page.locator(".gallery-photo").filter({ hasText: "An afternoon with art" });
+  await expect(page.locator(".gallery-life-photo")).toHaveCount(5);
+  const art = page.locator(".gallery-life-photo").filter({ hasText: "An afternoon with art" });
   await art.click();
   const dialog = page.getByRole("dialog", { name: "Photo viewer" });
   await expect(dialog).toBeVisible();
@@ -193,6 +196,7 @@ test("all Drive photos open in a keyboard-operable lightbox with restored focus"
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
   await expect(art).toBeFocused();
+  await openPortfolio(page);
   await page.locator(".life-stage").scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 350);
   await page.screenshot({ path: info.outputPath("life.png") });
@@ -286,7 +290,7 @@ test("real 3D keycaps load technology artwork and keep the keyboard inside the p
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
-  await openPortfolio(page);
+  await openPortfolio(page, "/projects");
   await page
     .getByRole("group", { name: "Project presentation", exact: true })
     .getByRole("button", { name: "List", exact: true })
@@ -476,7 +480,7 @@ test("unsupported WebGL keeps every technology and project connection usable", a
       return original.call(this, type as "2d", ...(args as []));
     } as typeof original;
   });
-  await openPortfolio(page);
+  await openPortfolio(page, "/projects");
   await page.locator(".keyboard-panel").scrollIntoViewIfNeeded();
   await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "fallback");
   await expect(page.locator(".keyboard-fallback-note")).toBeVisible();
@@ -490,7 +494,7 @@ test("technology keys filter projects and project tools reveal their matching ke
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
-  await openPortfolio(page);
+  await openPortfolio(page, "/projects");
   await page
     .getByRole("group", { name: "Project presentation", exact: true })
     .getByRole("button", { name: "List", exact: true })
