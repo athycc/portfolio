@@ -312,7 +312,7 @@ test("tiles physically open around the pointer and pixel text resolves legibly",
     await word.hover();
     await expect(word.locator(".pixel-text-window")).toHaveCSS(
       "animation-name",
-      "pixel-window-hover",
+      "pixel-window-pass",
     );
   } else await word.tap();
   await expect(word.locator(".pixel-text-ink")).toHaveText(original);

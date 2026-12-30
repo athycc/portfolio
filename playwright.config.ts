@@ -10,6 +10,7 @@ export default defineConfig({
     "gallery-pages.spec.ts",
     "sitewide-motion.spec.ts",
     "work-gallery-depth.spec.ts",
+    "pixel-copy.spec.ts",
   ],
   use: {
     baseURL: "http://127.0.0.1:4180",
