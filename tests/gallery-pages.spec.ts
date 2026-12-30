@@ -84,7 +84,7 @@ test("Work gallery retains all projects, scattered scroll depth, filters and det
     .toBeLessThan(0.002);
   const card = gallery.locator('[data-project-id="internhub"] .project-select');
   const size = (await card.boundingBox())!;
-  expect(size.width).toBeLessThan(info.project.name === "mobile" ? 230 : 600);
+  expect(size.width).toBeLessThan(info.project.name === "mobile" ? 230 : 1050);
   await page.screenshot({ path: info.outputPath("work-scattered-gallery.png") });
   await card.click();
   const modal = page.getByRole("dialog", { name: "InternHub", exact: true });
@@ -206,8 +206,10 @@ test("gallery pages fit phone, tablet and desktop and remain readable without sc
   await context.close();
 });
 
-test("desktop Work keeps one project beside the large pinned keyboard", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "Desktop paired exhibit");
+test("desktop Work uses one column with the same reversible project scroll sequence", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop single column");
   await openPortfolio(page, "/projects");
   const gallery = page.locator(".project-gallery");
   await expect(gallery).toHaveAttribute("data-gallery-kind", "sequence");
@@ -216,13 +218,18 @@ test("desktop Work keeps one project beside the large pinned keyboard", async ({
   const keyboard = page.locator(".keyboard-panel");
   const imageBox = (await image.boundingBox())!;
   const keyBox = (await keyboard.boundingBox())!;
-  expect(keyBox.x).toBeGreaterThan(imageBox.x + imageBox.width);
-  expect(keyBox.width).toBeGreaterThan(450);
+  const galleryBox = (await gallery.boundingBox())!;
+  expect(keyBox.y).toBeGreaterThanOrEqual(galleryBox.y + galleryBox.height);
+  expect(Math.abs(keyBox.x + keyBox.width / 2 - (imageBox.x + imageBox.width / 2))).toBeLessThan(3);
+  expect(imageBox.width).toBeGreaterThan(700);
   const previous = await gallery.getAttribute("data-current");
   await gallery.getByRole("button", { name: "Next", exact: true }).click();
   await expect(gallery).not.toHaveAttribute("data-current", previous!);
   await expect(gallery.locator('[data-current="true"] .desk-project')).toHaveCount(1);
-  await expect(keyboard).toBeInViewport();
+  await gallery.getByRole("button", { name: "Previous", exact: true }).click();
+  await expect(gallery).toHaveAttribute("data-current", previous!);
+  await expect(gallery.locator('[data-current="true"] .desk-project')).toHaveCount(1);
+  await expect(page.locator(".keyboard-3d")).toHaveCount(1);
   await page.screenshot({ path: info.outputPath("desktop-work-keyboard-sequence.png") });
 });
 

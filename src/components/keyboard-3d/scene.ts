@@ -473,10 +473,15 @@ export async function createKeyboardScene(
   }
   function scrollPose() {
     scrollFrame = 0;
-    const layout = host.closest(".project-keyboard-layout")?.getBoundingClientRect();
+    const layoutElement = host.closest<HTMLElement>(".project-keyboard-layout");
+    const singleColumn = layoutElement?.dataset.layout === "single-column";
+    const layout = layoutElement?.getBoundingClientRect();
     if (!layout) return;
+    const keyboardBox = host.getBoundingClientRect();
     const progress = THREE.MathUtils.clamp(
-      (innerHeight * 0.3 - layout.top) / Math.max(1, layout.height - innerHeight),
+      singleColumn
+        ? (innerHeight * 0.8 - keyboardBox.top) / Math.max(1, innerHeight + keyboardBox.height)
+        : (innerHeight * 0.3 - layout.top) / Math.max(1, layout.height - innerHeight),
       0,
       1,
     );
@@ -484,7 +489,7 @@ export async function createKeyboardScene(
       .closest(".project-keyboard-layout")
       ?.querySelector<HTMLElement>(".is-project-sequence");
     let step = progress;
-    if (sequence) {
+    if (sequence && !singleColumn) {
       const stage = sequence.querySelector<HTMLElement>(".project-gallery-stage")!;
       step =
         THREE.MathUtils.clamp(

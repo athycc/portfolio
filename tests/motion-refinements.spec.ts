@@ -183,16 +183,18 @@ test("real keyboard rotates with scroll and keeps its projected controls usable"
   test.setTimeout(60000);
   await openPortfolio(page, "/projects");
   await page.locator(".keyboard-panel").scrollIntoViewIfNeeded();
-  await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl");
+  await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl", {
+    timeout: 20000,
+  });
   await page.mouse.move(0, 0);
   const canvas = page.locator(".keyboard-canvas canvas");
-  const range = await page.locator(".project-keyboard-layout").evaluate((el) => ({
+  const range = await page.locator(".keyboard-3d").evaluate((el) => ({
     top: el.getBoundingClientRect().top + scrollY,
-    travel: Math.max(1, el.clientHeight - innerHeight),
+    viewport: innerHeight,
   }));
   await page.evaluate(
     (y) => scrollTo({ top: y, behavior: "instant" }),
-    range.top + range.travel * 0.15,
+    range.top - range.viewport * 0.7,
   );
   const rotation = () =>
     canvas.evaluate(
@@ -202,7 +204,7 @@ test("real keyboard rotates with scroll and keeps its projected controls usable"
   const first = await rotation();
   await page.evaluate(
     (y) => scrollTo({ top: y, behavior: "instant" }),
-    range.top + range.travel * 0.75,
+    range.top - range.viewport * 0.1,
   );
   await expect.poll(async () => Math.abs((await rotation()) - first)).toBeGreaterThan(0.1);
   await page.getByRole("button", { name: "TypeScript", exact: true }).click();

@@ -58,7 +58,7 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
   const [galleryProject, setGalleryProject] = useState<Project | null>(null);
   const [toolFilter, setToolFilter] = useState("");
   const [viewed, setViewed] = useState<string | null>(null);
-  const active = deskProjects.find((p) => p.id === (hovered || viewed || selected));
+  const active = deskProjects.find((p) => p.id === (hovered || selected || viewed));
   const visible = deskProjects.filter(
     (p) =>
       (filter === "all" || p.filters.includes(filter)) &&
@@ -250,7 +250,10 @@ export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "
                 : "Explore the projects and the ideas behind them."}
             </p>
           </div>
-          <div className="project-keyboard-layout">
+          <div
+            className="project-keyboard-layout"
+            data-layout={galleryOnly ? "single-column" : undefined}
+          >
             <div className="desk-project-list">
               <div className="desk-filters" role="group" aria-label="Filter projects">
                 {[
