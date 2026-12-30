@@ -32,7 +32,7 @@ export function ParticleHeading() {
       if (!visible || destroyed) return;
       ctx!.clearRect(0, 0, width, height);
       ctx!.fillStyle = getComputedStyle(heading).color;
-      scrollEnergy *= phone() ? 0.95 : 0.9;
+      scrollEnergy *= 0.86;
       let moving = scrollEnergy > 0.003,
         displaced = 0;
       for (const dot of dots) {
@@ -58,6 +58,7 @@ export function ParticleHeading() {
         ctx!.fill();
       }
       surface.dataset.displaced = String(displaced);
+      heading.dataset.settled = String(!moving);
       if (moving) invalidate();
     }
     function invalidate() {
@@ -65,10 +66,10 @@ export function ParticleHeading() {
     }
     function enter() {
       if (!phone()) return;
-      scrollEnergy = 1;
+      scrollEnergy = 0.65;
       for (const dot of dots) {
-        dot.x = dot.homeX + (Math.random() - 0.5) * 70;
-        dot.y = dot.homeY + (Math.random() - 0.5) * 45;
+        dot.x = dot.homeX + (Math.random() - 0.5) * 38;
+        dot.y = dot.homeY + (Math.random() - 0.5) * 24;
       }
       surface.dataset.entryCount = String(Number(surface.dataset.entryCount || 0) + 1);
       invalidate();
@@ -78,7 +79,7 @@ export function ParticleHeading() {
       const distance = Math.abs(scrollY - lastScroll);
       lastScroll = scrollY;
       if (visible && phone() && distance > 1) {
-        scrollEnergy = Math.max(scrollEnergy, Math.min(1, distance / 80 + 0.25));
+        scrollEnergy = Math.max(scrollEnergy, Math.min(0.6, distance / 140 + 0.15));
         invalidate();
       }
     }
