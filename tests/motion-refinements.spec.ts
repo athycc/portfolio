@@ -443,7 +443,7 @@ test("mobile spatial gallery pans, reverses scroll and expands original project 
   await expect
     .poll(async () => Math.abs(Number(await gallery.getAttribute("data-position")) - 3))
     .toBeLessThan(0.002);
-  await expect.poll(depth).toBeGreaterThan(receded + 10);
+  await expect.poll(depth).toBeLessThan(receded - 10);
   const session = await page.context().newCDPSession(page);
   await session.send("Input.dispatchTouchEvent", {
     type: "touchStart",

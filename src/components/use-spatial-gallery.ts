@@ -3,16 +3,17 @@ import { useEffect, useRef, type RefObject, type CSSProperties } from "react";
 
 const sizes = [0.4, 0.28, 0.34, 0.42, 0.3, 0.38, 0.26];
 const lanes = [-0.16, 0.34, -0.38, 0.2, -0.24, 0.4, -0.05];
+const clampDepth = (value: number) => Math.max(-1400, Math.min(480, value));
 
 /** Match the first interactive frame in server HTML instead of waiting for hydration. */
 export function initialSpatialStyle(index: number): CSSProperties {
-  const depth = [-20, 15, -15, 10][index % 4] + 95 - index * 110;
+  const depth = clampDepth(125 - index * 260);
   return {
     width: `min(290px, calc(100vw * ${sizes[index % sizes.length]}))`,
-    "--field-x": `calc(100vw * ${lanes[index % lanes.length]})`,
-    "--field-y": `calc(${index} * min(165px, max(100px, (100dvh - var(--gallery-top, 64px)) * .17)) + ${(Math.sin(index * 1.7) * 24).toFixed(2)}px)`,
+    "--field-x": `calc(100vw * ${lanes[index % lanes.length] + Math.sin(index * 1.3) * 0.11})`,
+    "--field-y": `calc(${index * 0.82} * min(165px, max(100px, (100dvh - var(--gallery-top, 64px)) * .17)) + (100dvh - var(--gallery-top, 64px)) * ${(Math.sin(index * 1.7) * 0.075).toFixed(4)})`,
     "--field-z": `${depth}px`,
-    "--field-turn": `${(Math.sin(index * 0.4) * 7).toFixed(2)}deg`,
+    "--field-turn": `${(Math.sin(index * 0.45) * 12).toFixed(2)}deg`,
     "--field-rotate": `${(Math.sin(index) * 2).toFixed(2)}deg`,
     zIndex: 20 + Math.round(depth / 20),
     opacity: index < 6 ? 1 : 0,
@@ -98,15 +99,17 @@ export function useSpatialGallery(
       onActive(nearest);
       slots.forEach((slot, index) => {
         const distance = index - current;
-        // Scattered original frames approach the viewer as scrolling reverses.
-        const approach = Math.max(-1, Math.min(1, current - target)) * 90;
-        const depth = [-20, 15, -15, 10][index % 4] + 95 - Math.abs(distance) * 110 + approach;
-        const x = lanes[index % lanes.length] * width + pan * (1 + depth / 700);
-        const y = distance * step + Math.sin(index * 1.7) * 24;
+        // Travel through the field, rather than lifting a flat wall vertically.
+        // Position is derived only from scroll progress, so reverse scroll retraces it.
+        const depth = clampDepth(125 - distance * 260);
+        const drift = Math.sin(current * 0.8 + index * 1.3) * 0.11 + Math.sin(current * 0.4) * 0.08;
+        const x = (lanes[index % lanes.length] + drift) * width + pan * (1 + depth / 1000);
+        const y = distance * step * 0.82 + Math.sin(index * 1.7) * height * 0.075;
         const rotation = Math.sin(current * 0.6 + index) * 2;
-        const turn = Math.sin(distance * 0.4) * 7 + (target - current) * -12;
+        const turn = Math.sin(distance * 0.45) * 12;
         const size = Math.min(290, width * sizes[index % sizes.length]);
-        const shown = y > -height * 0.75 && y < height * 0.75;
+        const fade = Math.min(1, Math.max(0, (distance + 1.75) / 0.4), Math.max(0, 6 - distance));
+        const shown = fade > 0 && y > -height * 0.9 && y < height * 0.9;
         slot.style.width = size.toFixed(2) + "px";
         slot.style.setProperty("--field-entry", `${(index % 4) * 55}ms`);
         slot.style.setProperty("--field-x", x.toFixed(2) + "px");
@@ -114,7 +117,7 @@ export function useSpatialGallery(
         slot.style.setProperty("--field-z", depth + "px");
         slot.style.setProperty("--field-turn", turn.toFixed(2) + "deg");
         slot.style.setProperty("--field-rotate", rotation.toFixed(2) + "deg");
-        slot.style.opacity = shown ? "1" : "0";
+        slot.style.opacity = shown ? fade.toFixed(3) : "0";
         slot.style.zIndex = String(20 + Math.round(depth / 20));
         slot.style.pointerEvents = shown ? "auto" : "none";
         slot.dataset.visible = String(shown);
@@ -129,7 +132,6 @@ export function useSpatialGallery(
     };
     const scroll = () => {
       readTarget();
-      if (Math.abs(target - current) > 2) current = target;
       queue();
     };
     const down = (event: PointerEvent) => {
