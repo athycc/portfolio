@@ -7,7 +7,7 @@ import { PageShell } from "@/components/site-shell";
 import { ProjectImage } from "@/components/project-image";
 import { ImageShutter } from "@/components/image-shutter";
 import { SectionWipe } from "@/components/section-wipe";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, projectData } from "@/lib/seo";
 
 export function generateStaticParams() {
   return portfolio.projects.map((project) => ({ slug: project.id }));
@@ -31,6 +31,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   if (!p) notFound();
   return (
     <PageShell>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(projectData(p)).replace(/</g, "\\u003c") }}
+      />
       <article className="inner-page case-study">
         <header className="case-heading motion-scene">
           <SectionWipe />

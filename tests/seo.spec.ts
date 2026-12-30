@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { siteTitle, siteUrl } from "../src/lib/seo";
+import { deskProjects, deskWriting } from "../src/data/desk-content";
 
 test("full-name identity and profile facts remain visible without JavaScript", async ({
   browser,
@@ -71,6 +72,21 @@ test("full-name identity and profile facts remain visible without JavaScript", a
     ]);
     expect(person).not.toHaveProperty("alumniOf");
     expect(person).not.toHaveProperty("telephone");
+    const article = nodes.find((node) => node["@type"] === "Article")!;
+    expect(profile.mentions).toEqual([{ "@id": article["@id"] }]);
+    expect(article.author["@id"]).toBe(person["@id"]);
+    expect(article.url).toBe(deskWriting[0].url);
+    const writingLink = page.locator(".desk-writing > a");
+    await expect(writingLink).toHaveCount(1);
+    await expect(writingLink).toHaveAttribute("href", article.url);
+    await expect(writingLink).toContainText(article.headline);
+    await page.getByText("Certifications & credentials", { exact: true }).click();
+    expect(person.hasCredential).toHaveLength(3);
+    for (const credential of person.hasCredential) {
+      await expect(page.locator(".credential-list h3").getByText(credential.name, { exact: true }))
+        .toBeVisible();
+      expect(credential.name).not.toMatch(/training|courses|Lecture/i);
+    }
   } finally {
     await context.close();
   }
@@ -114,6 +130,10 @@ test("canonical sitemap pages remain indexable with complete production metadata
         ogUrl: meta("og:url"),
         ogImage: meta("og:image"),
         twitterImage: meta("twitter:image"),
+        visibleRole: doc.querySelector(".case-role")?.textContent,
+        structured: [...doc.querySelectorAll('script[type="application/ld+json"]')].map(
+          (script) => JSON.parse(script.textContent!),
+        ),
       };
     }, html);
     expect(metadata.h1, url).toBe(1);
@@ -124,6 +144,28 @@ test("canonical sitemap pages remain indexable with complete production metadata
     expect(new URL(metadata.ogUrl!).href, url).toBe(new URL(url).href);
     expect(metadata.ogImage, url).toBe(siteUrl + "/og/cath-portfolio-v3.png");
     expect(metadata.twitterImage, url).toBe(metadata.ogImage);
+    if (new URL(url).pathname === "/projects") {
+      const collection = metadata.structured.find((data) => data["@type"] === "CollectionPage");
+      expect(collection.mainEntity.numberOfItems).toBe(14);
+      expect(collection.mainEntity.itemListElement.map((entry: any) => entry.item.url)).toEqual(
+        deskProjects.map((project) => siteUrl + "/projects/" + project.id),
+      );
+    }
+    const project = deskProjects.find((entry) => url === siteUrl + "/projects/" + entry.id);
+    if (project) {
+      const work = metadata.structured.find((data) => data["@type"] === "CreativeWork");
+      expect(work.name).toBe(project.title);
+      expect(work.creditText).toBe("My role: " + project.role);
+      expect(work.contributor.name).toBe("Catherine Notado");
+      expect(work).not.toHaveProperty("author");
+      expect(work.keywords).toEqual(project.tech);
+      // The external website and the exact role also remain in the readable page.
+      expect(metadata.visibleRole).toContain(project.role);
+      if (project.url) {
+        expect(work.mainEntityOfPage.relatedLink).toBe(project.url);
+        expect(html).toContain('href="' + project.url + '"');
+      }
+    }
   }
   const robots = await request.get("/robots.txt");
   expect(robots.ok()).toBe(true);
