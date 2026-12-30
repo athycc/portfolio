@@ -1,6 +1,7 @@
 import { portfolio } from "./portfolio";
 
 export const deskCopy = {
+  identity: "Catherine Notado · Quezon City, Philippines",
   intro:
     "Hi, I’m Cath. I connect the dots between business, data, and code—turning “what if?” into what works.",
   disciplines: "Business Technology · Data Analytics · AI & Automation · Software Development",

@@ -364,6 +364,7 @@ export function DeskHero() {
               <HeroWords text="into what works." start={2} reduced={reduced} />
             </em>
           </h1>
+          <p className="hero-identity">{deskCopy.identity}</p>
           <p className="hero-intro-copy">
             <RevealCopy text={deskCopy.intro} />
           </p>

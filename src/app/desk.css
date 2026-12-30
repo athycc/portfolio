@@ -286,6 +286,11 @@ dialog[open] {
   line-height: 1.6;
   color: var(--muted);
 }
+.hero-identity {
+  margin: 12px auto 0;
+  font: 12px/1.5 var(--sans);
+  color: var(--text);
+}
 .desk-pill {
   display: inline-flex;
   border-radius: 40px;

@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
 export const siteUrl = "https://cathportfolio.vercel.app";
+export const siteTitle = "Catherine (Cath) Notado | IT Student, Data & Code";
 export const shareImage = {
   url: siteUrl + "/og/cath-portfolio-v3.png",
   width: 1200,
   height: 630,
-  alt: "Screenshot of Cath Notado’s portfolio: What if, into what works, with her interactive desk and photographs.",
+  alt: "Screenshot of Catherine (Cath) Notado’s portfolio: What if, into what works, with her interactive desk and photographs.",
 };
 export const siteDescription =
-  "IT student and community builder connecting business technology, data analytics, AI & automation, and software development. Based in Quezon City, Philippines.";
+  "Catherine Notado (Cath) is an IT student at Rizal Technological University, based in Quezon City, Philippines. Her work spans business technology, data analytics, AI & automation, and software development.";
 export function pageMetadata(title: string, description: string, path: string): Metadata {
   const url = new URL(path || "/", siteUrl).href;
-  const fullTitle =
-    title === "Cath Notado — What if, into what works." ? title : title + " | Cath Notado";
+  const fullTitle = path === "" || path === "/" ? siteTitle : title + " | Catherine Notado";
   return {
     title,
     description,
     alternates: { canonical: url },
     openGraph: {
       type: "website",
-      siteName: "Cath Notado",
+      siteName: "Catherine Notado",
       locale: "en_PH",
       url,
       title: fullTitle,
@@ -35,20 +35,50 @@ export function pageMetadata(title: string, description: string, path: string): 
 }
 export const profileData = {
   "@context": "https://schema.org",
-  "@type": "ProfilePage",
-  url: siteUrl,
-  name: "Cath Notado — What if, into what works.",
-  description: siteDescription,
-  primaryImageOfPage: { "@type": "ImageObject", url: shareImage.url, width: 1200, height: 630 },
-  mainEntity: {
-    "@type": "Person",
-    name: "Cath Notado",
-    alternateName: "Catherine Notado",
-    url: siteUrl,
-    description: siteDescription,
-    sameAs: [
-      "https://github.com/athycc",
-      "https://www.linkedin.com/in/catherine-notado-679a29246/",
-    ],
-  },
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": siteUrl + "/#website",
+      url: siteUrl,
+      name: "Catherine Notado",
+      alternateName: "Cath Notado",
+      inLanguage: "en-PH",
+      publisher: { "@id": siteUrl + "/#person" },
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": siteUrl + "/#profile",
+      url: siteUrl,
+      name: siteTitle,
+      description: siteDescription,
+      isPartOf: { "@id": siteUrl + "/#website" },
+      mainEntity: { "@id": siteUrl + "/#person" },
+      primaryImageOfPage: { "@type": "ImageObject", url: shareImage.url, width: 1200, height: 630 },
+    },
+    {
+      "@type": "Person",
+      "@id": siteUrl + "/#person",
+      name: "Catherine Notado",
+      alternateName: "Cath Notado",
+      url: siteUrl,
+      image: siteUrl + "/desk/id-portrait.webp",
+      description: siteDescription,
+      affiliation: { "@type": "CollegeOrUniversity", name: "Rizal Technological University" },
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Quezon City",
+        addressCountry: "PH",
+      },
+      knowsAbout: [
+        "Business Technology",
+        "Data Analytics",
+        "AI & Automation",
+        "Software Development",
+      ],
+      sameAs: [
+        "https://github.com/athycc",
+        "https://www.linkedin.com/in/catherine-notado-679a29246/",
+      ],
+    },
+  ],
 };

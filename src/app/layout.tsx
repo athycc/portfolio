@@ -8,13 +8,13 @@ import "./interface-motion.css";
 import "./pixel-text.css";
 import { PageTransitions } from "@/components/page-transitions";
 import { VisitLoader } from "@/components/visit-loader";
-import { pageMetadata, siteUrl, siteDescription } from "@/lib/seo";
+import { pageMetadata, siteUrl, siteTitle, siteDescription } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  ...pageMetadata("Cath Notado — What if, into what works.", siteDescription, ""),
+  ...pageMetadata(siteTitle, siteDescription, ""),
   metadataBase: new URL(siteUrl),
-  title: { default: "Cath Notado | Business, Data & Code", template: "%s | Cath Notado" },
-  authors: [{ name: "Cath Notado", url: siteUrl }],
+  title: { default: siteTitle, template: "%s | Catherine Notado" },
+  authors: [{ name: "Catherine Notado", url: siteUrl }],
   icons: {
     icon: [{ url: "/icon.png", type: "image/png", sizes: "48x48" }],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
