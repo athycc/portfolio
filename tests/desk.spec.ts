@@ -112,7 +112,7 @@ test("all 14 projects connect their real tools to the keyboard and retain case r
   test.setTimeout(60000);
   await page.goto("/");
   await expect(page.locator(".desk-project")).toHaveCount(14);
-  if (page.viewportSize()!.width < 800) {
+  if (page.viewportSize()!.width < 800 || page.viewportSize()!.width >= 1024) {
     await page
       .getByRole("group", { name: "Project presentation", exact: true })
       .getByRole("button", { name: "List", exact: true })
@@ -281,6 +281,10 @@ test("real 3D keycaps load technology artwork and keep the keyboard inside the p
 }, info) => {
   test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
   await page.goto("/");
+  await page
+    .getByRole("group", { name: "Project presentation", exact: true })
+    .getByRole("button", { name: "List", exact: true })
+    .click();
   await page
     .getByRole("button", {
       name: "Explore AWS Student Community Day South Summit and highlight its tools",
@@ -481,6 +485,10 @@ test("technology keys filter projects and project tools reveal their matching ke
 }, info) => {
   test.skip(info.project.name !== "desktop", "Desktop-only keyboard");
   await page.goto("/");
+  await page
+    .getByRole("group", { name: "Project presentation", exact: true })
+    .getByRole("button", { name: "List", exact: true })
+    .click();
   await page
     .getByRole("button", {
       name: "Explore AWS Student Community Day South Summit and highlight its tools",

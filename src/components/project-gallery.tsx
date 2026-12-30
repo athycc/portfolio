@@ -17,22 +17,36 @@ function subscribePhone(callback: () => void) {
   return () => media.removeEventListener("change", callback);
 }
 
+const desktopQuery = "(min-width: 1024px)";
+function subscribeDesktop(callback: () => void) {
+  const media = matchMedia(desktopQuery);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
 export function ProjectGallery({
   projects,
   renderProject,
   openProject,
   detail,
   onClose,
+  onCurrentProject,
 }: {
   projects: Project[];
   renderProject: (project: Project, inWall: boolean) => ReactNode;
   openProject: Project | null;
   detail: ReactNode;
   onClose: () => void;
+  onCurrentProject: (id: string | null) => void;
 }) {
   const phone = useSyncExternalStore(
     subscribePhone,
     () => matchMedia(phoneQuery).matches,
+    () => false,
+  );
+  const desktop = useSyncExternalStore(
+    subscribeDesktop,
+    () => matchMedia(desktopQuery).matches,
     () => false,
   );
   const reduced = useMotionPreference();
@@ -42,6 +56,8 @@ export function ProjectGallery({
     wall = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const inWall = phone && !list && !reduced && projects.length > 0;
+  const inSequence = desktop && !list && !reduced && projects.length > 0;
+  const previousSequence = useRef("");
   const signature = projects.map((p) => p.id).join("|");
 
   function move(index: number) {
@@ -131,6 +147,78 @@ export function ProjectGallery({
   }, [inWall, signature, projects.length]);
 
   useEffect(() => {
+    if (!inSequence || !host.current || !wall.current) return;
+    const element = host.current,
+      stage = element.querySelector<HTMLElement>(".project-gallery-stage")!;
+    const slots = [...wall.current.querySelectorAll<HTMLElement>(".project-gallery-slot")];
+    if (
+      previousSequence.current &&
+      previousSequence.current !== signature &&
+      element.getBoundingClientRect().top < innerHeight
+    ) {
+      window.scrollTo({
+        top:
+          scrollY + element.getBoundingClientRect().top - parseFloat(getComputedStyle(stage).top),
+        behavior: "instant",
+      });
+    }
+    previousSequence.current = signature;
+    let frame = 0,
+      current = -1;
+    function update() {
+      frame = 0;
+      const span = Math.max(1, element.offsetHeight - stage.offsetHeight);
+      const progress = Math.max(
+        0,
+        Math.min(
+          projects.length - 1,
+          ((parseFloat(getComputedStyle(stage).top) - element.getBoundingClientRect().top) / span) *
+            (projects.length - 1),
+        ),
+      );
+      const nearest = Math.round(progress);
+      element.dataset.position = progress.toFixed(3);
+      element.dataset.current = projects[nearest].id;
+      slots.forEach((slot, index) => {
+        const shown = index === nearest,
+          distance = Math.max(-1, Math.min(1, index - progress));
+        if (!shown && slot.contains(document.activeElement)) stage.focus({ preventScroll: true });
+        slot.inert = !shown;
+        slot.setAttribute("aria-hidden", String(!shown));
+        slot.dataset.current = String(shown);
+        slot.style.setProperty("--project-shift", (distance * 80).toFixed(2) + "px");
+        slot.style.setProperty("--project-turn", (distance * -3).toFixed(2) + "deg");
+        slot.style.opacity = shown ? String(1 - Math.abs(distance) * 0.45) : "0";
+      });
+      if (nearest !== current) {
+        current = nearest;
+        setActive(nearest);
+        onCurrentProject(projects[nearest].id);
+      }
+    }
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    update();
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+      delete element.dataset.current;
+      onCurrentProject(null);
+      slots.forEach((slot) => {
+        slot.inert = false;
+        slot.removeAttribute("aria-hidden");
+        delete slot.dataset.current;
+        slot.style.removeProperty("--project-shift");
+        slot.style.removeProperty("--project-turn");
+        slot.style.removeProperty("opacity");
+      });
+    };
+  }, [inSequence, signature, projects.length, onCurrentProject]);
+  useEffect(() => {
     if (!inWall || !openProject || !dialog.current) return;
     const modal = dialog.current;
     const overflow = document.body.style.overflow;
@@ -154,21 +242,36 @@ export function ProjectGallery({
     <>
       <div
         ref={host}
-        className={"project-gallery" + (inWall ? " is-gallery-wall" : "")}
-        data-gallery-kind={inWall ? "corridor" : "list"}
+        className={
+          "project-gallery" +
+          (inWall ? " is-gallery-wall" : inSequence ? " is-project-sequence" : "")
+        }
+        data-gallery-kind={inWall ? "corridor" : inSequence ? "sequence" : "list"}
         style={{ "--print-count": projects.length } as CSSProperties}
       >
         <div
           className="project-gallery-stage"
-          role={inWall ? "region" : undefined}
-          aria-label={inWall ? "Walk-through project gallery" : undefined}
+          role={inWall || inSequence ? "region" : undefined}
+          tabIndex={inSequence ? -1 : undefined}
+          aria-label={
+            inWall
+              ? "Walk-through project gallery"
+              : inSequence
+                ? "Project scroll sequence"
+                : undefined
+          }
           onKeyDown={(event) => {
-            if (!inWall || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+            if (
+              !(inWall || inSequence) ||
+              !["ArrowLeft", "ArrowRight"].includes(event.key) ||
+              (event.target as HTMLElement).matches("input,select,textarea")
+            )
+              return;
             event.preventDefault();
             move(active + (event.key === "ArrowRight" ? 1 : -1));
           }}
         >
-          {phone && (
+          {(phone || desktop) && (
             <div className="project-view-switch" role="group" aria-label="Project presentation">
               <button
                 aria-pressed={!list && !reduced}
@@ -178,7 +281,7 @@ export function ProjectGallery({
                   onClose();
                 }}
               >
-                Gallery
+                {desktop ? "Scroll" : "Gallery"}
               </button>
               <button
                 aria-pressed={list || reduced}
@@ -209,7 +312,7 @@ export function ProjectGallery({
             </div>
           </div>
 
-          {inWall && (
+          {(inWall || inSequence) && (
             <div className="gallery-navigation" aria-label="Gallery navigation">
               <button onClick={() => move(active - 1)} disabled={active === 0}>
                 Previous

@@ -155,3 +155,12 @@ The mobile corridor now fills 100dvh with its sticky camera at the viewport top.
 The 3D skills keyboard mounts only at widths of 1024px and above. Smaller layouts use the full work column, request no keyboard logo textures, and keep project tool filtering without attempting to focus an absent key. Breakpoint changes unmount the scene through its existing cleanup.
 
 Production build (20 routes), strict TypeScript and formatting pass. Mobile checks cover native taps on left/right wall images, touch-scroll forward/reverse movement, modal close scroll restoration, technology filters, route transitions and reduced-motion fallback. Full-screen geometry, modal access and no horizontal overflow pass at 390x844, 360x480, 430x932, 768x1024, 844x390 and 1280x900; keyboard absence below 1024px and presence on desktop are checked. Desktop all-project links and both directions of keyboard/project filtering pass. These are browser emulation checks; no new physical-device or Lighthouse claim.
+
+
+## Desktop single-project scroll sequence
+
+At 1024px and above, Work presents one project at a time in a pinned sequence beside the larger 3D keyboard. Native forward/reverse scroll changes the current project and highlights its tools. Previous/Next and the List presentation provide alternate navigation. Inactive exhibits are inert and hidden from assistive technology; reduced motion restores the complete static list. The existing full-screen phone corridor and desktop-only keyboard breakpoint remain.
+
+The keyboard uses a wider column, a taller scene and camera framing that accounts for its motion range. It rotates, tilts and gently lifts over each project step; projected DOM key controls continue to follow the rendered meshes. All 14 projects, case-study links, data, artwork and filters are retained. Production build and strict TypeScript pass for all 20 routes, and mobile gallery tap/filter and six-viewport regression journeys pass. Evidence remains outside Git.
+
+Desktop sequence verification passes for native wheel and Previous/Next navigation, all 14 projects, one visible exhibit, automatic matching-key highlights, project expansion, two-way TypeScript filtering, scroll reversal, enlarged rendered key width, projected hit targets throughout the movement range, and the reduced-motion static list. The final desktop screenshot was visually reviewed. The software WebGL profile requires up to 15 seconds for settled-position checks; these results are browser emulation, not physical-device or Lighthouse certification.

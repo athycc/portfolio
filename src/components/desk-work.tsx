@@ -52,7 +52,8 @@ export function DeskWork() {
   const keyboard = useRef<HTMLElement>(null);
   const [galleryProject, setGalleryProject] = useState<Project | null>(null);
   const [toolFilter, setToolFilter] = useState("");
-  const active = deskProjects.find((p) => p.id === (hovered || selected));
+  const [viewed, setViewed] = useState<string | null>(null);
+  const active = deskProjects.find((p) => p.id === (hovered || viewed || selected));
   const visible = deskProjects.filter(
     (p) =>
       (filter === "all" || p.filters.includes(filter)) &&
@@ -267,6 +268,7 @@ export function DeskWork() {
           )}
           <ProjectGallery
             projects={visible}
+            onCurrentProject={setViewed}
             openProject={galleryProject}
             onClose={() => setGalleryProject(null)}
             detail={galleryProject ? projectDetails(galleryProject, true) : null}

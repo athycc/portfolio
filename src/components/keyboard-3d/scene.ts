@@ -320,6 +320,7 @@ export async function createKeyboardScene(
   let scrollYaw = 0,
     scrollPitch = 0,
     scrollRoll = 0,
+    scrollLift = 0,
     scrollFrame = 0;
   const projected = new THREE.Vector3(),
     controlCorner = new THREE.Vector3();
@@ -391,6 +392,9 @@ export async function createKeyboardScene(
       0.0001
     )
       moving = true;
+    const lift = state.reduced ? 0 : scrollLift;
+    board.position.y = THREE.MathUtils.damp(board.position.y, lift, 12, dt);
+    if (Math.abs(board.position.y - lift) > 0.0001) moving = true;
     renderer.render(scene, camera);
     positionControls();
     canvas.dataset.glowingKey = caps
@@ -445,38 +449,56 @@ export async function createKeyboardScene(
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
     board.updateMatrixWorld(true);
-    const bounds = new THREE.Box3().setFromObject(board);
-    const corners = [];
-    for (const x of [bounds.min.x, bounds.max.x])
-      for (const y of [bounds.min.y, bounds.max.y])
-        for (const z of [bounds.min.z, bounds.max.z])
-          corners.push(new THREE.Vector3(x, y, z).project(camera));
-    const extent = Math.max(...corners.flatMap((point) => [Math.abs(point.x), Math.abs(point.y)]));
-    if (extent > 0.8) {
-      camera.zoom = 0.8 / extent;
-      camera.updateProjectionMatrix();
-    }
+    // Fit the manufactured body over the full motion range, including lifted keys.
+    // Always fill the available scene; the previous fit could only shrink the model.
+    const pose = new THREE.Matrix4(),
+      rotation = new THREE.Quaternion();
+    let extent = 0;
+    for (const yaw of [-0.55, 0, 0.55])
+      for (const pitch of [-0.23, 0.23])
+        for (const roll of [-0.085, 0.085]) {
+          rotation.setFromEuler(new THREE.Euler(pitch, yaw, roll));
+          pose.compose(new THREE.Vector3(0, 0.13, 0), rotation, new THREE.Vector3(1, 1, 1));
+          for (const x of [-5.3, 5.3])
+            for (const y of [-0.25, 1.9])
+              for (const z of [-4.2, 4.2]) {
+                projected.set(x, y, z).applyMatrix4(pose).project(camera);
+                extent = Math.max(extent, Math.abs(projected.x), Math.abs(projected.y));
+              }
+        }
+    camera.zoom = 0.94 / Math.max(0.01, extent);
+    camera.updateProjectionMatrix();
     renderer.setSize(width, height);
     invalidate();
   }
   function scrollPose() {
     scrollFrame = 0;
-    const phone = innerWidth < 800;
-    const layout = phone
-      ? host.getBoundingClientRect()
-      : host.closest(".project-keyboard-layout")?.getBoundingClientRect();
+    const layout = host.closest(".project-keyboard-layout")?.getBoundingClientRect();
     if (!layout) return;
-    // On phones the keyboard follows the projects, so animate its own visible crossing.
     const progress = THREE.MathUtils.clamp(
-      phone
-        ? (innerHeight - layout.top) / (innerHeight + layout.height)
-        : (innerHeight * 0.3 - layout.top) / Math.max(1, layout.height - innerHeight),
+      (innerHeight * 0.3 - layout.top) / Math.max(1, layout.height - innerHeight),
       0,
       1,
     );
-    scrollYaw = (progress - 0.5) * 0.6;
-    scrollPitch = (progress - 0.5) * 0.18;
-    scrollRoll = Math.sin(progress * Math.PI * 2) * 0.035;
+    const sequence = host
+      .closest(".project-keyboard-layout")
+      ?.querySelector<HTMLElement>(".is-project-sequence");
+    let step = progress;
+    if (sequence) {
+      const stage = sequence.querySelector<HTMLElement>(".project-gallery-stage")!;
+      step =
+        THREE.MathUtils.clamp(
+          (parseFloat(getComputedStyle(stage).top) - sequence.getBoundingClientRect().top) /
+            Math.max(1, sequence.offsetHeight - stage.offsetHeight),
+          0,
+          1,
+        ) * Math.max(1, Number(sequence.style.getPropertyValue("--print-count")) - 1);
+    }
+    const wave = Math.sin(step * Math.PI * 2);
+    scrollYaw = (progress - 0.5) * 0.85 + wave * 0.12;
+    scrollPitch = (progress - 0.5) * 0.28 + wave * 0.07;
+    scrollRoll = Math.sin(step * Math.PI) * 0.06;
+    scrollLift = wave * 0.13;
     invalidate();
   }
   const onScroll = () => {

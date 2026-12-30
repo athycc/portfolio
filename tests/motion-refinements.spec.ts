@@ -518,6 +518,7 @@ test("gallery wall controls and frames fit short phones and retain the desktop l
     } else {
       await expect(page.locator(".is-gallery-wall")).toHaveCount(0);
       await expect(page.locator(".desk-project")).toHaveCount(14);
+      if (width >= 1024) await expect(gallery).toHaveAttribute("data-gallery-kind", "sequence");
     }
     await expect(page.locator(".keyboard-panel")).toHaveCount(width < 1024 ? 0 : 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -617,4 +618,98 @@ test("gallery project notes transition closes the dialog and restores page scrol
   await page.goBack();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+});
+
+test("desktop scroll sequence shows one project beside a larger moving keyboard", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop scroll sequence");
+  test.setTimeout(180000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const sequence = page.locator(".is-project-sequence");
+  await expect(sequence).toHaveAttribute("data-gallery-kind", "sequence");
+  await expect(sequence.locator(".desk-project")).toHaveCount(14);
+  const range = await sequence.evaluate((el) => {
+    const stage = el.querySelector<HTMLElement>(".project-gallery-stage")!;
+    return {
+      top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top),
+      span: (el as HTMLElement).offsetHeight - stage.offsetHeight,
+    };
+  });
+  const point = (step: number) => range.top + (range.span * step) / 13;
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0));
+  await expect(sequence).toHaveAttribute("data-current", "mega");
+  const canvas = page.locator(".keyboard-canvas canvas");
+  await expect(page.locator(".keyboard-3d")).toHaveAttribute("data-renderer", "webgl", {
+    timeout: 20000,
+  });
+  await page.mouse.move(0, 0);
+  expect((await canvas.boundingBox())!.width).toBeGreaterThan(600);
+  const yaw = async () => JSON.parse((await canvas.getAttribute("data-rotation"))!).y as number;
+  const inkWidth = await page.locator(".key-hit").evaluateAll((keys) => {
+    const boxes = keys.map((k) => k.getBoundingClientRect());
+    return Math.max(...boxes.map((b) => b.right)) - Math.min(...boxes.map((b) => b.left));
+  });
+  expect(inkWidth).toBeGreaterThan(450);
+  const first = await yaw();
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0.25));
+  await expect.poll(async () => Math.abs((await yaw()) - first)).toBeGreaterThan(0.09);
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(2));
+  await expect(sequence).toHaveAttribute("data-current", "south");
+  await expect(sequence.locator(".desk-project:visible")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Playwright", exact: true })).toHaveClass(/is-lit/);
+  const open = sequence.locator('[data-project-id="south"] .project-select');
+  await open.click();
+  await expect(sequence.locator("#project-detail-south")).toBeVisible();
+  await expect(sequence.locator("#project-detail-south")).toContainText("Playwright");
+  await page.screenshot({ path: info.outputPath("desktop-project-sequence.png") });
+  await page.getByRole("button", { name: "Filter projects using TypeScript", exact: true }).click();
+  await expect(page.getByRole("button", { name: "TypeScript", exact: true })).toBeFocused();
+  await expect(page.locator(".technology-filter")).toContainText("TypeScript");
+  await page.getByRole("button", { name: "Clear technology filter", exact: true }).click();
+  await expect(sequence.locator(".desk-project")).toHaveCount(14);
+  for (const step of [0, 0.25, 0.75, 5, 13]) {
+    await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(step));
+    await expect
+      .poll(async () => Math.abs(Number(await sequence.getAttribute("data-position")) - step))
+      .toBeLessThan(0.01);
+    await expect(sequence.locator(".desk-project:visible")).toHaveCount(1);
+    await expect
+      .poll(
+        async () => {
+          return canvas.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return [...document.querySelectorAll<HTMLElement>(".key-hit")].filter((k) => {
+              const b = k.getBoundingClientRect();
+              return (
+                b.left < r.left - 1 ||
+                b.right > r.right + 1 ||
+                b.top < r.top - 1 ||
+                b.bottom > r.bottom + 1
+              );
+            }).length;
+          });
+        },
+        { timeout: 15000 },
+      )
+      .toBe(0);
+  }
+  await expect(sequence).toHaveAttribute("data-current", "robotics");
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0));
+  await expect(sequence).toHaveAttribute("data-current", "mega");
+  await page.mouse.move(0, 0);
+  await page.mouse.wheel(0, 675);
+  await expect(sequence).toHaveAttribute("data-current", "community");
+  await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), point(0));
+  await expect(sequence).toHaveAttribute("data-current", "mega");
+  await sequence.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(sequence).toHaveAttribute("data-current", "community");
+  await sequence.getByRole("button", { name: "Previous", exact: true }).click();
+  await expect(sequence).toHaveAttribute("data-current", "mega");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".is-project-sequence")).toHaveCount(0);
+  await expect(page.locator(".desk-project:visible")).toHaveCount(14);
+  await expect.poll(yaw).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

@@ -108,3 +108,8 @@ The straight walking corridor, side-wall placements, depth progression and archi
 ## Full-screen mobile gallery refinement
 
 The corridor uses the same existing project artwork, data and original CSS perspective scene. The full-viewport framing and image-only detail triggers add no third-party assets or dependencies. The existing keyboard is retained for desktop layouts.
+
+
+## Desktop project sequence and larger keyboard
+
+The desktop sequence reuses every existing project record and local image. Its per-project scroll poses, expanded keyboard camera framing and shared native scroll controls are original code using the installed Three.js and React stack. No new external assets, models or dependencies were introduced.
