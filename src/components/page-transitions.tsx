@@ -111,8 +111,10 @@ export function PageTransitions() {
           : url.pathname.startsWith("/projects/")
             ? "Project notes"
             : url.pathname === "/projects"
-              ? "Projects"
-              : "Cath",
+              ? "Work"
+              : url.pathname === "/life"
+                ? "Life"
+                : "Cath",
       );
       setPhase("cover");
       controls.set({ x: "-110%" });

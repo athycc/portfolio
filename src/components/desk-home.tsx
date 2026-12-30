@@ -17,8 +17,8 @@ export function DeskHome() {
       <main id="main-content" tabIndex={-1}>
         <DeskHero />
         <MotionDivider />
-        <DeskWork />
-        <DeskLife />
+        <DeskWork variant="overview" />
+        <DeskLife homePreview />
         <MotionRibbon words />
       </main>
       <DeskFooter />

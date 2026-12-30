@@ -16,10 +16,12 @@ function subscribeDesktopKeyboard(callback: () => void) {
   media.addEventListener("change", callback);
   return () => media.removeEventListener("change", callback);
 }
-export function DeskWork() {
+export function DeskWork({ variant = "all" }: { variant?: "all" | "overview" | "gallery" }) {
+  const overview = variant === "overview",
+    galleryOnly = variant === "gallery";
   const desktopKeyboard = useSyncExternalStore(
     subscribeDesktopKeyboard,
-    () => matchMedia(desktopKeyboardQuery).matches,
+    () => !overview && matchMedia(desktopKeyboardQuery).matches,
     () => false,
   );
   const [selected, setSelected] = useState<string | null>(null),
@@ -198,289 +200,320 @@ export function DeskWork() {
     );
   }
   return (
-    <section id="work" className="desk-work section-wrap" aria-labelledby="work-title">
-      <div className="section-heading">
-        <h2 id="work-title">
-          <RevealWords text="Ideas are good." />
-          <br />
-          <em>
-            <RevealWords text="Making them work" />
-          </em>
-          <br />
-          <RevealWords text="is the interesting part." />
-        </h2>
-        <p>
-          Business technology, data, software, and the people behind it. Here’s where I’ve been
-          putting them into practice.
-        </p>
-      </div>
-      <ExperienceTimeline />
-      <div className="projects-intro">
-        <h2>
-          <RevealWords text="Different projects." />
-          <br />
-          <em>
-            <RevealWords text="One curious mind." />
-          </em>
-        </h2>
-        <p>
-          {desktopKeyboard
-            ? "Choose a project. See the tools behind it light up."
-            : "Explore the projects and the ideas behind them."}
-        </p>
-      </div>
-      <div className="project-keyboard-layout">
-        <div className="desk-project-list">
-          <div className="desk-filters" role="group" aria-label="Filter projects">
-            {[
-              ["all", "All"],
-              ["web", "Web & QA"],
-              ["data", "Data"],
-              ["automation", "Automation"],
-              ["exploration", "Other"],
-            ].map(([id, label]) => (
-              <button
-                key={id}
-                aria-pressed={filter === id}
-                onClick={() => {
-                  setFilter(id);
-                  setToolFilter("");
-                  setSelected(null);
-                  setHovered(null);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {toolFilter && (
-            <button
-              className="technology-filter"
-              onClick={() => {
-                setToolFilter("");
-                setSkill("");
-              }}
-              aria-label="Clear technology filter"
-            >
-              {toolFilter} · Clear filter
-            </button>
-          )}
-          <p className="project-total" role="status">
-            {visible.length} of {deskProjects.length} projects
-          </p>
-          {visible.length === 0 && (
-            <p className="project-empty">
-              No projects listed with {toolFilter}. Select another key or clear the filter.
+    <section
+      id="work"
+      className={
+        "desk-work section-wrap" + (galleryOnly ? " gallery-work-page standalone-gallery" : "")
+      }
+      aria-labelledby={galleryOnly ? "gallery-page-title" : "work-title"}
+    >
+      {!galleryOnly && (
+        <>
+          <div className="section-heading">
+            <h2 id="work-title">
+              <RevealWords text="Ideas are good." />
+              <br />
+              <em>
+                <RevealWords text="Making them work" />
+              </em>
+              <br />
+              <RevealWords text="is the interesting part." />
+            </h2>
+            <p>
+              Business technology, data, software, and the people behind it. Here’s where I’ve been
+              putting them into practice.
             </p>
-          )}
-          <ProjectGallery
-            projects={visible}
-            onCurrentProject={setViewed}
-            openProject={galleryProject}
-            onClose={() => setGalleryProject(null)}
-            detail={galleryProject ? projectDetails(galleryProject, true) : null}
-            renderProject={(p, inWall) => (
-              <div className="project-gallery-slot" key={p.id}>
-                <article
-                  className={"desk-project" + (selected === p.id ? " is-selected" : "")}
-                  key={p.id}
-                  data-project-id={p.id}
-                  onMouseEnter={() => {
-                    if (matchMedia("(hover: hover)").matches) setHovered(p.id);
-                  }}
-                  onMouseLeave={() => setHovered(null)}
-                  onFocus={() => setHovered(p.id)}
-                  onBlur={(event) => {
-                    if (!event.currentTarget.contains(event.relatedTarget)) setHovered(null);
-                  }}
-                >
+          </div>
+          <ExperienceTimeline />
+        </>
+      )}
+      {overview && (
+        <p className="gallery-entry">
+          <Link href="/projects" className="resume-button">
+            Open work gallery
+          </Link>
+        </p>
+      )}
+      {!overview && (
+        <>
+          <div className="projects-intro">
+            <h2>
+              <RevealWords text="Different projects." />
+              <br />
+              <em>
+                <RevealWords text="One curious mind." />
+              </em>
+            </h2>
+            <p>
+              {desktopKeyboard
+                ? "Choose a project. See the tools behind it light up."
+                : "Explore the projects and the ideas behind them."}
+            </p>
+          </div>
+          <div className="project-keyboard-layout">
+            <div className="desk-project-list">
+              <div className="desk-filters" role="group" aria-label="Filter projects">
+                {[
+                  ["all", "All"],
+                  ["web", "Web & QA"],
+                  ["data", "Data"],
+                  ["automation", "Automation"],
+                  ["exploration", "Other"],
+                ].map(([id, label]) => (
                   <button
-                    className="project-select"
+                    key={id}
+                    aria-pressed={filter === id}
                     onClick={() => {
-                      if (inWall) {
-                        setSelected(p.id);
-                        setGalleryProject(p);
-                      } else setSelected(selected === p.id ? null : p.id);
+                      setFilter(id);
+                      setToolFilter("");
+                      setSelected(null);
+                      setHovered(null);
                     }}
-                    aria-expanded={inWall ? galleryProject?.id === p.id : selected === p.id}
-                    aria-haspopup={inWall ? "dialog" : undefined}
-                    aria-controls={inWall ? "gallery-project-modal" : "project-detail-" + p.id}
-                    aria-label={"Explore " + p.title + " and highlight its tools"}
                   >
-                    {p.safeImage ? (
-                      <img
-                        src={p.safeImage}
-                        alt={p.imageAlt || p.title}
-                        width="120"
-                        height="90"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <span className="project-letter" aria-hidden="true">
-                        {p.id === "community" ? "α" : "IH"}
-                      </span>
-                    )}
-                    <span className="project-title-block">
-                      <span className="eyebrow">{p.role}</span>
-                      <strong>{p.title}</strong>
-                      <span className="project-outcome">{p.summary}</span>
-                    </span>
-                    {viewed === p.id && <ImageShutter />}
-                    <span className="project-plus" aria-hidden="true">
-                      {selected === p.id ? "−" : "+"}
-                    </span>
+                    {label}
                   </button>
-                  {projectDetails(p)}
-                </article>
+                ))}
               </div>
+              {toolFilter && (
+                <button
+                  className="technology-filter"
+                  onClick={() => {
+                    setToolFilter("");
+                    setSkill("");
+                  }}
+                  aria-label="Clear technology filter"
+                >
+                  {toolFilter} · Clear filter
+                </button>
+              )}
+              <p className="project-total" role="status">
+                {visible.length} of {deskProjects.length} projects
+              </p>
+              {visible.length === 0 && (
+                <p className="project-empty">
+                  No projects listed with {toolFilter}. Select another key or clear the filter.
+                </p>
+              )}
+              <ProjectGallery
+                spatialDesktop={galleryOnly}
+                projects={visible}
+                onCurrentProject={setViewed}
+                openProject={galleryProject}
+                onClose={() => setGalleryProject(null)}
+                detail={galleryProject ? projectDetails(galleryProject, true) : null}
+                renderProject={(p, inWall) => (
+                  <div className="project-gallery-slot" key={p.id}>
+                    <article
+                      className={"desk-project" + (selected === p.id ? " is-selected" : "")}
+                      key={p.id}
+                      data-project-id={p.id}
+                      onMouseEnter={() => {
+                        if (matchMedia("(hover: hover)").matches) setHovered(p.id);
+                      }}
+                      onMouseLeave={() => setHovered(null)}
+                      onFocus={() => setHovered(p.id)}
+                      onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) setHovered(null);
+                      }}
+                    >
+                      <button
+                        className="project-select"
+                        onClick={() => {
+                          if (inWall) {
+                            setSelected(p.id);
+                            setGalleryProject(p);
+                          } else setSelected(selected === p.id ? null : p.id);
+                        }}
+                        aria-expanded={inWall ? galleryProject?.id === p.id : selected === p.id}
+                        aria-haspopup={inWall ? "dialog" : undefined}
+                        aria-controls={inWall ? "gallery-project-modal" : "project-detail-" + p.id}
+                        aria-label={"Explore " + p.title + " and highlight its tools"}
+                      >
+                        {p.safeImage ? (
+                          <img
+                            src={p.safeImage}
+                            alt={p.imageAlt || p.title}
+                            width="120"
+                            height="90"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="project-letter" aria-hidden="true">
+                            {p.id === "community" ? "α" : "IH"}
+                          </span>
+                        )}
+                        <span className="project-title-block">
+                          <span className="eyebrow">{p.role}</span>
+                          <strong>{p.title}</strong>
+                          <span className="project-outcome">{p.summary}</span>
+                        </span>
+                        {viewed === p.id && <ImageShutter />}
+                        <span className="project-plus" aria-hidden="true">
+                          {selected === p.id ? "−" : "+"}
+                        </span>
+                      </button>
+                      {projectDetails(p)}
+                    </article>
+                  </div>
+                )}
+              />
+              <a
+                className="archive-link"
+                href="https://drive.google.com/drive/folders/122VPxokv9yFkh3wk8OUBiZoyVhNaEWN4"
+                target="_blank"
+                rel="noreferrer"
+              >
+                The original project archive
+              </a>
+            </div>
+            {desktopKeyboard && (
+              <aside
+                ref={keyboard}
+                className="keyboard-panel"
+                aria-label="Interactive skills keyboard"
+              >
+                <SkillsKeyboard
+                  tools={active?.tech || []}
+                  skill={skill}
+                  selectedSkill={toolFilter}
+                  sound={sound}
+                  audioReady={audioReady}
+                  onHoverSound={() => playClick(true)}
+                  onPress={press}
+                  onHover={setSkill}
+                  onSound={() => {
+                    if (sound && !audioReady) {
+                      unlockAudio();
+                      return;
+                    }
+                    setSound(!sound);
+                    if (!sound) unlockAudio();
+                  }}
+                  onClear={() => {
+                    playClick();
+                    setSelected(null);
+                    setHovered(null);
+                    setSkill("");
+                    setToolFilter("");
+                    setFilter("all");
+                  }}
+                />
+                <div className="sr-only" aria-live="polite">
+                  <p>
+                    {active ? (
+                      <>
+                        <span className="feedback-dot" /> Tools behind{" "}
+                        <strong>{active.title}</strong>
+                      </>
+                    ) : (
+                      "Select a project to see its tools."
+                    )}
+                  </p>
+                  <p className="skill-feedback">
+                    {feedbackSkill ? (
+                      <>
+                        <strong>{feedbackSkill}</strong>
+                        {matches.length
+                          ? " · " + matches.map((p) => p.title).join(", ")
+                          : " · Listed in my résumé toolkit"}
+                      </>
+                    ) : (
+                      "Select a technology to see related projects."
+                    )}
+                  </p>
+                </div>
+              </aside>
             )}
-          />
-          <a
-            className="archive-link"
-            href="https://drive.google.com/drive/folders/122VPxokv9yFkh3wk8OUBiZoyVhNaEWN4"
-            target="_blank"
-            rel="noreferrer"
-          >
-            The original project archive
-          </a>
-        </div>
-        {desktopKeyboard && (
-          <aside ref={keyboard} className="keyboard-panel" aria-label="Interactive skills keyboard">
-            <SkillsKeyboard
-              tools={active?.tech || []}
-              skill={skill}
-              selectedSkill={toolFilter}
-              sound={sound}
-              audioReady={audioReady}
-              onHoverSound={() => playClick(true)}
-              onPress={press}
-              onHover={setSkill}
-              onSound={() => {
-                if (sound && !audioReady) {
-                  unlockAudio();
-                  return;
-                }
-                setSound(!sound);
-                if (!sound) unlockAudio();
-              }}
-              onClear={() => {
-                playClick();
-                setSelected(null);
-                setHovered(null);
-                setSkill("");
-                setToolFilter("");
-                setFilter("all");
-              }}
-            />
-            <div className="sr-only" aria-live="polite">
-              <p>
-                {active ? (
-                  <>
-                    <span className="feedback-dot" /> Tools behind <strong>{active.title}</strong>
-                  </>
-                ) : (
-                  "Select a project to see its tools."
-                )}
-              </p>
-              <p className="skill-feedback">
-                {feedbackSkill ? (
-                  <>
-                    <strong>{feedbackSkill}</strong>
-                    {matches.length
-                      ? " · " + matches.map((p) => p.title).join(", ")
-                      : " · Listed in my résumé toolkit"}
-                  </>
-                ) : (
-                  "Select a technology to see related projects."
-                )}
-              </p>
-            </div>
-          </aside>
-        )}
-      </div>
-      <section className="desk-writing" aria-labelledby="writing-title">
-        <h3 id="writing-title">Writing</h3>
-        {deskWriting.map((article) => (
-          <a key={article.url} href={article.url} target="_blank" rel="noreferrer">
-            <strong>{article.title}</strong>
-            <span>
-              {article.platform} · {article.date}
-            </span>
-          </a>
-        ))}
-      </section>
-      <div className="background-notes">
-        <details>
-          <summary>Community, leadership & volunteering</summary>
-          <div className="background-columns">
-            <div>
-              <h3>Building community</h3>
-              <p>
-                Founder & CEO · AWS Student Builder Group Alpha
-                <br />
-                <small>September 2025–Present</small>
-              </p>
-              <p>
-                AWS Student Builder Group Lead
-                <br />
-                <small>November 2025–Present</small>
-              </p>
-              <p>
-                Event Head · SCD Mega Manila 2026
-                <br />
-                <small>
-                  <MotionCounter value={390} /> attendees · <MotionCounter value={52} /> volunteers
-                  coordinated · <MotionCounter value={5} /> sponsors
-                </small>
-              </p>
-            </div>
-            <div>
-              <h3>Showing up</h3>
-              {portfolio.volunteering.map(([role, period, ...bullets]) => (
-                <article className="volunteer-role" key={role}>
-                  <h4>{role}</h4>
-                  <small>{period}</small>
-                  <ul>
-                    {bullets.map((bullet) => (
-                      <li key={bullet}>{bullet}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
-            </div>
           </div>
-        </details>
-        <details>
-          <summary>Education</summary>
-          <div className="background-content">
-            <h3>Rizal Technological University</h3>
-            <p>BS Information Technology · 2023–Present</p>
-            <p>Academic Achiever · Cumulative GWA 1.46</p>
-          </div>
-        </details>
-        <details>
-          <summary>Scholarships</summary>
-          <div className="background-content credential-list">
-            {portfolio.scholarships.map(([name, date]) => (
-              <article key={name}>
-                <h3>{name}</h3>
-                {date && <small>{date}</small>}
-              </article>
+        </>
+      )}
+      {!galleryOnly && (
+        <>
+          <section className="desk-writing" aria-labelledby="writing-title">
+            <h3 id="writing-title">Writing</h3>
+            {deskWriting.map((article) => (
+              <a key={article.url} href={article.url} target="_blank" rel="noreferrer">
+                <strong>{article.title}</strong>
+                <span>
+                  {article.platform} · {article.date}
+                </span>
+              </a>
             ))}
+          </section>
+          <div className="background-notes">
+            <details>
+              <summary>Community, leadership & volunteering</summary>
+              <div className="background-columns">
+                <div>
+                  <h3>Building community</h3>
+                  <p>
+                    Founder & CEO · AWS Student Builder Group Alpha
+                    <br />
+                    <small>September 2025–Present</small>
+                  </p>
+                  <p>
+                    AWS Student Builder Group Lead
+                    <br />
+                    <small>November 2025–Present</small>
+                  </p>
+                  <p>
+                    Event Head · SCD Mega Manila 2026
+                    <br />
+                    <small>
+                      <MotionCounter value={390} /> attendees · <MotionCounter value={52} />{" "}
+                      volunteers coordinated · <MotionCounter value={5} /> sponsors
+                    </small>
+                  </p>
+                </div>
+                <div>
+                  <h3>Showing up</h3>
+                  {portfolio.volunteering.map(([role, period, ...bullets]) => (
+                    <article className="volunteer-role" key={role}>
+                      <h4>{role}</h4>
+                      <small>{period}</small>
+                      <ul>
+                        {bullets.map((bullet) => (
+                          <li key={bullet}>{bullet}</li>
+                        ))}
+                      </ul>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </details>
+            <details>
+              <summary>Education</summary>
+              <div className="background-content">
+                <h3>Rizal Technological University</h3>
+                <p>BS Information Technology · 2023–Present</p>
+                <p>Academic Achiever · Cumulative GWA 1.46</p>
+              </div>
+            </details>
+            <details>
+              <summary>Scholarships</summary>
+              <div className="background-content credential-list">
+                {portfolio.scholarships.map(([name, date]) => (
+                  <article key={name}>
+                    <h3>{name}</h3>
+                    {date && <small>{date}</small>}
+                  </article>
+                ))}
+              </div>
+            </details>
+            <details>
+              <summary>Certifications & credentials</summary>
+              <div className="background-content credential-list">
+                {portfolio.certifications.map(([name, date]) => (
+                  <article key={name}>
+                    <h3>{name}</h3>
+                    <small>{date}</small>
+                  </article>
+                ))}
+              </div>
+            </details>
           </div>
-        </details>
-        <details>
-          <summary>Certifications & credentials</summary>
-          <div className="background-content credential-list">
-            {portfolio.certifications.map(([name, date]) => (
-              <article key={name}>
-                <h3>{name}</h3>
-                <small>{date}</small>
-              </article>
-            ))}
-          </div>
-        </details>
-      </div>
+        </>
+      )}
     </section>
   );
 }

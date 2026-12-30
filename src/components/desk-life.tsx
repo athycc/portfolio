@@ -13,6 +13,7 @@ import {
 } from "framer-motion";
 import { lifePhotos, type LifePhoto } from "@/data/desk-photos";
 import { deskCopy } from "@/data/desk-content";
+import Link from "next/link";
 
 const featured = [
   "bouldering",
@@ -90,7 +91,7 @@ function ClusterPhoto({
   );
 }
 
-export function DeskLife() {
+export function DeskLife({ homePreview = false }: { homePreview?: boolean }) {
   const ambientPaused = useAmbientPaused();
   const section = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
@@ -163,7 +164,11 @@ export function DeskLife() {
     setIndex((i) => (i + amount + lifePhotos.length) % lifePhotos.length);
   }
   return (
-    <section className="desk-life" id="life" aria-labelledby="life-title">
+    <section
+      className={"desk-life" + (homePreview ? " life-home-preview" : "")}
+      id="life"
+      aria-labelledby="life-title"
+    >
       <div className="life-intro section-wrap">
         <p className="life-paragraph">{deskCopy.life}</p>
       </div>
@@ -184,9 +189,15 @@ export function DeskLife() {
               </em>
             </h2>
           </div>
-          <button className="life-album-open" onClick={() => show(featured[0])}>
-            Open photo album
-          </button>
+          {homePreview ? (
+            <Link href="/life" className="life-album-open">
+              Open photo album
+            </Link>
+          ) : (
+            <button className="life-album-open" onClick={() => show(featured[0])}>
+              Open photo album
+            </button>
+          )}
           <MotionToggle className="life-motion-toggle" />
           {featured.slice(0, compact ? 8 : 12).map((id, i) => (
             <ClusterPhoto
@@ -219,33 +230,39 @@ export function DeskLife() {
           )}
         </div>
       </div>
-      <div className="life-archive section-wrap">
-        <details>
-          <summary>
-            Photo album <span>Explore all {lifePhotos.length} photographs</span>
-          </summary>
-          <div className="desk-filters" role="group" aria-label="Filter photographs">
-            {["All", "Life", "Org & events", "Volunteering"].map((theme) => (
-              <button key={theme} aria-pressed={filter === theme} onClick={() => setFilter(theme)}>
-                {theme}
-              </button>
-            ))}
-          </div>
-          <div className="photo-grid">
-            {gallery.map((p) => (
-              <button
-                key={p.id}
-                className="gallery-photo"
-                onClick={() => show(p.id)}
-                aria-label={"Open photo: " + p.caption}
-              >
-                <img src={p.thumb} alt={p.alt} width={p.width} height={p.height} loading="lazy" />
-                <span>{p.caption}</span>
-              </button>
-            ))}
-          </div>
-        </details>
-      </div>
+      {!homePreview && (
+        <div className="life-archive section-wrap">
+          <details>
+            <summary>
+              Photo album <span>Explore all {lifePhotos.length} photographs</span>
+            </summary>
+            <div className="desk-filters" role="group" aria-label="Filter photographs">
+              {["All", "Life", "Org & events", "Volunteering"].map((theme) => (
+                <button
+                  key={theme}
+                  aria-pressed={filter === theme}
+                  onClick={() => setFilter(theme)}
+                >
+                  {theme}
+                </button>
+              ))}
+            </div>
+            <div className="photo-grid">
+              {gallery.map((p) => (
+                <button
+                  key={p.id}
+                  className="gallery-photo"
+                  onClick={() => show(p.id)}
+                  aria-label={"Open photo: " + p.caption}
+                >
+                  <img src={p.thumb} alt={p.alt} width={p.width} height={p.height} loading="lazy" />
+                  <span>{p.caption}</span>
+                </button>
+              ))}
+            </div>
+          </details>
+        </div>
+      )}
       <dialog
         ref={dialog}
         className="photo-lightbox"

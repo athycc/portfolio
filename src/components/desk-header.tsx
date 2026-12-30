@@ -2,8 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import { MotionToggle } from "./ambient-motion";
 import { DecodedText } from "./decoded-text";
+import { usePathname } from "next/navigation";
 
 export function DeskHeader() {
+  const pathname = usePathname();
   const [theme, setTheme] = useState("system");
   const [clock, setClock] = useState("MANILA, PH");
   const [active, setActive] = useState("about");
@@ -61,17 +63,9 @@ export function DeskHeader() {
     const update = () => {
       frame = 0;
       setScrolled(window.scrollY > 80);
-      const sections = ["about", "work", "life"].filter((id) => document.getElementById(id));
-      if (!sections.length) {
-        setActive(location.pathname.startsWith("/projects") ? "work" : "about");
-        return;
-      }
-      let current = "about";
-      for (const id of sections) {
-        if (document.getElementById(id)!.getBoundingClientRect().top < innerHeight * 0.35)
-          current = id;
-      }
-      setActive(current);
+      setActive(
+        pathname.startsWith("/projects") ? "work" : pathname.startsWith("/life") ? "life" : "about",
+      );
     };
     const scroll = () => {
       setScrolling(true);
@@ -86,7 +80,7 @@ export function DeskHeader() {
       cancelAnimationFrame(frame);
       clearTimeout(idle);
     };
-  }, []);
+  }, [pathname]);
   function toggle() {
     const dark =
       document.documentElement.dataset.theme === "dark" ||
@@ -129,7 +123,7 @@ export function DeskHeader() {
         }
       }}
     >
-      <a href="/#about" className="desk-monogram" aria-label="CN · Cath Notado, back to About">
+      <a href="/" className="desk-monogram" aria-label="CN · Cath Notado, back to About">
         cn
       </a>
       <button
@@ -153,9 +147,9 @@ export function DeskHeader() {
         {["about", "work", "life"].map((id) => (
           <a
             key={id}
-            href={"/#" + id}
+            href={id === "work" ? "/projects" : id === "life" ? "/life" : "/"}
             onClick={() => setMenuOpen(false)}
-            aria-current={active === id ? "location" : undefined}
+            aria-current={active === id ? "page" : undefined}
             aria-label={id[0].toUpperCase() + id.slice(1)}
           >
             <span

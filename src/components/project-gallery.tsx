@@ -32,6 +32,7 @@ export function ProjectGallery({
   detail,
   onClose,
   onCurrentProject,
+  spatialDesktop = false,
 }: {
   projects: Project[];
   renderProject: (project: Project, inWall: boolean) => ReactNode;
@@ -39,6 +40,7 @@ export function ProjectGallery({
   detail: ReactNode;
   onClose: () => void;
   onCurrentProject: (id: string | null) => void;
+  spatialDesktop?: boolean;
 }) {
   const phone = useSyncExternalStore(
     subscribePhone,
@@ -53,14 +55,21 @@ export function ProjectGallery({
   const reduced = useMotionPreference();
   const [list, setList] = useState(false),
     [active, setActive] = useState(0);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const host = useRef<HTMLDivElement>(null),
     wall = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
-  const inWall = phone && !list && !reduced && projects.length > 0;
-  const inSequence = desktop && !list && !reduced && projects.length > 0;
+  const inWall =
+    (phone || (spatialDesktop && hydrated)) && !list && !reduced && projects.length > 0;
+  const inSequence = desktop && !spatialDesktop && !list && !reduced && projects.length > 0;
   const previousSequence = useRef("");
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const signature = projects.map((p) => p.id).join("|");
+  useEffect(() => {
+    if (spatialDesktop)
+      onCurrentProject(inWall ? projects[Math.min(active, projects.length - 1)]?.id || null : null);
+  }, [inWall, spatialDesktop, active, signature, onCurrentProject]);
 
   function closeGallery() {
     if (closeTimer.current) return;
@@ -242,7 +251,7 @@ export function ProjectGallery({
             move(active + (event.key === "ArrowRight" ? 1 : -1));
           }}
         >
-          {(phone || desktop) && (
+          {(phone || desktop || spatialDesktop) && (
             <div className="project-view-switch" role="group" aria-label="Project presentation">
               <button
                 aria-pressed={!list && !reduced}
@@ -252,7 +261,7 @@ export function ProjectGallery({
                   onClose();
                 }}
               >
-                {desktop ? "Scroll" : "Gallery"}
+                {desktop && !spatialDesktop ? "Scroll" : "Gallery"}
               </button>
               <button
                 aria-pressed={list || reduced}

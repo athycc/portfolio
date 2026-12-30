@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 /** Original DOM-based spatial field: native vertical scroll, bounded horizontal pan. */
 export function useSpatialGallery(
@@ -10,14 +10,27 @@ export function useSpatialGallery(
   count: number,
   onActive: (index: number) => void,
 ) {
+  const previousSignature = useRef("");
   useEffect(() => {
     if (!enabled || !host.current || !wall.current) return;
     const root = host.current,
       field = wall.current;
     const stage = root.querySelector<HTMLElement>(".project-gallery-stage")!;
     const camera = root.querySelector<HTMLElement>(".project-gallery-camera")!;
+    if (
+      previousSignature.current &&
+      previousSignature.current !== signature &&
+      root.getBoundingClientRect().top < innerHeight
+    ) {
+      scrollTo({
+        top: scrollY + root.getBoundingClientRect().top - parseFloat(getComputedStyle(stage).top),
+        behavior: "instant",
+      });
+    }
+    previousSignature.current = signature;
     const slots = [...field.querySelectorAll<HTMLElement>(".project-gallery-slot")];
-    const sizes = [0.38, 0.34, 0.35, 0.39, 0.36, 0.34, 0.37];
+    const sizes = [0.4, 0.28, 0.34, 0.42, 0.3, 0.38, 0.26];
+    const lanes = [-0.16, 0.34, -0.38, 0.2, -0.24, 0.4, -0.05];
     let frame = 0,
       current = 0,
       target = 0,
@@ -60,23 +73,22 @@ export function useSpatialGallery(
       if (Math.abs(pan - targetPan) < 0.1) pan = targetPan;
       const width = camera.clientWidth,
         height = camera.clientHeight;
-      const step = Math.min(230, Math.max(125, height * 0.26));
+      const step = Math.min(165, Math.max(100, height * 0.17));
       root.dataset.position = current.toFixed(3);
       root.dataset.fieldReady = "true";
       field.style.setProperty("--field-pan", pan.toFixed(2) + "px");
       const nearest = Math.round(current);
       onActive(nearest);
       slots.forEach((slot, index) => {
-        const distance = Math.floor(index / 2) - current / 2;
-        // Earlier rows approach the viewer as scrolling reverses, then settle in paired lanes.
+        const distance = index - current;
+        // Scattered original frames approach the viewer as scrolling reverses.
         const approach = Math.max(-1, Math.min(1, current - target)) * 90;
         const depth = [-20, 15, -15, 10][index % 4] + 95 - Math.abs(distance) * 110 + approach;
-        const side = index % 2 ? 1 : -1;
-        const x = side * width * 0.235 + pan * (1 + depth / 700);
-        const y = distance * step + (index % 2 ? 12 : -12);
+        const x = lanes[index % lanes.length] * width + pan * (1 + depth / 700);
+        const y = distance * step + Math.sin(index * 1.7) * 24;
         const rotation = Math.sin(current * 0.6 + index) * 2;
         const turn = Math.sin(distance * 0.4) * 7 + (target - current) * -12;
-        const size = Math.min(230, width * sizes[index % sizes.length]);
+        const size = Math.min(290, width * sizes[index % sizes.length]);
         const shown = y > -height * 0.75 && y < height * 0.75;
         slot.style.width = size.toFixed(2) + "px";
         slot.style.setProperty("--field-entry", `${(index % 4) * 55}ms`);
