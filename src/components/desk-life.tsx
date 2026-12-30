@@ -1,6 +1,5 @@
 "use client";
 import { RevealWords } from "./reveal-words";
-import { PhotoStory } from "./photo-story";
 import { MotionToggle, useAmbientPaused } from "./ambient-motion";
 import { useMotionPreference } from "./use-reduced-motion";
 import { useRef, useState, useEffect } from "react";
@@ -29,9 +28,6 @@ const featured = [
   "designing",
   "samsung-event",
 ];
-const storyPhotos = ["bouldering", "designing", "aws-scd", "art"].map(
-  (id) => lifePhotos.find((photo) => photo.id === id)!,
-);
 
 function ClusterPhoto({
   photo,
@@ -171,7 +167,6 @@ export function DeskLife() {
       <div className="life-intro section-wrap">
         <p className="life-paragraph">{deskCopy.life}</p>
       </div>
-      <PhotoStory photos={storyPhotos} onOpen={show} />
       <div className={"life-scroll" + (reduced ? " is-still" : "")} ref={section}>
         <div
           className="life-stage"
