@@ -417,7 +417,7 @@ test("mobile spatial gallery pans, reverses scroll and expands original project 
   const modal = page.getByRole("dialog", { name: "InternHub", exact: true });
   await expect(modal).toBeVisible();
   await expect(modal.locator("img")).toBeVisible();
-  await expect(modal.locator("img")).toHaveCSS("animation-name", "gallery-image-expand");
+  await expect(modal.locator("img")).toHaveAttribute("data-image-transition", "settled");
   const b = (await modal.boundingBox())!;
   expect(Math.abs(b.x + b.width / 2 - 180)).toBeLessThan(2);
   await page.keyboard.press("Escape");

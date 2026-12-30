@@ -12,6 +12,7 @@ import {
 import type { Project } from "@/data/portfolio";
 import { useMotionPreference } from "./use-reduced-motion";
 import { useSpatialGallery, initialSpatialStyle } from "./use-spatial-gallery";
+import { motionTiming } from "@/lib/motion";
 
 const phoneQuery = "(max-width: 1023px)";
 function subscribePhone(callback: () => void) {
@@ -55,29 +56,65 @@ export function ProjectGallery({
     () => false,
   );
   const reduced = useMotionPreference();
-  const [list, setList] = useState(false),
+  const [view, setView] = useState<"scroll" | "gallery" | "list">("scroll"),
     [active, setActive] = useState(0);
   const host = useRef<HTMLDivElement>(null),
     wall = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
-  const inWall = (phone || spatialDesktop) && !list && !reduced && projects.length > 0;
-  const inSequence = desktop && !spatialDesktop && !list && !reduced && projects.length > 0;
+  const inWall =
+    (phone || spatialDesktop || view === "gallery") &&
+    view !== "list" &&
+    !reduced &&
+    projects.length > 0;
+  const inSequence =
+    desktop && !spatialDesktop && view === "scroll" && !reduced && projects.length > 0;
   const previousSequence = useRef("");
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const imageAnimation = useRef<Animation | null>(null);
+  const galleryOpener = useRef<HTMLElement | null>(null);
   const signature = projects.map((p) => p.id).join("|");
+  const previousView = useRef(view);
   useEffect(() => {
-    if (spatialDesktop)
+    if (previousView.current === view) return;
+    previousView.current = view;
+    if (view === "list") return;
+    const frame = requestAnimationFrame(() => move(active, true));
+    return () => cancelAnimationFrame(frame);
+  }, [view]);
+  useEffect(() => {
+    if (inWall || spatialDesktop)
       onCurrentProject(inWall ? projects[Math.min(active, projects.length - 1)]?.id || null : null);
   }, [inWall, spatialDesktop, active, signature, onCurrentProject]);
 
   function closeGallery() {
     if (closeTimer.current) return;
     if (reduced || !dialog.current?.open) return onClose();
-    dialog.current.dataset.closing = "true";
+    const modal = dialog.current;
+    imageAnimation.current?.cancel();
+    modal.dataset.closing = "true";
+    const image = modal.querySelector<HTMLElement>(".gallery-project-content > img");
+    const origin = galleryOpener.current?.querySelector("img")?.getBoundingClientRect();
+    if (image && origin) {
+      const box = image.getBoundingClientRect();
+      imageAnimation.current = image.animate(
+        [
+          { transform: "none", opacity: 1 },
+          {
+            transform: `translate3d(${origin.x + origin.width / 2 - box.x - box.width / 2}px,${origin.y + origin.height / 2 - box.y - box.height / 2}px,0) scale(${origin.width / Math.max(1, box.width)})`,
+            opacity: 0.8,
+          },
+        ],
+        {
+          duration: motionTiming.content * 1000,
+          easing: "cubic-bezier(.22,1,.36,1)",
+          fill: "forwards",
+        },
+      );
+    }
     closeTimer.current = setTimeout(() => {
       closeTimer.current = null;
       onClose();
-    }, 250);
+    }, motionTiming.content * 1000);
   }
   useEffect(
     () => () => {
@@ -86,7 +123,7 @@ export function ProjectGallery({
     [],
   );
 
-  function move(index: number) {
+  function move(index: number, instant = false) {
     if (!host.current) return;
     const next = Math.max(0, Math.min(projects.length - 1, index));
     const box = host.current.getBoundingClientRect();
@@ -98,7 +135,7 @@ export function ProjectGallery({
         innerHeight);
     window.scrollTo({
       top: scrollY + box.top - inset + (range * next) / Math.max(1, projects.length - 1),
-      behavior: reduced ? "instant" : "smooth",
+      behavior: reduced || instant ? "instant" : "smooth",
     });
   }
 
@@ -122,11 +159,13 @@ export function ProjectGallery({
     }
     previousSequence.current = signature;
     let frame = 0,
-      current = -1;
-    function update() {
-      frame = 0;
+      current = -1,
+      position = 0,
+      target = 0,
+      previous = 0;
+    function readTarget() {
       const span = Math.max(1, element.offsetHeight - stage.offsetHeight);
-      const progress = Math.max(
+      target = Math.max(
         0,
         Math.min(
           projects.length - 1,
@@ -134,6 +173,14 @@ export function ProjectGallery({
             (projects.length - 1),
         ),
       );
+    }
+    function update(now: number) {
+      frame = 0;
+      const dt = Math.min(40, now - (previous || now - 16));
+      previous = now;
+      position += (target - position) * (1 - Math.exp(-dt / 85));
+      if (Math.abs(position - target) < 0.001) position = target;
+      const progress = position;
       const nearest = Math.round(progress);
       element.dataset.position = progress.toFixed(3);
       element.dataset.current = projects[nearest].id;
@@ -150,6 +197,14 @@ export function ProjectGallery({
         slot.dataset.exposed = String(opacity > 0);
         slot.style.setProperty("--project-shift", (distance * 58).toFixed(2) + "px");
         slot.style.setProperty("--project-turn", (distance * -2).toFixed(2) + "deg");
+        slot.style.setProperty("--project-slide", (distance * 52).toFixed(2) + "px");
+        slot.style.setProperty("--project-depth", (-Math.abs(distance) * 160).toFixed(2) + "px");
+        slot.style.setProperty("--project-yaw", (distance * -9).toFixed(2) + "deg");
+        slot.style.setProperty("--project-copy-shift", (distance * 26).toFixed(2) + "px");
+        slot.style.setProperty(
+          "--project-copy-opacity",
+          String(Math.max(0, Math.min(1, (0.5 - Math.abs(distance)) / 0.22))),
+        );
         slot.style.opacity = String(opacity);
       });
       if (nearest !== current) {
@@ -157,13 +212,17 @@ export function ProjectGallery({
         setActive(nearest);
         onCurrentProject(projects[nearest].id);
       }
+      if (position !== target) frame = requestAnimationFrame(update);
     }
     const queue = () => {
+      readTarget();
       if (!frame) frame = requestAnimationFrame(update);
     };
     window.addEventListener("scroll", queue, { passive: true });
     window.addEventListener("resize", queue);
-    update();
+    readTarget();
+    position = target;
+    queue();
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", queue);
@@ -177,6 +236,8 @@ export function ProjectGallery({
         delete slot.dataset.exposed;
         slot.style.removeProperty("--project-shift");
         slot.style.removeProperty("--project-turn");
+        for (const name of ["slide", "depth", "yaw", "copy-shift", "copy-opacity"])
+          slot.style.removeProperty("--project-" + name);
         slot.style.removeProperty("opacity");
       });
     };
@@ -187,6 +248,7 @@ export function ProjectGallery({
     delete modal.dataset.closing;
     const overflow = document.body.style.overflow;
     const opener = document.activeElement as HTMLElement | null;
+    galleryOpener.current = opener;
     const scrollPosition = scrollY,
       path = location.pathname;
     const imageBox = opener?.querySelector("img")?.getBoundingClientRect();
@@ -206,10 +268,30 @@ export function ProjectGallery({
         "--gallery-from-scale",
         String(Math.min(1, imageBox.width / expanded.width)),
       );
+      const image = modal.querySelector<HTMLElement>(".gallery-project-content > img");
+      if (image && !reduced) {
+        image.dataset.imageTransition = "expanding";
+        imageAnimation.current = image.animate(
+          [
+            {
+              transform: `translate3d(${imageBox.x + imageBox.width / 2 - expanded.x - expanded.width / 2}px,${imageBox.y + imageBox.height / 2 - expanded.y - expanded.height / 2}px,0) scale(${imageBox.width / Math.max(1, expanded.width)})`,
+              opacity: 0.7,
+            },
+            { transform: "none", opacity: 1 },
+          ],
+          { duration: motionTiming.content * 1000, easing: "cubic-bezier(.22,1,.36,1)" },
+        );
+        imageAnimation.current.onfinish = () => {
+          image.dataset.imageTransition = "settled";
+        };
+      }
     }
     return () => {
       if (closeTimer.current) clearTimeout(closeTimer.current);
       closeTimer.current = null;
+      imageAnimation.current?.cancel();
+      imageAnimation.current = null;
+      galleryOpener.current = null;
       delete modal.dataset.closing;
       modal.close();
       document.body.style.overflow = overflow;
@@ -219,7 +301,7 @@ export function ProjectGallery({
         opener.focus({ preventScroll: true });
       }
     };
-  }, [inWall, openProject]);
+  }, [inWall, openProject, reduced]);
 
   return (
     <>
@@ -253,24 +335,38 @@ export function ProjectGallery({
           {(phone || desktop || spatialDesktop) && (
             <div className="project-view-switch" role="group" aria-label="Project presentation">
               <button
-                aria-pressed={!list && !reduced}
+                aria-pressed={
+                  (view === "scroll" && !reduced) || (!desktop && view === "gallery" && !reduced)
+                }
                 disabled={reduced}
                 onClick={() => {
-                  setList(false);
+                  setView("scroll");
                   onClose();
                 }}
               >
                 {desktop && !spatialDesktop ? "Scroll" : "Gallery"}
               </button>
+              {desktop && !spatialDesktop && (
+                <button
+                  aria-pressed={view === "gallery" && !reduced}
+                  disabled={reduced}
+                  onClick={() => {
+                    setView("gallery");
+                    onClose();
+                  }}
+                >
+                  Gallery
+                </button>
+              )}
               <button
-                aria-pressed={list || reduced}
+                aria-pressed={view === "list" || reduced}
                 onClick={() => {
                   if (host.current)
                     window.scrollTo({
                       top: scrollY + host.current.getBoundingClientRect().top,
                       behavior: "instant",
                     });
-                  setList(true);
+                  setView("list");
                   onClose();
                 }}
               >

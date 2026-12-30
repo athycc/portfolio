@@ -9,6 +9,7 @@ export default defineConfig({
     "motion-refinements.spec.ts",
     "gallery-pages.spec.ts",
     "sitewide-motion.spec.ts",
+    "work-gallery-depth.spec.ts",
   ],
   use: {
     baseURL: "http://127.0.0.1:4180",

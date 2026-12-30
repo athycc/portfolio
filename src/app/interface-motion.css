@@ -308,3 +308,107 @@ html[data-motion-paused="true"] .ribbon-repeat > i {
     opacity: 1 !important;
   }
 }
+
+/* A second Work presentation, derived from the recording's layered image field.
+   The original desktop sequence, monochrome surface and mobile controls remain. */
+.standalone-gallery .is-gallery-wall .project-gallery-camera {
+  perspective: 900px;
+  transition: opacity var(--motion-content) var(--ease);
+}
+.standalone-gallery .is-gallery-wall .project-select {
+  transform: none;
+}
+.standalone-gallery .is-gallery-wall .project-select > img {
+  animation: gallery-print-arrive var(--motion-reveal) var(--ease) var(--field-entry, 0ms) both;
+  pointer-events: none;
+  transition:
+    scale var(--motion-content) var(--ease),
+    translate var(--motion-content) var(--ease);
+}
+.standalone-gallery .project-gallery:has(+ .project-gallery-dialog[open]) .project-gallery-camera {
+  opacity: 0.18;
+}
+.project-gallery-dialog[open] {
+  animation: gallery-surface-arrive var(--motion-content) var(--ease) both;
+}
+.project-gallery-dialog[open] .gallery-project-content > img {
+  animation: none;
+  transform-origin: center;
+}
+.project-gallery-dialog[open] .gallery-project-content > :not(img) {
+  animation: copy-arrive var(--motion-content) var(--ease) 140ms both;
+}
+.project-gallery-dialog[data-closing="true"] {
+  animation: none;
+  background: transparent;
+  border-color: transparent;
+  overflow: visible;
+}
+.project-gallery-dialog[data-closing="true"] .gallery-project-content > :not(img) {
+  animation: none;
+  opacity: 0;
+}
+.project-gallery-dialog[data-closing="true"]::backdrop {
+  animation: gallery-backdrop-leave var(--motion-content) var(--ease) both;
+}
+@keyframes gallery-print-arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes gallery-surface-arrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes gallery-backdrop-leave {
+  to {
+    opacity: 0;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .standalone-gallery .is-gallery-wall .project-select:hover > img,
+  .standalone-gallery .is-gallery-wall .project-select:focus-visible > img {
+    translate: 0 -5px;
+    scale: 1.06;
+  }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .is-project-sequence .project-gallery-camera {
+    perspective: 1100px;
+  }
+  .is-project-sequence .project-gallery-slot {
+    transform: translate3d(
+        var(--project-slide, 0px),
+        var(--project-shift, 0px),
+        var(--project-depth, 0px)
+      )
+      rotateY(var(--project-yaw, 0deg)) rotate(var(--project-turn, 0deg));
+    transform-origin: 50% 45%;
+  }
+  .is-project-sequence .project-title-block {
+    transform: translate3d(0, var(--project-copy-shift, 0px), 0);
+    opacity: var(--project-copy-opacity, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .standalone-gallery .project-gallery-camera,
+  .standalone-gallery .is-gallery-wall .project-select,
+  .project-gallery-dialog[open],
+  .project-gallery-dialog[open] .gallery-project-content > :not(img),
+  .standalone-gallery .is-gallery-wall .project-select > img {
+    animation: none;
+    transition: none;
+    transform: none;
+    scale: 1;
+    translate: none;
+  }
+}
